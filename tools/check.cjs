@@ -192,6 +192,20 @@ async function test(){
  })()`),60)
  assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"))
  if(errors.length)throw Error(errors.join('\n'))
+ if(process.env.SPELL_PREVIEW){
+   for(const [i,t] of [[4,.39],[6,.82],[7,.65]]){
+     const clip=await evaluate(`(()=>{
+       window.requestAnimationFrame=()=>0
+       job=5;reset();state.cast(${i})
+       for(let n=0;n<${Math.round(t*100)};n++)state.tick(.01)
+       draw(last)
+       const {x,y,width,height}=canvas.getBoundingClientRect()
+       return {x:x+scrollX,y:y+scrollY,width,height,scale:1.5}
+     })()`)
+     const shot=await send('Page.captureScreenshot',{format:'png',clip})
+     fs.writeFileSync('.music-source/spell'+i+'.png',Buffer.from(shot.data,'base64'))
+   }
+ }
  console.log('手機尺寸技能演練場 60 招特效繪製通過')
 }
 test().catch(e=>{console.error(e.message);process.exitCode=1}).finally(()=>{sessionId=undefined;send('Browser.close').catch(()=>{});})

@@ -56,7 +56,9 @@ function duel(job,pvp=false,random=Math.random){
    const count=[30,40,50].includes(k)?3:1
    for(let j=0;j<count;j++)targets.forEach((m,index)=>{
      const delay=.14+j*.17+(k===23?index*.14:0)
-     events.push([time+delay,()=>visual(s.fx,k===23&&index?targets[index-1]:hero,m,col,[24,56,58].includes(k)?2:.76)])
+     if(k===56||k===57){
+       if(!index)events.push([time+delay,()=>visual(s.fx,hero,{x:463,y:215},col,k===56?2:.76)])
+     }else if(k!==54||m===t)events.push([time+delay,()=>visual(s.fx,k===23&&index?targets[index-1]:hero,m,col,[24,58].includes(k)?2:.76)])
      events.push([time+delay+.32,()=>{
        if(!live(m)&&k!==9)return
        visual('burst',m,m,col,.45)

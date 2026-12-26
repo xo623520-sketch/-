@@ -54,28 +54,38 @@ function label(str,x,y,color,size=17){
 function fx({a,b,fx:f,color:c,start,life,text}){
  const p=(state.time-start)/life,q=Math.min(1,p*2.4),x=b.x,y=b.y-37
  g.save();g.globalAlpha=Math.min(1,3*(1-p))
- if(f==='label'){label(text,x,y-72-37*p,c,22);g.restore();return}
+ if(f==='label'){label(text,x,Math.max(22,y-72-37*p),c,22);g.restore();return}
  g.globalCompositeOperation='lighter';g.shadowBlur=['moon','dragon','beam','whip','fire','chain','orb','knife'].includes(f)?9:0;g.shadowColor=c
  const X=a.x+(x-a.x)*q,Y=a.y-42+(y-a.y+42)*q
- if(['guard','aura','heal','pulse','clock','nova','spin','vortex','curse'].includes(f)){
-   const r=f==='pulse'||f==='nova'?15+p*110:52
-   g.translate(x,y);g.rotate(p*(f==='vortex'?-9:3))
-   if(f==='vortex'){g.globalCompositeOperation='source-over';g.fillStyle='#100524';g.beginPath();g.arc(0,0,r,0,tau);g.fill();g.globalCompositeOperation='lighter'}
+ if(f==='dragon')dragon(a,b,p)
+ else if(f==='vortex')abyss(x,y,p)
+ else if(f==='burst')impact(x,y,p,c)
+ else if(['moon','nova','guard','ice','spin','vine'].includes(f))jewel(f,f==='moon'?X:x,f==='moon'?Y:y,p,c)
+ else if(['aura','heal','pulse','clock','curse'].includes(f)){
+   glow(x,y,88,c)
+   seal(x,y+40,64,p*2,c)
+   const r=f==='pulse'?15+p*110:52
+   g.translate(x,y);g.rotate(p*3)
    ring(0,0,r,r,3,c)
    for(let i=0;i<12;i++){
      g.rotate(tau/12)
      line([[0,r-8],[0,r+5]],2,c)
      if(f==='heal')line([[-6,r-2],[6,r-2]],2,c)
      if(f==='clock'&&i%6===1)line([[0,0],[0,r*.8]],3,c)
-     if(['spin','vortex','aura'].includes(f))ring(0,0,r*.8,r*.62,3,c,0,.45)
+     if(f==='aura')ring(0,0,r*.8,r*.62,3,c,0,.45)
    }
- }else if(['beam','rain','arrows','snow','meteor','ice','mist','burst','vine','bind'].includes(f)){
+ }else if(['beam','rain','arrows','snow','meteor','mist','bind'].includes(f)){
+   if(f==='beam'){
+     glow(x,y,113,c);star(x,y,79,'#fff')
+     seal(x,y+32,75,p,c)
+     for(const i of [-1,1])line([[x+i*24,0],[x+i*6,y]],4,c)
+   }
+   if(f==='meteor'||f==='rain'||f==='snow')glow(x,y,96,c,.32)
    const n=f==='beam'?1:f==='meteor'?3:20
    for(let i=0;i<n;i++){
      const d=(i*2.4),v=(p+i*.19)%1,u=x+Math.cos(d)*i*3
      if(f==='mist')ring(u,y+30-90*v,18,12,9,c+'65')
-     else if(f==='burst')line([[x+Math.cos(d)*p*64,y+Math.sin(d)*p*64],[x+Math.cos(d)*p*90,y+Math.sin(d)*p*90]],2,c)
-     else if(['bind','vine','ice'].includes(f))line([[u,y+38],[u+Math.sin(d)*12,y+15],[u-8,y+36-q*90]],3,c)
+     else if(f==='bind')line([[u,y+38],[u+Math.sin(d)*12,y+15],[u-8,y+36-q*90]],3,c)
      else if(f==='arrows'){
        const end=y-200+v*280
        line([[u+23,end-46],[u,end],[u+9,end-4]],2,c)
@@ -83,15 +93,20 @@ function fx({a,b,fx:f,color:c,start,life,text}){
      else if(f==='beam')line([[x,-10],[x,y+25]],15,c)
      else line([[u+24,y-245+v*280],[u,y-200+v*280]],f==='meteor'?17:f==='snow'?4:2,c)
    }
- }else if(['chain','whip','dragon','crack'].includes(f)){
+ }else if(['chain','whip','crack'].includes(f)){
    const pts=[]
    for(let i=0;i<=30;i++){
      const k=i/30
      pts.push([a.x+(x-a.x)*k,a.y-40+(y-a.y+40)*k+(f==='crack'?36:0)+Math.sin(k*Math.PI)*Math.sin(i*(f==='chain'||f==='crack'?2.7:.46)+p*18)*22])
    }
-   line(pts,f==='dragon'?12:5,c);line(pts,2,'white')
- }else if(['cut','claw','moon','stab','bash'].includes(f)){
-   g.translate(f==='moon'?X:x,f==='moon'?Y:y);g.rotate(-.9+p*2)
+   line(pts,15,c+'52')
+   line(pts,5,c)
+   if(f==='crack')for(let i=4;i<30;i+=5){
+     const [u,v]=pts[i]
+     line([[u,v],[u+12,v-34],[u+19,v-21],[u+30,v-61]],3,'#ff813b')
+   };line(pts,2,'white')
+ }else if(['cut','claw','stab','bash'].includes(f)){
+   g.translate(x,y);g.rotate(-.9+p*2)
    if(f==='bash')ring(-26,0,24,38,10,c)
    else if(f==='stab')line([[-115,0],[32,0]],5,c)
    else for(let i=0;i<(f==='claw'?3:1);i++){
@@ -100,6 +115,9 @@ function fx({a,b,fx:f,color:c,start,life,text}){
    }
  }else{
    g.translate(X,Y);g.rotate(Math.atan2(y-a.y+42,x-a.x))
+   glow(0,0,45,c)
+   if(f==='fire'||f==='orb')for(let i=0;i<9;i++)star(-i*9,Math.sin(i+p*18)*11,10-i,c,p)
+   if(f==='knife')shape('M-42 0 L-23 -10 L13 0 L-23 10 Z',c,'#fff')
    line([[-62,0],[0,0]],5,c)
    if(['fire','orb','venom'].includes(f))ring(0,0,11,11,12,c)
    else line([[-14,-6],[0,0],[-14,6]],4,'#fff')
@@ -110,6 +128,9 @@ function draw(now){
  state.tick(Math.min(.08,(now-last)/1000));last=now
  g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,640,400)
  const h=state.hero,w=state.windup,p=w?(state.time-w.start)/.9:2
+ if(p<1)castLight(h,p,schools[job].color)
+ const bars=[]
+ const packed=state.mobs.every(m=>Math.abs(m.x-463)<45&&Math.abs(m.y-235)<30)
  for(const [i,u] of state.units.entries()){
    let x=u.x,y=u.y
    const action=i===0&&p<1
@@ -133,16 +154,26 @@ function draw(now){
      gait(g,id,action)
    }
    g.restore()
+   if(u.shield>0)ring(x,y-50,51,63,2,'#95ceff')
+   bars.push(()=>{
    const bar=i>=2?'#ff8e76':'#79efbf'
-   const top=y-(i<2?114:80)
-   g.fillStyle='#09111d';g.fillRect(x-48,top,96,8);g.fillStyle=bar;g.fillRect(x-48,top,96*u.hp/u.max,7)
-   label(u.hp?u.name.split('・')[0]+' '+u.hp:'倒下',x,top-5,'white',15)
+   const grouped=packed&&i>=2
+   const bx=grouped?460+(i-3)*114:x
+   const top=grouped?66:y-(i<2?114:80)
+   g.fillStyle='#09111d';g.fillRect(bx-48,top,96,8);g.fillStyle=bar;g.fillRect(bx-48,top,96*u.hp/u.max,7)
+   label(u.hp?u.name.split('・')[0]+' '+u.hp:'倒下',bx,top-5,'white',15)
    const tags=Object.keys(u.status).filter(k=>state.has(u,k))
-   if(u.shield>0){tags.push('盾'+Math.ceil(u.shield));ring(x,y-50,51,63,2,'#95ceff')}
-   if(tags.length)label(tags.join(' '),x,y+22,'#ffdfa2',15)
+   if(u.shield>0){tags.push('盾'+Math.ceil(u.shield))}
+   if(tags.length)label(tags.join(' '),bx,y+22,'#ffdfa2',15)
+   })
  }
  label('MP '+Math.floor(h.mp),52,28,'#b5ddff')
- for(const e of state.effects)fx(e)
+ for(const e of state.effects)if(e.fx!=='label')fx(e)
+ for(const paint of bars)paint()
+ for(const e of state.effects)if(e.fx==='label'){
+   const i=packed?state.mobs.findIndex(m=>m.x===e.b.x&&m.y===e.b.y):-1
+   fx(i<0?e:{...e,b:{x:460+(i-1)*114,y:142}})
+ }
  requestAnimationFrame(draw)
 }
 reset()
