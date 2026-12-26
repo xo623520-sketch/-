@@ -63,6 +63,7 @@
  function login(){
    gate.className=''
    stage.innerHTML=field('本機玩家名稱','登入遊戲')
+   action('六職技能演練場',()=>location.href='data/arena.html')
    action('人物與魔物 · 外觀預覽',()=>location.href='data/cast.html')
    action('諸神黃昏 · 地圖預覽',()=>location.href='data/world.html')
    if(localStorage.getItem(legacy))action('繼續原有角色',()=>classic(legacy))

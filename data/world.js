@@ -318,7 +318,7 @@ function walk(x,y){
 }
 land.onclick=groundClick
 window.onkeydown=e=>{
- if(field.hidden||e.target.tagName==='INPUT')return
+ if(arena||field.hidden||e.target.tagName==='INPUT')return
  if(e.key==='Escape')return showAtlas()
  const dir={ArrowLeft:-1,ArrowRight:1,ArrowUp:-SIDE,ArrowDown:SIDE,a:-1,d:1,w:-SIDE,s:SIDE}[e.key]
  if(!dir)return
@@ -347,3 +347,20 @@ if(embedded){
  })
  parent.postMessage('ready','*')
 }
+
+let arena=null
+el('trial').onclick=()=>{
+ if(arena)return
+ cancelAnimationFrame(frame)
+ arena=document.createElement('iframe')
+ arena.title='六職技能演練場'
+ arena.src='arena.html?skin='+skin
+ arena.style.cssText='position:fixed;inset:0;width:100%;height:100%;background:#0c1621;border:0;z-index:99'
+ document.body.append(arena)
+ arena.focus()
+}
+window.addEventListener('message',e=>{
+ if(!arena||e.source!==arena.contentWindow||e.data!=='exitArena')return
+ arena.remove();arena=null
+ window.focus();last=performance.now();frame=requestAnimationFrame(loop)
+})

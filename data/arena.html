@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>諸神黃昏 · 技能演練場</title>
+<link rel="stylesheet" href="../css/arena.css">
+<main>
+<header><div><small>諸神黃昏　／　試招</small><h1>技能演練場</h1></div><button id="exit">返回遊戲</button></header>
+<nav id="classes"></nav>
+<section><canvas width="1280" height="800" id="battle" aria-label="點選敵人切換目標"></canvas>
+<div id="log" role="status"></div></section>
+<div class="tools"><select aria-label="演練等級" id="level"></select><button id="fight">交戰</button><button id="hurt">殘血演練</button><button id="reset">重置</button></div>
+<div id="passive"></div>
+<div id="skills"></div>
+<footer><label><input type="checkbox" id="pvp"> 對人試算</label><span id="rule">演練不影響角色存檔</span></footer>
+</main>
+<script src="portraits.js"></script><script src="gait.js"></script><script src="skills.js"></script><script src="arena.js"></script></html>

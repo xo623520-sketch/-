@@ -148,6 +148,18 @@ async function test(){
  })()`})
  assert.equal(result.result.value,true,result.exceptionDetails?.exception?.description)
  console.log('東西村口切換及回村指示驗證通過')
+ await field("document.getElementById('trial').click()")
+ let sub
+ for(let i=0;i<80;i++){
+   await new Promise(r=>setTimeout(r,150))
+   const world=(await send('Page.getFrameTree')).frameTree.childFrames.find(f=>f.frame.id===worldFrame)
+   sub=contexts.get(world?.childFrames?.[0]?.frame.id)
+   if(sub&&(await send('Runtime.evaluate',{contextId:sub,expression:"typeof job!=='undefined'&&document.querySelectorAll('#skills button').length===10"})).result.value)break
+ }
+ assert.ok(sub)
+ await send('Runtime.evaluate',{contextId:sub,expression:"document.getElementById('exit').click()"})
+ await new Promise(r=>setTimeout(r,300))
+ assert.ok(await field("!document.querySelector('iframe')&&!document.getElementById('field').hidden"))
  await field("document.getElementById('leave').click()")
  for(let i=0;i<80;i++){
    await new Promise(r=>setTimeout(r,200))
@@ -157,6 +169,30 @@ async function test(){
  if(errors.length)throw Error(errors.join('\n'))
  console.log('行動版入口、音樂、六角色、移動存檔、地形與唯讀地圖通過',url)
  require('./terrain-test.cjs')
+ require('./skill-test.cjs')
+ await evaluate("Array.from(document.querySelectorAll('#stageBox button')).find(b=>b.innerText.startsWith('登出')).click();Array.from(document.querySelectorAll('#stageBox button')).find(b=>b.innerText.includes('技能演練')).click()")
+ let arenaReady=false
+ for(let i=0;i<80;i++){
+   await new Promise(r=>setTimeout(r,200))
+   if(await evaluate("typeof state!=='undefined'&&document.querySelectorAll('#skills button').length===10&&sheets.every(img=>img.naturalWidth)&&foes.naturalWidth>0")){arenaReady=true;break}
+ }
+ assert.ok(arenaReady,'技能圖集未載入')
+ assert.equal(await evaluate(`(()=>{
+   let n=0
+   for(const b of by('classes').children){
+     b.click()
+     for(let i=0;i<10;i++){
+       by('hurt').click();by('skills').children[i].click()
+       if(!state.windup)throw Error('未施放 '+i)
+       state.tick(.55);for(const e of state.effects)fx(e)
+       n++
+     }
+   }
+   return n
+ })()`),60)
+ assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"))
+ if(errors.length)throw Error(errors.join('\n'))
+ console.log('手機尺寸技能演練場 60 招特效繪製通過')
 }
 test().catch(e=>{console.error(e.message);process.exitCode=1}).finally(()=>{sessionId=undefined;send('Browser.close').catch(()=>{});})
 proc.on('exit',code=>{

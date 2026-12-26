@@ -1,0 +1,18 @@
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#223347,#090f1a 65%);color:#ffefcd;font:15px system-ui;min-height:100dvh}
+main{max-width:780px;margin:auto;padding:12px}
+header,.tools,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+small,#passive{color:var(--accent);letter-spacing:.08em}
+h1{font:700 25px serif;letter-spacing:.16em;margin:4px 0 10px}
+button,select{font:inherit;color:inherit;background:linear-gradient(#213346,#121d2e);border:1px solid #536071;border-radius:5px;cursor:pointer;padding:10px 6px;touch-action:manipulation}
+button:hover,button.on{color:var(--accent);border-color:var(--accent);background:#263747}
+button:disabled{opacity:.43}
+nav,#skills{display:grid;gap:5px;grid-template-columns:repeat(5,1fr)}
+nav{grid-template-columns:repeat(5,1fr) 2fr}
+section{margin:9px 0;border:1px solid #a08c64;border-radius:7px;overflow:hidden;background:#08101b}
+canvas{display:block;width:100%;cursor:crosshair;background:linear-gradient(#06132566,#07091b99),url(../assets/capital.webp) center 48%/cover}
+#log{text-align:center;padding:8px;background:#121c2c;color:#ffe6ae;min-height:37px}
+.tools>*{flex:1}#passive,footer{padding:12px 0;font-size:14px}
+#skills button{display:grid;text-align:left;gap:4px;padding:10px}
+footer{color:#acbbcb;font-size:12px}
+@media(max-width:590px){main{padding:7px}nav{grid-template-columns:repeat(3,1fr)}body{font-size:14px}#skills{grid-template-columns:repeat(2,1fr)}#skills button{display:flex;gap:9px;align-items:center;padding:11px 7px}#passive{font-size:13px}button{padding:8px 3px}}
+@media(min-width:800px) and (max-height:900px){main{max-width:650px}}
