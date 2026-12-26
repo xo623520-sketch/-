@@ -114,6 +114,50 @@ async function test(){
      fs.writeFileSync('.music-source/v3-'+mode+'.png',Buffer.from(shot.data,'base64'))
    }
  }
+ const balance=await evaluate(`(async()=>{
+   await BACKDROP_IMG.sakura.decode()
+   if(P.gold!==500000000||$('pClass')||$('pName').textContent!==P.name)throw Error('開局或角色名')
+   delete P.starterFunds;P.gold=1806;save()
+   if(!load()||P.gold!==500000000)throw Error('舊檔補款')
+   P.gold-=5000;save()
+   if(!load()||P.gold!==499995000)throw Error('重複補款')
+   for(const zone of Object.keys(MAPS)){
+     enterMap(zone)
+     if(!canStand(P.x,P.y))throw Error('出生點 '+zone)
+   }
+   enterMap('field')
+   if(walkable(51,21)||walkable(21,18)||walkable(32,34)||!walkable(46,18))throw Error('河道、房屋或橋面錯誤')
+   const testWalk=(x,y)=>{
+     const path=findPath(P.x,P.y,(x+.5)*TILE,(y+.5)*TILE)
+     if(!path.length)throw Error('無路徑 '+x+','+y)
+     const e={x:P.x,y:P.y,phase:0}
+     for(const goal of path){
+       const dx=goal.x-e.x,dy=goal.y-e.y,l=Math.hypot(dx,dy)
+       moveEntity(e,dx/l,dy/l,1,l)
+       if(!canStand(e.x,e.y)||Math.hypot(e.x-goal.x,e.y-goal.y)>1)throw Error('橋面通行失敗')
+     }
+     return path.length
+   }
+   const steps=[testWalk(17,35),testWalk(49,28)]
+   const e={x:51.5*TILE,y:15.5*TILE,phase:0}
+   moveEntity(e,0,1,1,600)
+   if(e.y>=21*TILE)throw Error('穿河')
+   const m=monsters.find(m=>m.type==='slime')
+   m.exp=100;const xp=P.exp;killMonster(m)
+   if(P.exp-xp!==30||m.respawn!==30)throw Error('經驗或復活時間')
+   reviveMonster(m,29.95);damageMonster(m,10)
+   if(m.hp!==0||m.deadT<=0)throw Error('提前復活')
+   reviveMonster(m,.06)
+   if(m.hp!==m.maxhp||m.deadT!==0||!canStand(m.x,m.y))throw Error('復活失敗')
+   draw(performance.now(),.016)
+   return steps
+ })()`)
+ console.log('金幣、經驗、復活及兩條跨橋路線通過',balance)
+ if(process.env.V3_PREVIEW){
+   const shot=await send('Page.captureScreenshot',{format:'png'})
+   fs.writeFileSync('.music-source/field-test.png',Buffer.from(shot.data,'base64'))
+ }
+ await evaluate("enterMap('village');true")
  const result=await evaluate(`(async()=>{
    const m=makeFighter();m.x=P.x+40;m.y=P.y;const hp=m.hp
    playerAttack(m)

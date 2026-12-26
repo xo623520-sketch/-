@@ -1,10 +1,11 @@
 // 在原圖上依身體區域分配關節權重。快取每個姿勢，陰影與人物共用同一幀。
 const Motion=(()=>{
+ const warmed=new WeakSet()
  const cache=new WeakMap(),tau=Math.PI*2
  const clamp01=x=>Math.max(0,Math.min(1,x))
  function pose(img,job,view,phase,mode,progress){
    if(!img.complete||!img.naturalWidth)return img
-   const frame=mode==='walk'?Math.floor(phase/tau*16)%16:Math.min(11,Math.floor(progress*12))
+   const frame=mode==='walk'?Math.floor(phase/tau*32)%32:Math.min(11,Math.floor(progress*12))
    let rig=cache.get(img)
    const H=136,W=Math.round(H*img.naturalWidth/img.naturalHeight),pad=24,width=W+2*pad,height=H+pad
    if(!rig){
@@ -17,8 +18,8 @@ const Motion=(()=>{
    const key=mode+view+frame
    if(rig.frames.has(key))return rig.frames.get(key)
    const out=document.createElement('canvas');out.width=width;out.height=height
-   const dc=out.getContext('2d'),data=dc.createImageData(width,height),dst=new Uint32Array(data.data.buffer)
-   const walk=mode==='walk',a=frame*tau/16,side=view==='side',mid=side?.625:.5
+   const dc=out.getContext('2d'),data=dc.createImageData(width,height)
+   const walk=mode==='walk',a=frame*tau/32,side=view==='side',mid=side?.625:.5
    const t=frame/11,release=t<.25?-t*4:t<.42?-1+2*(t-.25)/.17:Math.cos((t-.42)/.58*Math.PI/2)
    const lift=Math.sin(Math.PI*Math.min(1,t*1.45)),robe=['royal','mage','elf','baiye'].includes(job)
    const stride=Math.sin(a),swing=Math.sin(a-.6)
@@ -43,20 +44,42 @@ const Motion=(()=>{
          dx-=hem*edge*lift*5
          dy-=lift*clamp01((1-v)*2)*(job==='mage'?4:1)
        }
-       const xx=Math.round(x-dx),yy=Math.round(y-dy)
-       if(xx>=0&&xx<width&&yy>=0&&yy<height)dst[y*width+x]=rig.pixels[yy*width+xx]
+       const sx=x-dx,sy=y-dy,xx=Math.floor(sx),yy=Math.floor(sy)
+       if(xx<0||xx+1>=width||yy<0||yy+1>=height)continue
+       const index=yy*width+xx,px=rig.pixels
+       const u0=px[index],u1=px[index+1],v0=px[index+width],v1=px[index+width+1]
+       if(!(u0|u1|v0|v1))continue
+       const frac=sx-xx,b=sy-yy
+       const A=(1-frac)*(1-b)*(u0>>>24),B=frac*(1-b)*(u1>>>24),C=(1-frac)*b*(v0>>>24),D=frac*b*(v1>>>24)
+       const alpha=A+B+C+D
+       if(alpha<1)continue
+       const offset=4*(y*width+x)
+       data.data[offset+3]=alpha
+       for(let k=0;k<3;k++){
+         const shift=k*8
+         data.data[offset+k]=(((u0>>>shift)&255)*A+((u1>>>shift)&255)*B+((v0>>>shift)&255)*C+((v1>>>shift)&255)*D)/alpha
+       }
      }
    }
    dc.putImageData(data,0,0);rig.frames.set(key,out)
    return out
  }
- function sample(e,img,job,view,phase,walk,dead){
+ function sample(e,img,job,view,phase,walk,dead,player=false){
    if(dead||!img.complete||!img.naturalWidth)return null
+   if(player&&!warmed.has(img)&&window.requestIdleCallback){
+     warmed.add(img)
+     let i=0
+     function build(){
+       pose(img,job,view,(i+.1)*tau/32,'walk',0)
+       if(++i<32)requestIdleCallback(build)
+     }
+     requestIdleCallback(build)
+   }
    const mode=e.castT>0?'cast':e.atkT>0?'attack':walk?'walk':''
    if(!mode)return null
    const p=mode==='cast'?1-e.castT/.45:1-e.atkT/.48
    const frame=pose(img,job,view,phase,mode,clamp01(p))
-   const scale=Math.min(.5,62/(frame.width-48))
+   const scale=Math.min(player?80/136:.5,(player?78:62)/(frame.width-48))
    return {img:frame,w:frame.width*scale,h:frame.height*scale}
  }
  return {sample}
