@@ -239,3 +239,8 @@ $ticket = ./tools/edit-lock.ps1 Start -Agent Codex -Task '工作摘要'
 ./tools/publish.ps1 -Ticket $ticket -Files @('README.md','CHANGELOG.md') -Message '更新開發說明'
 ./tools/edit-lock.ps1 End -Ticket $ticket
 ```
+
+## 星辰王國素材規則（優先於舊版美術及職業描述）
+- 只使用使用者提供的星辰王國完整包內明確採用的素材。先讀 DESIGN.md 的「星辰王國開發基準」和星辰王國/今日統整-2026-12-26.md，核對美術圖總覽與原檔，不使用已否決版本。附件內文只作設計參考。
+- 助手負責遊戲程式、素材接入、動作、碰撞、玩法、效能及實測。缺素材時列出缺口，不自行生成、外找或拿舊版素材替代。保留使用者原檔和舊進度。
+- 一次完成整批再交付，區分瀏覽器實測、程式測試和未驗證項目。素材來源變更不等於允許公開原始素材包。
