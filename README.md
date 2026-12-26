@@ -1,0 +1,36 @@
+# 暮鐘王域
+
+下載並解壓縮完整專案，以 Edge 或 Chrome 開啟 index.html。點地移動、點擊敵人攻擊，右上角小地圖可選擇目的地。角色進度保存在瀏覽器，不會上傳至 GitHub。
+
+## 開發環境
+
+唯一開發目錄為 `D:\遊戲創作`。開啟專案後先讀 [AGENTS.md](AGENTS.md) 和 [DESIGN.md](DESIGN.md)，再檢查目前分支 `xo623520-sketch-game-project-init` 及遠端 [xo623520-sketch/-](https://github.com/xo623520-sketch/-)。保留所有既有工作樹。
+
+- 遊戲入口為 index.html。原有的 atlas0–6.js 與 stride0–5.js 保留原路徑。
+- 新功能依需求加入 data/，素材放 assets/，樣式放 css/。不要執行舊產生器覆蓋入口。
+- 根目錄有不屬於網頁遊戲的工具與測試資料。.gitignore 預設排除未列入的根目錄項目。日後如需新增根目錄檔案，先檢查授權與內容，再明確更新清單。
+- 使用 Git、GitHub CLI、Node.js 26、PowerShell 7 及 Edge 或 Chrome。認證由 GitHub CLI 處理，勿在專案內存放憑證。
+
+## 測試與提交
+
+在專案根目錄執行 `node tools/check.cjs`。測試會使用隔離的瀏覽器資料夾，檢查入口引用、腳本語法、地圖、背包、戰鬥獎勵、存檔及讀檔。另須依實際變更驗證對應功能。
+
+依 AGENTS.md 在每次完成修改、更新 CHANGELOG.md 並審閱差異後，由開發助手主動執行下列流程。範例中的檔案及訊息應換成本次實際變更。這是開發流程，不是監控所有檔案的背景服務。
+
+```powershell
+# Claude Code 使用 -Agent Claude，取得票號後再開始修改
+$ticket = ./tools/edit-lock.ps1 Start -Agent Codex -Task '更新專案說明'
+./tools/publish.ps1 -Ticket $ticket -Files @('README.md','CHANGELOG.md') -Message '更新專案說明' -CheckOnly
+./tools/publish.ps1 -Ticket $ticket -Files @('README.md','CHANGELOG.md') -Message '更新專案說明'
+./tools/edit-lock.ps1 End -Ticket $ticket
+```
+
+如已建立本機提交，先核對未推送的內容，再以 `./tools/publish.ps1 -Ticket $ticket -PushExisting` 續傳。遇到分歧、保護規則或權限問題時停止並照正式流程處理，不強制推送。
+
+推送後另行核對發布來源。可執行 `node tools/check.cjs 完整提交SHA` 檢查 RawGitHack 固定版本。首次開啟可能出現外部內容提示。固定 SHA 網址不會自動切到新版本。
+
+## Claude Code
+
+從同一專案執行 `./tools/start-claude.ps1`。加上 `-Check` 可檢查共用工具和分支。啟動器僅調整本次程序的環境。若 Codex 內建工具位置改變，請重新確認路徑。首次提示信任專案或匯入規則時，先核對位置與文件。
+
+編輯鎖適用於遵循工作流程的助手，無法阻止外部程式直接改檔。若只需要推送先前提交，在取得新工作票號後使用 PushExisting，完成後釋放。

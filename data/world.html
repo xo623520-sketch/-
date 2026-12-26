@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>諸神黃昏 · 世界地圖</title>
+<link rel="stylesheet" href="../css/world.css">
+<main id="field" hidden>
+<canvas id="land"></canvas>
+<header><div><small id="kind"></small><b id="zone"></b><span id="coord"></span></div><button id="atlasBtn">世界地圖</button></header>
+<aside><button id="skin">切換外觀</button><button id="overview">附近地形</button><button id="bounds">碰撞範圍</button><button id="music" hidden>音樂</button><button id="leave" hidden>切換角色</button></aside>
+<canvas id="localMap" hidden width="1458" height="1458"></canvas><footer><button id="before">‹</button><span id="notice" role="status"></span><button id="after">›</button></footer>
+</main>
+<section id="atlasPage">
+<header><div><small>諸神黃昏　／　世界地圖</small><b id="wallet">全境瀏覽</b></div><a id="exit" href="../index.html">返回登入</a></header>
+<div id="layout">
+<div id="viewport"><div id="paper"><img draggable="false" src="../assets/world.webp" alt="大陸全境"></div></div>
+<div id="zoom"><button id="minus">−</button><button id="fit">全境</button><button id="plus">＋</button></div>
+<div id="panel">
+<nav id="tabs"></nav>
+<input id="query" aria-label="搜尋地點" placeholder="搜尋地點或地標">
+<div id="locations"></div>
+<div id="selection"><div><small id="desc"></small><b id="target"></b></div></div>
+</div></div>
+</section>
+<script src="regions.js"></script><script src="scenes.js"></script><script src="portraits.js"></script><script src="scene-view.js"></script><script src="terrain.js"></script><script src="gait.js"></script><script src="world.js"></script></html>
