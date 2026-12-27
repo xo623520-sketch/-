@@ -12,8 +12,10 @@ const Casting=(()=>{
      const e=queue[j];e.t+=dt;if(e.enemy&&e.t<.16+e.flight){e.tx=e.enemy.x;e.ty=e.enemy.y}
      const {name:n,type,c,t,flight}=e,v=t-.15-flight
      if(v>1.1||!settings.effects){queue.splice(j,1);continue}
-     const g=ctx,p=Math.min(1,t/.17),x=e.tx-e.x,y=e.ty-e.y
-     g.save();g.translate(e.x-cam.x,e.y-cam.y);g.globalCompositeOperation='lighter';Radiance.draw(g,e,x,y,v)
+     const from=Lens.point(e.x,e.y),to=Lens.point(e.tx,e.ty)
+     if(from.k<.25||to.k<.25)continue
+     const g=ctx,p=Math.min(1,t/.17),x=to.x-from.x,y=to.y-from.y
+     g.save();g.translate(from.x,from.y);g.globalCompositeOperation='lighter';Radiance.draw(g,e,x,y,v)
      const line=(pts,w,color)=>{g.beginPath();for(const [u,v] of pts)g.lineTo(u,v);g.strokeStyle=color;g.lineWidth=w;g.stroke()}
      function halo(u,v,r,color){
        const grad=g.createRadialGradient(u,v,0,u,v,r)

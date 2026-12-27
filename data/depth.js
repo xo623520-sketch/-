@@ -19,7 +19,7 @@ const Depth=(()=>{
  let snap=true
  function follow(dt){
   const w=cv.width,h=cv.height
-  const x=clamp(P.x-w/2,0,Math.max(0,map.W*TILE-w)),y=clamp(P.y-h*.54,0,Math.max(0,map.H*TILE-h))
+  const x=P.x-w/2,y=P.y-h*.54
   const a=snap||Math.hypot(cam.x-x,cam.y-y)>260?1:1-Math.exp(-13*dt)
   cam.x+=(x-cam.x)*a;cam.y+=(y-cam.y)*a;snap=false
  }
@@ -62,7 +62,7 @@ const Depth=(()=>{
    const p=tracks[i];p.t+=dt
    if(p.t>=p.life){tracks.splice(i,1);continue}
    ctx.globalAlpha=.34*(1-p.t/p.life);ctx.fillStyle=p.color
-   ctx.beginPath();ctx.ellipse(p.x-cam.x,p.y-cam.y,6,2.8,p.a,0,7);ctx.fill()
+   ctx.beginPath();const q=Lens.point(p.x,p.y);if(q.k>0)ctx.ellipse(q.x,q.y,6*q.k,2.8*q.k,p.a,0,7);ctx.fill()
   }
   ctx.restore()
  }

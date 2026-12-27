@@ -115,7 +115,7 @@ async function test(){
    }
  }
  const balance=await evaluate(`(async()=>{
-   await BACKDROP_IMG.sakura.decode()
+   await Promise.all(Lens.skies.map(im=>im.decode()))
    if(P.gold!==500000000||$('pClass')||$('pName').textContent!==P.name)throw Error('開局或角色名')
    delete P.starterFunds;P.gold=1806;save()
    if(!load()||P.gold!==500000000)throw Error('舊檔補款')
@@ -128,11 +128,25 @@ async function test(){
      if(zone==='grassland'){
        if(canStand(152*8.4,27*8.4)||!canStand(177.5*8.4,77.5*8.4))throw Error('城牆與噴泉北街')
      }
-     await Promise.all(map.backdrop?[BACKDROP_IMG[map.backdrop].decode()]:[])
+     await Promise.all([...new Set(map.objs.map(o=>o.type))].map(k=>OBJ_IMG[k].decode()))
+     if(!map.objs.length)throw Error('場景缺少物件 '+zone)
      draw(performance.now(),.016)
      const gate=npcs.find(n=>n.kind==='tele')
      $('minimap').click()
      if(!gate||pendingNpc!==gate||!P.path.length||gate.x<map.W*TILE*.55||gate.y>map.H*TILE*.48)throw Error('傳送師 '+zone+' '+JSON.stringify(gate))
+     for(const pos of [P,gate]){
+       const x=P.x,y=P.y
+       P.x=pos.x;P.y=pos.y;Depth.reset();draw(performance.now(),.016)
+       const screen=Lens.point(P.x,P.y),floor=Lens.pick(screen.x,screen.y)
+       if(!floor||dist(P,floor)>.01||Math.abs(screen.x-cv.width*.5)>1)throw Error('鏡頭 '+zone)
+       if(pos===gate){
+         pendingNpc=null
+         cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:screen.x,clientY:screen.y-38}))
+         if(currentNpc!==gate||$('panelModal').style.display==='none')throw Error('傳送師點擊 '+zone)
+         closePanel()
+       }
+       P.x=x;P.y=y;Depth.reset()
+     }
      if(monsters.some(m=>!canStand(m.x,m.y)||!monsterHit(m.x,m.y-26)))throw Error('怪物 '+zone)
    }
    enterMap('field')
@@ -169,13 +183,19 @@ async function test(){
    await evaluate("enterMap('grassland',177.5*8.4,77.5*8.4);draw(performance.now(),.016);true")
    const city=await send('Page.captureScreenshot',{format:'png'})
    fs.writeFileSync('.music-source/north-street.png',Buffer.from(city.data,'base64'))
+   for(const zone of await evaluate("Object.keys(MAPS)")){
+     await evaluate("enterMap('"+zone+"');draw(performance.now(),.016);true")
+     const shot=await send('Page.captureScreenshot',{format:'png'})
+     fs.writeFileSync('.music-source/town-'+zone+'.png',Buffer.from(shot.data,'base64'))
+   }
  }
  await evaluate(`(async()=>{
    enterMap('field')
    const foe=monsters.find(m=>m.type==='slime'),hp=foe.hp
    const spot=access.find(p=>dist(P,p)>135&&dist(P,p)<215&&clearRoute(P,p)&&npcs.every(n=>dist(n,p)>90)&&monsters.every(m=>dist(m,p)>60))
    Object.assign(foe,spot,{stunUntil:Date.now()+5000})
-   cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:foe.x-cam.x,clientY:foe.y-cam.y-28}))
+   draw(performance.now(),.016);const pt=Lens.point(foe.x,foe.y)
+   cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:pt.x,clientY:pt.y-28*pt.k}))
    if(target!==foe)throw Error('點選野怪失敗')
    const start={x:P.x,y:P.y}
    for(let i=0;i<65;i++)update(.04)

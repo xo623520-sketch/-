@@ -169,7 +169,7 @@ input[type=text]{width:100%;padding:13px;font-size:19px;border-radius:10px;borde
 <div class="modal" id="panelModal"><div class="panel"><button class="btn small closeX" onclick="closePanel()">關閉 ✕</button>
 <h2 id="panelTitle" style="margin:2px 0;color:#ffe9a8"></h2><div id="panelBody"></div></div></div>
 
-<script src="data/depth.js"></script><script src="data/encounters.js"></script><script src="data/field.js"></script><script src="data/motion.js"></script><script src="data/radiance.js"></script><script src="data/casting.js"></script><script>
+<script src="data/lens.js"></script><script src="data/town.js"></script><script src="data/depth.js"></script><script src="data/encounters.js"></script><script src="data/field.js"></script><script src="data/motion.js"></script><script src="data/radiance.js"></script><script src="data/casting.js"></script><script>
 "use strict";
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), irnd=(a,b)=>Math.floor(rnd(a,b+1));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -394,6 +394,7 @@ const MAPS={
  demon:makeMap("demon","魔王城 Lv.28-45",46,32,"demon"),
  arena:makeArenaMap()
 };
+Object.values(MAPS).forEach(Town.layout);
 const SPAWNS={
  village:[],
  field:[["slime",6],["rabbit",5],["flower",4],["goblin",3],["wolf",2]],
@@ -965,7 +966,7 @@ function drawHuman(e,clsKey,now,isPlayer){
  const c=CLASSES[clsKey]||CLASSES.knight;
  const gender=isPlayer&&P?P.gender:(e.gender||((typeof DEFAULT_GENDER!=="undefined"&&DEFAULT_GENDER[clsKey])||"male"));
  const x=e.x-cam.x,y=e.y-cam.y;
- if(x<-100||y<-130||x>cv.width+100||y>cv.height+80)return;
+
  const hurt=e.hurtT>0,dead=e.deadT>0;
  if(e.kind&&P&&!isPlayer)faceToward(e,P.x,P.y); // NPC 正面朝玩家
  let fx=(e.faceX!==undefined?e.faceX:(e.dir||1)),fy=(e.faceY!==undefined?e.faceY:0);
@@ -1107,7 +1108,7 @@ function drawHpBar(e,w=46,dy=-74){
 
 const monsterSizes={slime:52,rabbit:62,goblin:66,wolf:74,boar:78,spider:70,skeleton:80,orc:88,deathknight:96,cat:56,dog:54,flower:58,bandit:78,scorpion:66,mummy:82,snowwolf:76,icebear:88,zombie:80,werewolf:88,darkelf:82,vampire:84,golem:104,minotaur:100,griffin:84,ghost:84,hellhound:80,goblinchief:112,skeletonking:128};
 function drawMonster(m,now){
- const x=m.x-cam.x,y=m.y-cam.y;if(x<-110||y<-150||x>cv.width+110||y>cv.height+90)return;
+ const x=m.x-cam.x,y=m.y-cam.y;
  if(m.isPlayerLike){drawHuman(m,m.cls,now,false);drawName(m,m.name+" Lv."+m.lv,"#ffd27a",-78);drawHpBar(m,46,-70);return}
  const t=m.type,img=getMonImg(t).img;
  const H=monsterSizes[t]||70, hurt=m.hurtT>0, dead=m.deadT>0, dir=m.dir||1, mfx=(m.faceX!==undefined?m.faceX:dir), mfy=(m.faceY!==undefined?m.faceY:0);
@@ -1165,7 +1166,7 @@ function drawPet(now){
 function drawFx(dt,now){
  // 施法特效：治癒光柱/護盾光圈/增益光環/冰凍結晶/毒霧/火焰爆炸
  castFx=castFx.filter(f=>(f.t+=dt)<.8);
- for(const f of castFx){const p=f.t/.8,x=f.x-cam.x,y=f.y-cam.y;ctx.save();ctx.globalAlpha=(1-p)*.95;ctx.shadowColor=f.color;ctx.shadowBlur=18;
+ for(const f of castFx){const p=f.t/.8,x=Lens.point(f.x,f.y).x,y=Lens.point(f.x,f.y).y;ctx.save();ctx.globalAlpha=(1-p)*.95;ctx.shadowColor=f.color;ctx.shadowBlur=18;
   if(f.kind==='heal'){const g=ctx.createLinearGradient(x,y-150,x,y);g.addColorStop(0,'transparent');g.addColorStop(.6,f.color);g.addColorStop(1,'#fff');
    ctx.fillStyle=g;ctx.fillRect(x-17,y-150+p*40,34,150-p*40);
    ctx.fillStyle='#fff';for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(x+Math.sin(i*2.4+now/200)*20,y-8-((now/6+i*23)%95),2.6,0,7);ctx.fill()}}
@@ -1187,27 +1188,27 @@ function drawFx(dt,now){
   ctx.restore()}
  // 劍氣（月牙形）
  slashFx=slashFx.filter(f=>(f.t+=dt)<.30);
- for(const f of slashFx){const p=clamp(f.t/.30,0,1),x=f.x-cam.x+f.dir*p*58,y=f.y-cam.y;
+ for(const f of slashFx){const p=clamp(f.t/.30,0,1),x=Lens.point(f.x,f.y).x+f.dir*p*58,y=Lens.point(f.x,f.y).y;
   ctx.save();ctx.translate(x,y);ctx.scale(f.dir,1);ctx.globalAlpha=1-p;
   const g=ctx.createRadialGradient(0,0,4,0,0,70);g.addColorStop(0,"#ffffff");g.addColorStop(.55,f.color);g.addColorStop(1,"transparent");
   ctx.shadowColor=f.color;ctx.shadowBlur=26;ctx.fillStyle=g;const R=f.big?88:68;ctx.beginPath();ctx.arc(0,0,R,-1.25,1.25);ctx.arc(26,0,R-18,1.12,-1.12,true);ctx.closePath();ctx.fill();ctx.restore()}
  aoeFx=aoeFx.filter(f=>(f.t+=dt)<.55);
- for(const f of aoeFx){const p=f.t/.55,x=f.x-cam.x,y=f.y-cam.y;
+ for(const f of aoeFx){const p=f.t/.55,x=Lens.point(f.x,f.y).x,y=Lens.point(f.x,f.y).y;
   ctx.save();ctx.globalAlpha=(1-p)*.85;ctx.translate(x,y);ctx.scale(1,.55);
   const g=ctx.createRadialGradient(0,0,6,0,0,f.r*p+20);g.addColorStop(0,"#ffffff");g.addColorStop(.45,f.color);g.addColorStop(1,"transparent");
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,f.r*p+20,0,7);ctx.fill();
   ctx.strokeStyle=f.color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,f.r*p+14,0,7);ctx.stroke();ctx.restore()}
  rainFx=rainFx.filter(f=>(f.t+=dt)<.55);
- for(const f of rainFx){if(f.t<0)continue;const p=f.t/.55,x=f.x-cam.x,y=f.y-cam.y-190*(1-p);
+ for(const f of rainFx){if(f.t<0)continue;const p=f.t/.55,x=Lens.point(f.x,f.y).x,y=Lens.point(f.x,f.y).y-190*(1-p);
   ctx.save();ctx.translate(x,y);ctx.rotate(.5);ctx.fillStyle=f.color;ctx.shadowColor=f.color;ctx.shadowBlur=16;ctx.globalAlpha=.55;ctx.fillRect(-1.6,-52,3.2,44);ctx.globalAlpha=1;
   ctx.beginPath();ctx.moveTo(0,16);ctx.lineTo(-4.4,-8);ctx.lineTo(0,-3);ctx.lineTo(4.4,-8);ctx.closePath();ctx.fill();ctx.restore();
   if(p>.92)burst(f.x,f.y,f.color,3,70,.3,2.6,120)}
  lightningFx=lightningFx.filter(f=>(f.t+=dt)<.22);
  for(const f of lightningFx){ctx.save();ctx.strokeStyle="#fff6a8";ctx.lineWidth=3.4;ctx.shadowColor="#ffe95c";ctx.shadowBlur=14;
-  ctx.beginPath();let x=f.x1-cam.x,y=f.y1-cam.y;ctx.moveTo(x,y);
-  for(let i=1;i<6;i++){const t=i/6;ctx.lineTo(f.x1-cam.x+(f.x2-f.x1)*t+rnd(-13,13),f.y1-cam.y+(f.y2-f.y1)*t+rnd(-13,13))}
-  ctx.lineTo(f.x2-cam.x,f.y2-cam.y);ctx.stroke();ctx.lineWidth=1.7;ctx.globalAlpha=.75;ctx.beginPath();ctx.moveTo((f.x1+f.x2)/2-cam.x,(f.y1+f.y2)/2-cam.y);ctx.lineTo((f.x1+f.x2)/2-cam.x+rnd(-34,34),(f.y1+f.y2)/2-cam.y+rnd(8,42));ctx.stroke();ctx.restore()}
- for(const pr of projs){const x=pr.x-cam.x,y=pr.y-cam.y;if(settings.effects&&Math.random()<.85)parts.push({x:pr.x+rnd(-4,4),y:pr.y+rnd(-4,4),vx:rnd(-24,24),vy:rnd(-10,36),t:0,life:.34,color:pr.color,size:pr.big?4.2:3,grav:30});
+  ctx.beginPath();const start=Lens.point(f.x1,f.y1),end=Lens.point(f.x2,f.y2);let x=start.x,y=start.y;ctx.moveTo(x,y);
+  for(let i=1;i<6;i++){const t=i/6;ctx.lineTo(x+(end.x-x)*t+rnd(-13,13),y+(end.y-y)*t+rnd(-13,13))}
+  ctx.lineTo(end.x,end.y);ctx.stroke();ctx.lineWidth=1.7;ctx.globalAlpha=.75;ctx.beginPath();ctx.moveTo((x+end.x)/2,(y+end.y)/2);ctx.lineTo((x+end.x)/2+rnd(-34,34),(y+end.y)/2+rnd(8,42));ctx.stroke();ctx.restore()}
+ for(const pr of projs){const {x,y}=Lens.point(pr.x,pr.y);if(settings.effects&&Math.random()<.85)parts.push({x:pr.x+rnd(-4,4),y:pr.y+rnd(-4,4),vx:rnd(-24,24),vy:rnd(-10,36),t:0,life:.34,color:pr.color,size:pr.big?4.2:3,grav:30});
   ctx.save();ctx.shadowColor=pr.color;ctx.shadowBlur=24;ctx.fillStyle=pr.color;
   if(pr.kind==="arrow"){const a=Math.atan2(pr.tx.y-32-pr.y,pr.tx.x-pr.x);ctx.translate(x,y);ctx.rotate(a);
    ctx.fillRect(-13,-1.4,24,2.8);ctx.beginPath();ctx.moveTo(11,-4);ctx.lineTo(18,0);ctx.lineTo(11,4);ctx.fill();
@@ -1216,43 +1217,43 @@ function drawFx(dt,now){
   ctx.restore()}
  parts=parts.filter(p=>(p.t+=dt)<p.life);
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;ctx.globalAlpha=1-p.t/p.life;
-  ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x-cam.x,p.y-cam.y,p.size,0,7);ctx.fill()}
+  ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(Lens.point(p.x,p.y).x,Lens.point(p.x,p.y).y,p.size,0,7);ctx.fill()}
  ctx.globalAlpha=1;
  floaters=floaters.filter(f=>(f.t+=dt)<1.05);
  for(const f of floaters){ctx.font="bold "+(f.big?25:17)+"px 'Microsoft JhengHei'";ctx.textAlign="center";
   ctx.globalAlpha=1-f.t/1.05;ctx.strokeStyle="#000";ctx.lineWidth=4;
-  const y=f.y-cam.y-f.t*46;ctx.strokeText(f.text,f.x-cam.x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x-cam.x,y)}
+  const {x,y:sy}=Lens.point(f.x,f.y+64),y=sy-64-f.t*46;ctx.strokeText(f.text,x,y);ctx.fillStyle=f.color;ctx.fillText(f.text,x,y)}
  ctx.globalAlpha=1;
 }
 function draw(now,dt){
  ctx.save();
  if(shake>0){ctx.translate(rnd(-shake,shake),rnd(-shake,shake));shake=Math.max(0,shake-dt*26)}
  Depth.follow(dt);
- drawGround(now);Depth.ground(dt);Casting.ground();
+ Town.ground(now);Depth.ground(dt);Casting.ground();
  // 掉落物
- for(const d of drops){const x=d.x-cam.x,y=d.y-cam.y+Math.sin(now/320+d.x)*2.4;shadow(x,d.y-cam.y+4,11);
+ for(const d of drops){const dp=Lens.point(d.x,d.y);if(dp.k<.3||dp.k>2)continue;const x=dp.x,y=dp.y+Math.sin(now/320+d.x)*2.4;shadow(x,d.y-cam.y+4,11);
   {const dk=d.kind==="gold"?"gold":d.kind==="book"?"book":d.kind==="item"?d.id:"gold";const di=getIconImg(dk).img;
    if(di.complete&&di.naturalWidth)ctx.drawImage(di,x-15,y-26,30,30);else{ctx.font="21px serif";ctx.textAlign="center";ctx.fillText(d.icon||"🎁",x,y)}}
   if(d.kind==="gold"){ctx.font="bold 11px sans-serif";ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.strokeText(d.qty,x,y+13);ctx.fillStyle="#ffe27a";ctx.fillText(d.qty,x,y+13)}}
  // 依 y 排序：物件/怪物/NPC/寵物/玩家（前後遮擋）
  const drawables=[];
- for(const o of map.objs)drawables.push({y:o.y,f:()=>drawObject(o,now)});
- Depth.front(drawables);
- for(const n of npcs)drawables.push({y:n.y,f:()=>{drawHuman(n,n.kind==="tele"?"mage":n.kind==="weapon"?"knight":"royal",now,false);
+ for(const o of map.objs)drawables.push({entity:o,y:o.y,f:()=>Town.object(o,now)});
+
+ for(const n of npcs)drawables.push({entity:n,y:n.y,f:()=>{drawHuman(n,n.kind==="tele"?"mage":n.kind==="weapon"?"knight":"royal",now,false);
    // NPC 自訂配色覆蓋提示：名字
    drawName(n,n.name,"#ffe27a",-76)}});
- for(const m of monsters)if(m.deadT===0||m.deadT>.001)drawables.push({y:m.y,f:()=>drawMonster(m,now)});
- if(pet)drawables.push({y:pet.y,f:()=>drawPet(now)});
- drawables.push({y:P.y,f:()=>{drawHuman(P,P.cls,now,true);
+ for(const m of monsters)if(m.deadT===0||m.deadT>.001)drawables.push({entity:m,y:m.y,f:()=>drawMonster(m,now)});
+ if(pet)drawables.push({entity:pet,y:pet.y,f:()=>drawPet(now)});
+ drawables.push({entity:P,y:P.y,f:()=>{drawHuman(P,P.cls,now,true);
 
    if(Date.now()<P.shieldUntil&&P.shield>0){ctx.strokeStyle="#9fc2ffaa";ctx.lineWidth=2.6;
     ctx.beginPath();ctx.ellipse(P.x-cam.x,P.y-cam.y-39,34,45,0,0,7);ctx.stroke()}}});
- drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.f());
+ drawables.sort((a,b)=>a.y-b.y).forEach(d=>Lens.at(d.entity,d.f));Lens.finish();
  Depth.light(now);drawAmbient(now);
- drawName(P,P.name,Date.now()<P.redUntil?"#ff4444":"#ffffff",-90);
+ Lens.at(P,()=>drawName(P,P.name,Date.now()<P.redUntil?"#ff4444":"#ffffff",-90));
  // 目標圈
  if(target&&target.deadT<=0){ctx.strokeStyle="#ffe27a";ctx.lineWidth=2.6;ctx.setLineDash([7,6]);
-  ctx.beginPath();ctx.ellipse(target.x-cam.x,target.y-cam.y+2,26,10,0,0,7);ctx.stroke();ctx.setLineDash([])}
+  ctx.beginPath();const tp=Lens.point(target.x,target.y);if(tp.k>0)ctx.ellipse(tp.x,tp.y+2,26*tp.k,10*tp.k,0,0,7);ctx.stroke();ctx.setLineDash([])}
  drawFx(dt,now);Casting.draw(dt);
  ctx.restore();
  drawMinimap();
@@ -1262,8 +1263,7 @@ $("minimap").onclick=visitGate
 function drawMinimap(){
  const mm=$("minimap"),c=mm.getContext("2d"),sx=mm.width/map.W,sy=mm.height/map.H;
  c.fillStyle="#173d22";c.fillRect(0,0,mm.width,mm.height);
- if(map.backdrop){const im=BACKDROP_IMG[map.backdrop];
-  if(im&&im.complete&&im.naturalWidth)c.drawImage(terrainLayer(im),0,0,mm.width,mm.height)}else
+
  for(let y=0;y<map.H;y++)for(let x=0;x<map.W;x++){const t=map.tiles[y][x];
   c.fillStyle=t==="water"?(map.kind==="demon"?"#ff5a1e":"#2a6db0"):t==="road"||t==="bridge"?"#c9bfa8":t==="sand"?"#c9b083":t==="snow"?"#e8f4fc":t==="dark"?"#38264f":t==="wall"?"#24402a":"#2f6b3a";
   c.fillRect(x*sx,y*sy,sx+.6,sy+.6)}
@@ -1586,15 +1586,17 @@ addEventListener("pointerdown",tryStartMusic);
 // ---------- 輸入 ----------
 cv.addEventListener("pointerdown",e=>{
  if(!P||P.deadT>0)return;tryStartMusic();
- const wx=e.clientX+cam.x,wy=e.clientY+cam.y;
+ const hit=Lens.pick(e.clientX,e.clientY)
+ const wx=hit?.x??P.x,wy=hit?.y??P.y;
  faceToward(P,wx,wy); // 鼠標往哪裡點，人的正面立刻朝哪裡
  // NPC
- const npc=npcs.find(n=>Math.abs(n.x-wx)<36&&wy>n.y-90&&wy<n.y+10);
+ const npc=npcs.find(n=>{const p=Lens.point(n.x,n.y);return p.k>.28&&Math.abs(e.clientX-p.x)<32*p.k&&e.clientY>p.y-80*p.k&&e.clientY<p.y+10*p.k});
  if(npc){if(dist(P,npc)<78&&clearRoute(P,npc))openNpc(npc);else{pendingNpc=npc;P.path=findPath(P.x,P.y,npc.x,npc.y);target=null}return}
  // 怪物
- const m=monsterHit(wx,wy);
+ const m=Lens.actorHit(e.clientX,e.clientY);
  if(m){if(m.isPlayerLike&&!P.pvp&&map.id!=="arena"){msg("PVP 未開啟，點玩家不會攻擊（上方 PVP 按鍵可開啟）");target=null;return}
   target=m;P.path=[];pendingNpc=null;updateTargetInfo();return}
+ if(!hit)return
  // 掉落物：走過去撿
  target=null;pendingNpc=null;updateTargetInfo();
  P.path=findPath(P.x,P.y,wx,wy);

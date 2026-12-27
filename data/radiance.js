@@ -27,7 +27,7 @@ const Radiance=(()=>{
    const {t,c,type}=e
    const life=Math.min(1,t*8,(1.15+e.flight-t)*3)
    if(life<=0)return
-   const g=ctx,x=e.tx-cam.x,y=e.ty-cam.y
+   const g=ctx,{x,y}=Lens.point(e.tx,e.ty)
    g.save();g.globalAlpha=.38*life;g.fillStyle='#020522';g.fillRect(0,0,cv.width,cv.height)
    g.globalCompositeOperation='lighter'
    g.translate(x,y)
