@@ -1,0 +1,198 @@
+'use strict'
+// 原型模型採世界公尺，Y 向上。靜態物件按材質合併以減少繪圖呼叫。
+function buildVillage(scene){
+ const T=THREE,group=new T.Group(),solids=[],motions=[],batches=new Map()
+ let seed=71
+ const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const cube=new T.BoxGeometry(),gem=new T.IcosahedronGeometry(1,0),cylinders=new Map()
+ function add(geo,c,x,y,z,w,h,d,ry=0,rz=0,rx=0,lit=false){
+   const a=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),new T.Vector3(w,h,d))
+   const key=lit?'light':'stone'
+   if(!batches.has(key))batches.set(key,{pos:[],norm:[],rgb:[]})
+   const b=batches.get(key),col=new T.Color(c),n=new T.Matrix3().getNormalMatrix(a),v=new T.Vector3()
+   for(let j=0;j<(geo.index?.count||geo.attributes.position.count);j++){
+     const i=geo.index?geo.index.getX(j):j
+     v.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(a);b.pos.push(v.x,v.y,v.z)
+     v.fromBufferAttribute(geo.attributes.normal,i).applyNormalMatrix(n);b.norm.push(v.x,v.y,v.z)
+     b.rgb.push(col.r,col.g,col.b)
+   }
+ }
+ const box=(...p)=>add(cube,...p)
+ function tube(c,x,y,z,r,h,rt=r,sides=12,light=false){
+  const id=rt/r+'-'+sides
+  if(!cylinders.has(id))cylinders.set(id,new T.CylinderGeometry(rt/r,1,1,sides))
+  add(cylinders.get(id),c,x,y,z,r,h,r,0,0,0,light)
+ }
+ function joint(a,b,r,c){
+   const u=new T.Vector3(...a),v=new T.Vector3(...b),mid=u.clone().lerp(v,.5),d=v.sub(u)
+   const rot=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize()),'YXZ')
+   box(c,mid.x,mid.y,mid.z,r,d.length(),r,rot.y,rot.z,rot.x)
+ }
+ const wall=0xc2a18b,stone=0x858196,bronze=0xcc8d48,iron=0x323046,wood=0x542f32,shine=0xffcb69
+ function rect(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
+ box(0x546446,0,-.23,0,60,.4,60)
+ // 廣場石磚、步道與路緣
+ for(let j=-27;j<=27;j++)for(let i=-19;i<=19;i++){
+  const x=i*1.32+(j%2)*.65,z=j*.94
+  if(Math.hypot(x,z)>9.8&&Math.abs(x)>3.3&&Math.abs(z)>3.4)continue
+  const c=[0x8b8693,0x978d91,0xaca1a0,0x867e87,0x9a969b][Math.floor(rnd()*5)]
+  box(c,x,-.045+rnd()*.012,z,1.30,.112,.92)
+ }
+ for(let i=0;i<58;i++){
+  const a=i*Math.PI/29
+  box(i%3?0xc0ad99:bronze,Math.sin(a)*8,.023,Math.cos(a)*8,.83,.032,.23,a)
+ }
+ function house(x,z,angle,roof){
+  const cs=Math.cos(angle),sn=Math.sin(angle)
+  const at=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs]
+  function b(c,u,y,v,w,h,d,roll=0,bright=false){
+   const [X,Z]=at(u,v);box(c,X,y,Z,w,h,d,angle,roll,0,bright)
+  }
+  rect(x,z,Math.abs(cs)>0.5?6.5:5.5,Math.abs(cs)>0.5?5.5:6.5)
+  b(stone,0,.39,0,6.5,.8,5.5);b(wall,0,2.6,0,6.2,3.95,5.2)
+  for(let i=0;i<13;i++)b(wall,0,4.55+i*.18,0,6.2-i*.47,.19,5.2)
+  for(const s of [-1,1]){
+   b(roof,s*1.76,5.62,0,4.51,.28,6.55,-s*.63)
+   for(let i=0;i<11;i++)b(i%2?roof:0x593645,s*(.2+i*.337),6.84-i*.245,0,.39,.115,6.64,-s*.63)
+   for(const e of [-1,1]){
+    b(wood,s*1.74,5.58,e*3.28,4.55,.24,.17,-s*.63)
+    b(wood,s*2.98,2.52,e*2.61,.26,4.5,.25)
+    b(wood,s*1.21,2.46,2.65,.17,4.4,.2)
+    b(wood,0,4.36,e*2.65,6.36,.24,.22)
+    b(wood,0,5.47,e*2.66,.22,2.36,.18)
+    b(wood,s*3.13,2.1,e*1.1,.15,1.88,1.27)
+    b(shine,s*3.22,2.1,e*1.1,.05,1.48,1,0,true)
+    b(wood,s*3.27,2.1,e*1.1,.08,1.6,.095)
+    b(wood,s*3.27,2.23,e*1.1,.08,.11,1.2)
+   }
+   b(wood,s*2.1,2.14,2.64,1.42,1.93,.22)
+   b(shine,s*2.1,2.14,2.77,1.17,1.5,.058,0,true)
+   b(wood,s*2.1,2.14,2.83,.08,1.64,.1)
+   b(wood,s*2.1,2.34,2.83,1.25,.09,.1)
+   b(wood,s*2.1,1.21,2.9,1.61,.33,.58)
+   for(let i=0;i<7;i++){
+    const [X,Z]=at(s*2.1+(i-3)*.19,2.91)
+    add(gem,i%3?0x527440:0xe79398,X,1.45+rnd()*.13,Z,.24,.2,.21)
+   }
+  }
+  b(wood,0,6.98,0,.32,.31,6.78)
+  b(stone,1.98,6.12,-1.31,.82,2.85,.83);b(wood,1.98,7.58,-1.31,1,.23,1)
+  b(wood,0,1.52,2.73,1.98,3.03,.23)
+  for(let i=-3;i<=3;i++)b(0x96512c,i*.23,1.45,2.88,.21,2.73,.1)
+  for(const y of [.44,2.43,3.1])b(iron,0,y,2.98,1.85,.12,.13)
+  b(bronze,.53,1.4,3.04,.15,.18,.15)
+  b(0x304774,0,3.51,2.79,2.14,.63,.13);b(bronze,0,3.53,2.91,.4,.4,.1,.785)
+  const [X,Z]=at(0,3.6)
+  const l=new T.PointLight(0xff9c47,12,7);l.position.set(X,2.8,Z);scene.add(l)
+ }
+ house(-7,-9,0,0xa13f33);house(7,-9,0,0x364569)
+ house(-12,.4,Math.PI/2,0x9c3f36);house(12,.4,-Math.PI/2,0x376066)
+ house(-9,11,Math.PI,0x483d69);house(9,11,Math.PI,0x923b31)
+ function tree(x,z,pink=false,k=1){
+  rect(x,z,k*.85,k*.85)
+  tube(wood,x,1.65*k,z,.45*k,3.4*k,.21*k,7)
+  for(let i=0;i<6;i++){
+   const a=i*2.4,X=x+Math.cos(a)*1.4*k,Z=z+Math.sin(a)*1.4*k,Y=(3.5+rnd()*1.75)*k
+   joint([x,1.84*k,z],[X,Y,Z],.24*k,wood)
+   for(let j=0;j<5;j++){
+    const r=(.71+rnd()*.83)*k
+    add(gem,(pink?[0xf598ad,0xffc1c1,0xb95280,0xdb7995]:[0x3c6550,0x284657,0x537e52,0x345b53])[Math.floor(rnd()*4)],X+(rnd()-.5)*k,Y+(rnd()-.5)*k,Z+(rnd()-.5)*k,r,r*.74,r,rnd()*5,rnd())
+   }
+  }
+ }
+ for(const x of [-1,1]){
+  tree(x*8.3,-4.3,true,1.17);tree(x*6,5.7,true,.93);tree(x*4.6,-13,true)
+  for(let j=-3;j<=3;j++)tree(x*(17+rnd()*4),j*5.6,j%3===0,1+rnd()*.55)
+  for(let j=0;j<6;j++)tree(x*(3+j*3),18+rnd()*3,j%2===0)
+ }
+ // 城牆、尖塔與遠山
+ for(let i=0;i<52;i++){
+  const a=i*2.4,r=44+rnd()*20
+  tube(i%2?0x524968:0x676482,Math.sin(a)*r,0,Math.cos(a)*r,9+rnd()*11,17+rnd()*32,0,6)
+ }
+ for(const s of [-1,1]){
+  box(stone,s*13,3,-20,20,6,2);rect(s*13,-20,20,2)
+  for(let i=0;i<15;i++)box(stone,s*(3.4+i*1.38),6.48,-20,.84,1,2)
+  for(let j=0;j<4;j++){
+   const x=s*(3.75+j*5.9),h=11-j*1.1,z=-20
+   tube(0x938b9f,x,h/2,z,2.06,h,1.9,10)
+   tube(0x394066,x,h+2.6,z,2.45,5.4,.05,10)
+   tube(bronze,x,h,z,2.52,.25,2.52,10)
+   box(0x243e76,x,h-2.6,z+1.92,1.3,4,.15)
+   box(bronze,x,h-2.4,z+2.02,.68,.68,.1,0,.785)
+   rect(x,z,4,4)
+  }
+ }
+ box(stone,0,7,-20,7,2,2);box(wood,0,3,-20,5.1,6,.5);rect(0,-20,6,2)
+ for(let i=-3;i<=3;i++){
+  const h=21-Math.abs(i)*3
+  tube(0x76758c,i*3.8,h/2,-34,2.75,h,2.6,8)
+  tube(0x293668,i*3.8,h+4,-34,3,8,.03,8)
+  for(let j=0;j<4;j++)box(shine,i*3.8,h-j*2-1,-31.51,.49,1,.1,0,0,0,true)
+ }
+
+ function lamp(x,z){
+  rect(x,z,.56,.56)
+  tube(iron,x,1.49,z,.109,3,.07,8)
+  tube(iron,x,.24,z,.33,.51,.2,8)
+  tube(bronze,x,2.82,z,.28,.2,.36,6)
+  tube(shine,x,3.21,z,.29,.64,.35,6,true)
+  tube(iron,x,3.72,z,.47,.41,.03,6)
+  for(let i=0;i<6;i++)box(iron,x+.31*Math.cos(i*Math.PI/3),3.23,z+.31*Math.sin(i*Math.PI/3),.04,.73,.04)
+ }
+ for(const x of [-4.1,4.1])for(const z of [-5.6,3.55,9.6])lamp(x,z)
+ for(let i=0;i<460;i++){
+  const x=(rnd()-.5)*34,z=(rnd()-.5)*32
+  if(Math.abs(x)<3.8||Math.abs(z)<4||Math.hypot(x,z)<9.3)continue
+  add(gem,0x517044,x,.15,z,.34,.28,.37)
+  add(gem,i%2?0xffbf68:0xf8abb1,x,.39,z,.127,.13,.12)
+ }
+ rect(0,0,4.55,4.55)
+ tube(stone,0,.24,0,2.54,.5,2.39,24);tube(0xd7c0a7,0,.6,0,2.42,.27,2.55,24)
+ tube(0x2997b1,0,.76,0,2.22,.12,2.22,32)
+ tube(stone,0,1.41,0,.65,1.39,.32);tube(bronze,0,2.16,0,.54,.3,1.32,20)
+ tube(0x42bcca,0,2.33,0,1.26,.06,1.26,20)
+ tube(stone,0,2.63,0,.33,.77,.17)
+ for(let i=0;i<20;i++){
+  const a=i*Math.PI/10
+  for(let j=0;j<8;j++){
+   const point=t=>[Math.cos(a)*(1.21+t*.77),2.35+.22*t-1.76*t*t,Math.sin(a)*(1.21+t*.77)]
+   joint(point(j/8),point((j+1)/8),.043,0x71d7ed)
+  }
+ }
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12
+  box(i%3?0xe1c5a7:bronze,2.41*Math.sin(a),.788,2.41*Math.cos(a),.61,.115,.31,a)
+  box(0x776477,2.46*Math.sin(a),.33,2.46*Math.cos(a),.083,.31,.13,a)
+ }
+ for(let i=0;i<3;i++){
+  tube(bronze,0,1.01+i*.41,0,.61-i*.09,.077,.61-i*.09,16)
+ }
+ for(let i=0;i<300;i++){
+  const x=(rnd()-.5)*19,z=(rnd()-.5)*17
+  if(Math.abs(x)>2.8)box(i%2?0xf59ea6:0xfac6b5,x,.025,z,.038+rnd()*.068,.01,.044,rnd()*6)
+ }
+ const star=new T.Mesh(new T.OctahedronGeometry(.58),new T.MeshStandardMaterial({color:0x77eaff,emissive:0x148ab4,metalness:.42,roughness:.14}))
+ star.position.set(0,3.7,0);star.scale.y=1.62;scene.add(star)
+ const lampBlue=new T.PointLight(0x4acfff,17,6);lampBlue.position.set(0,3,0);scene.add(lampBlue)
+ const spray=new T.InstancedMesh(gem,new T.MeshBasicMaterial({color:0xa6f5ff}),100)
+ const dot=new T.Object3D()
+ scene.add(spray)
+ motions.push(t=>{
+  star.rotation.y=t;star.position.y=3.78+.09*Math.cos(2*t)
+  for(let i=0;i<100;i++){
+   const a=i*Math.PI/10,u=(i*.373+t*1.4)%1
+   dot.position.set(Math.cos(a)*(1.21+u*.77),2.36+.22*u-1.76*u*u,Math.sin(a)*(1.21+u*.77))
+   dot.scale.set(.045,.075,.045);dot.updateMatrix();spray.setMatrixAt(i,dot.matrix)
+  }
+  spray.instanceMatrix.needsUpdate=true
+ })
+ for(const [key,b] of batches){
+  const g=new T.BufferGeometry()
+  for(const [name,data] of [['position',b.pos],['normal',b.norm],['color',b.rgb]])g.setAttribute(name,new T.Float32BufferAttribute(data,3))
+  const m=new T.Mesh(g,key==='light'?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.84,side:T.FrontSide}))
+  m.castShadow=key!=='light';m.receiveShadow=true;group.add(m)
+ }
+ scene.add(group)
+ return {solids,animate:t=>motions.forEach(f=>f(t))}
+}
