@@ -1,19 +1,19 @@
 // 與 V3 戰鬥事件共用世界座標及遊戲時間。
 const Casting=(()=>{
  const queue=[],tau=Math.PI*2
- function begin(name,type,c,x,y,tx,ty){
+ function begin(name,type,c,x,y,tx,ty,enemy){
    if(!settings.effects)return
    if(['buff','shield','heal','taunt','invis'].includes(type)){tx=x;ty=y}
    const flight=['proj','poison'].includes(type)?Math.hypot(tx-x,ty-y)/550:0
-   queue.push({name,type,c,x,y,tx,ty,t:0,flight})
+   queue.push({enemy,n:name,job:P.cls,name,type,c,x,y,tx,ty,t:0,flight})
  }
  function draw(dt){
    for(let j=queue.length-1;j>=0;j--){
-     const e=queue[j];e.t+=dt
+     const e=queue[j];e.t+=dt;if(e.enemy&&e.t<.16+e.flight){e.tx=e.enemy.x;e.ty=e.enemy.y}
      const {name:n,type,c,t,flight}=e,v=t-.15-flight
      if(v>1.1||!settings.effects){queue.splice(j,1);continue}
      const g=ctx,p=Math.min(1,t/.17),x=e.tx-e.x,y=e.ty-e.y
-     g.save();g.translate(e.x-cam.x,e.y-cam.y);g.globalCompositeOperation='lighter'
+     g.save();g.translate(e.x-cam.x,e.y-cam.y);g.globalCompositeOperation='lighter';Radiance.draw(g,e,x,y,v)
      const line=(pts,w,color)=>{g.beginPath();for(const [u,v] of pts)g.lineTo(u,v);g.strokeStyle=color;g.lineWidth=w;g.stroke()}
      function halo(u,v,r,color){
        const grad=g.createRadialGradient(u,v,0,u,v,r)
@@ -95,5 +95,5 @@ const Casting=(()=>{
      g.restore()
    }
  }
- return {begin,draw,clear(){queue.length=0},get count(){return queue.length}}
+ return {begin,draw,ground(){if(settings.effects)for(const e of queue)Radiance.light(e)},clear(){queue.length=0},get count(){return queue.length}}
 })()

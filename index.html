@@ -169,7 +169,7 @@ input[type=text]{width:100%;padding:13px;font-size:19px;border-radius:10px;borde
 <div class="modal" id="panelModal"><div class="panel"><button class="btn small closeX" onclick="closePanel()">關閉 ✕</button>
 <h2 id="panelTitle" style="margin:2px 0;color:#ffe9a8"></h2><div id="panelBody"></div></div></div>
 
-<script src="data/field.js"></script><script src="data/motion.js"></script><script src="data/casting.js"></script><script>
+<script src="data/encounters.js"></script><script src="data/field.js"></script><script src="data/motion.js"></script><script src="data/radiance.js"></script><script src="data/casting.js"></script><script>
 "use strict";
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), irnd=(a,b)=>Math.floor(rnd(a,b+1));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -334,7 +334,7 @@ function makeBackdropMap(id,name,kind,img,spawn,blocks,waters,bridges,circles,oc
   const fx=(i+.5)/W,fy=(j+.5)/H;
   if(((fx-c[0])/c[2])**2+((fy-c[1])/c[3])**2<=1)tiles[j][i]="block"}});
  (bridges||[]).forEach(r=>rect(r,"bridge")); // 橋面最後覆蓋，確保可走
- if(img==="sakura")sakuraFloor(tiles);
+ if(img==="sakura")sakuraFloor(tiles);else streetFloor(img,tiles);
  return {id,name,W,H,tiles,objs:[],kind,base:"grass",safe:kind==="village",backdrop:img,spawn,occluders:occluders||[]};
 }
 // 村莊底圖：十字石板街道+中央噴泉廣場+左側河流木橋，房屋在街道兩旁
@@ -481,6 +481,7 @@ function msg(t){const m=$("msg");m.textContent=t;m.style.opacity=1;clearTimeout(
 
 // ---------- 實體 ----------
 function spawnMonsters(){
+ map.gate=null;access=regionAccess();
  monsters=[];drops=[];projs=[];target=null;
  for(const[type,n]of SPAWNS[map.id])for(let i=0;i<n;i++)spawnMonster(type);
  if(map.id==="arena")monsters.push(makeFighter());
@@ -494,8 +495,15 @@ function spawnMonsters(){
        {kind:"general",gender:"male",name:"雜貨商人",...NP(.662,.718),dir:-1,phase:rnd(0,6)}];
  if(map.id!=="village"){const sp=map.spawn||[.5,.6];
   npcs=[{kind:"tele",gender:"male",name:"傳送師",x:(sp[0]+.045)*map.W*TILE,y:sp[1]*map.H*TILE,dir:1,phase:0}]}
+ placeActors();
 }
-function randWalkPos(){for(let i=0;i<200;i++){const tx=irnd(2,map.W-3),ty=irnd(2,map.H-3);if(walkable(tx,ty)&&Math.hypot(tx*TILE-P.x,ty*TILE-P.y)>260)return{x:(tx+.5)*TILE,y:(ty+.5)*TILE}}return{x:5*TILE,y:5*TILE}}
+function randWalkPos(){
+ for(let i=0;i<100;i++){
+   const p=access[irnd(0,access.length-1)]
+   if((!map.gate||dist(map.gate,p)>120)&&dist(P,p)>260&&!monsters.some(m=>dist(m,p)<80))return {...p}
+ }
+ return {...available(0,0,70)}
+}
 function spawnMonster(type){
  const b=MON_TYPES[type],pos=randWalkPos();
  monsters.push({type,name:b.name,lv:b.lv,x:pos.x,y:pos.y,hp:b.hp,maxhp:b.hp,atk:b.atk,def:b.def,exp:b.exp,dir:1,face:0,phase:rnd(0,6),
@@ -602,7 +610,7 @@ function castSkill(idx){
  P.mp-=mp;P.cds[idx]=Date.now()+cd*1000*(Date.now()<P.hasteUntil?.8:1);P.atkT=0;P.atkCd=Math.max(P.atkCd||0,.45);P.castT=.45;P.castColor=color;P.castType=type;SFX.skill();burst(P.x,P.y-24,color,16,110,.55,3.6,-70);
  if(target)faceToward(P,target.x,target.y);
  const tx=target?target.x:P.x+P.dir*70,ty=target?target.y:P.y;
- Casting.begin(name,type,color,P.x,P.y,tx,ty);
+ Casting.begin(name,type,color,P.x,P.y,tx,ty,needTarget?target:null);
  pendingCasts.push({delay:.15,enemy:target,release(target){
  if(needTarget&&(!target||target.deadT>0))return
  if(name.includes('冰')||name.includes('時空'))spawnCastFx('ice',tx,ty,color);
@@ -616,7 +624,7 @@ function castSkill(idx){
  else if(type==="proj"){projs.push({x:P.x,y:P.y-36,tx:target,spd:560,color,kind:P.cls==="elf"?"arrow":"skill",dmg:atkPow()*pow,from:"player",big:true})}
  else if(type==="poison"){projs.push({x:P.x,y:P.y-36,tx:target,spd:520,color,kind:"skill",dmg:atkPow()*pow,from:"player",poison:true})}
  else if(type==="stun"){burst(tx,ty-34,color,26,180,.6,4,80);damageMonster(target,atkPow()*pow,{stun:2.2,heavy:true,color});floater(tx,ty-84,"暈眩！","#ffe27a",true)}
- else if(type==="chain"){let cur=target,hit=new Set();for(let i=0;i<4&&cur;i++){hit.add(cur);lightningFx.push({x1:i?cur.x:P.x,y1:(i?cur.y:P.y)-36,x2:cur.x,y2:cur.y-36,t:0});
+ else if(type==="chain"){let cur=target,prev=P,hit=new Set();for(let i=0;i<4&&cur;i++){hit.add(cur);lightningFx.push({x1:prev.x,y1:prev.y-36,x2:cur.x,y2:cur.y-36,t:0});prev=cur;
    damageMonster(cur,atkPow()*pow*(1-i*.15),{color});cur=monsters.filter(m=>m.deadT<=0&&!hit.has(m)&&dist(cur,m)<190).sort((a,b)=>dist(cur,a)-dist(cur,b))[0]}}
  else if(type==="aoe"){shake=Math.max(shake,6);hitstop=Math.max(hitstop,.05);aoeFx.push({x:tx,y:ty,r:150,color,t:0});
   burst(tx,ty-20,color,80,360,.95,5.6,240);monsters.filter(m=>m.deadT<=0&&Math.hypot(m.x-tx,m.y-ty)<155).forEach(m=>damageMonster(m,atkPow()*pow,{heavy:true,color}))}
@@ -698,7 +706,7 @@ function fillTex(name,x,y,w,h,fallback){const pat=getPat(name);ctx.fillStyle=pat
 function drawGround(now){
  if(map.backdrop){const im=BACKDROP_IMG[map.backdrop];
   ctx.fillStyle="#3d6b38";ctx.fillRect(0,0,cv.width,cv.height);
-  if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,-cam.x,-cam.y,map.W*TILE,map.H*TILE);
+  if(im&&im.complete&&im.naturalWidth)ctx.drawImage(terrainLayer(im),-cam.x,-cam.y,map.W*TILE,map.H*TILE);
   if(map.kind==="pet"){ctx.fillStyle="rgba(170,255,190,.10)";ctx.fillRect(0,0,cv.width,cv.height)}
   const vg2=ctx.createRadialGradient(cv.width/2,cv.height*.42,80,cv.width/2,cv.height/2,Math.max(cv.width,cv.height)*.75);
   vg2.addColorStop(0,"rgba(255,236,190,.06)");vg2.addColorStop(1,"rgba(20,30,70,.12)");
@@ -1094,12 +1102,12 @@ function drawHpBar(e,w=46,dy=-74){
  ctx.fillStyle=e.hp/e.maxhp>.35?"#e0342c":"#ff7b3c";ctx.fillRect(x,y,w*clamp(e.hp/e.maxhp,0,1),5);
 }
 
+const monsterSizes={slime:52,rabbit:62,goblin:66,wolf:74,boar:78,spider:70,skeleton:80,orc:88,deathknight:96,cat:56,dog:54,flower:58,bandit:78,scorpion:66,mummy:82,snowwolf:76,icebear:88,zombie:80,werewolf:88,darkelf:82,vampire:84,golem:104,minotaur:100,griffin:84,ghost:84,hellhound:80,goblinchief:112,skeletonking:128};
 function drawMonster(m,now){
  const x=m.x-cam.x,y=m.y-cam.y;if(x<-110||y<-150||x>cv.width+110||y>cv.height+90)return;
  if(m.isPlayerLike){drawHuman(m,m.cls,now,false);drawName(m,m.name+" Lv."+m.lv,"#ffd27a",-78);drawHpBar(m,46,-70);return}
  const t=m.type,img=getMonImg(t).img;
- const sizes={slime:52,rabbit:62,goblin:66,wolf:74,boar:78,spider:70,skeleton:80,orc:88,deathknight:96,cat:56,dog:54,flower:58,bandit:78,scorpion:66,mummy:82,snowwolf:76,icebear:88,zombie:80,werewolf:88,darkelf:82,vampire:84,golem:104,minotaur:100,griffin:84,ghost:84,hellhound:80,goblinchief:112,skeletonking:128};
- const H=sizes[t]||70, hurt=m.hurtT>0, dead=m.deadT>0, dir=m.dir||1, mfx=(m.faceX!==undefined?m.faceX:dir), mfy=(m.faceY!==undefined?m.faceY:0);
+ const H=monsterSizes[t]||70, hurt=m.hurtT>0, dead=m.deadT>0, dir=m.dir||1, mfx=(m.faceX!==undefined?m.faceX:dir), mfy=(m.faceY!==undefined?m.faceY:0);
  const flip=dir*({wolf:-1,boar:-1,rabbit:-1,icebear:-1,hellhound:-1,griffin:-1}[t]||1);
  const bob=m.moving&&!dead?Math.abs(Math.sin(m.phase))*2.2:Math.sin(now/700+m.phase)*1.0;
  const atkP=m.atkT>0?clamp(1-m.atkT/.58,0,1):0, lunge=atkP<.3?-Math.sin(atkP/.3*Math.PI)*.35:Math.sin((atkP-.3)/.7*Math.PI); // 先蓄力後退再前撲
@@ -1218,7 +1226,7 @@ function draw(now,dt){
  if(shake>0){ctx.translate(rnd(-shake,shake),rnd(-shake,shake));shake=Math.max(0,shake-dt*26)}
  cam.x=clamp(P.x-cv.width/2,0,Math.max(0,map.W*TILE-cv.width));
  cam.y=clamp(P.y-cv.height/2,0,Math.max(0,map.H*TILE-cv.height));
- drawGround(now);
+ drawGround(now);Casting.ground();
  // 掉落物
  for(const d of drops){const x=d.x-cam.x,y=d.y-cam.y+Math.sin(now/320+d.x)*2.4;shadow(x,d.y-cam.y+4,11);
   {const dk=d.kind==="gold"?"gold":d.kind==="book"?"book":d.kind==="item"?d.id:"gold";const di=getIconImg(dk).img;
@@ -1227,7 +1235,7 @@ function draw(now,dt){
  // 依 y 排序：物件/怪物/NPC/寵物/玩家（前後遮擋）
  const drawables=[];
  for(const o of map.objs)drawables.push({y:o.y,f:()=>drawObject(o,now)});
- if(map.backdrop&&map.occluders){const im=BACKDROP_IMG[map.backdrop];
+ if(map.backdrop&&map.occluders&&map.backdrop!=="sakura"){const im=BACKDROP_IMG[map.backdrop];
   if(im&&im.complete&&im.naturalWidth)for(const r of map.occluders){
    drawables.push({y:r[3]*map.H*TILE,f:()=>{ctx.drawImage(im,
     r[0]*im.naturalWidth,r[1]*im.naturalHeight,(r[2]-r[0])*im.naturalWidth,(r[3]-r[1])*im.naturalHeight,
@@ -1250,16 +1258,22 @@ function draw(now,dt){
  ctx.restore();
  drawMinimap();
 }
+$("minimap").title="點一下尋路至傳送師"
+$("minimap").onclick=visitGate
 function drawMinimap(){
  const mm=$("minimap"),c=mm.getContext("2d"),sx=mm.width/map.W,sy=mm.height/map.H;
  c.fillStyle="#173d22";c.fillRect(0,0,mm.width,mm.height);
  if(map.backdrop){const im=BACKDROP_IMG[map.backdrop];
-  if(im&&im.complete&&im.naturalWidth)c.drawImage(im,0,0,mm.width,mm.height)}else
+  if(im&&im.complete&&im.naturalWidth)c.drawImage(terrainLayer(im),0,0,mm.width,mm.height)}else
  for(let y=0;y<map.H;y++)for(let x=0;x<map.W;x++){const t=map.tiles[y][x];
   c.fillStyle=t==="water"?(map.kind==="demon"?"#ff5a1e":"#2a6db0"):t==="road"||t==="bridge"?"#c9bfa8":t==="sand"?"#c9b083":t==="snow"?"#e8f4fc":t==="dark"?"#38264f":t==="wall"?"#24402a":"#2f6b3a";
   c.fillRect(x*sx,y*sy,sx+.6,sy+.6)}
  c.fillStyle="#ff5555";monsters.forEach(m=>{if(m.deadT<=0)c.fillRect(m.x/TILE*sx-1.6,m.y/TILE*sy-1.6,3.4,3.4)});
  c.fillStyle="#ffe27a";npcs.forEach(n=>c.fillRect(n.x/TILE*sx-2,n.y/TILE*sy-2,4.4,4.4));
+ const gate=npcs.find(n=>n.kind==="tele")
+ if(gate){c.font="bold 13px sans-serif";c.lineWidth=3;c.strokeStyle="#081425";c.fillStyle="#fff7a1"
+ const gx=clamp(gate.x/TILE*sx-6,1,mm.width-15),gy=clamp(gate.y/TILE*sy+4,14,mm.height-2)
+ c.strokeText("傳",gx,gy);c.fillText("傳",gx,gy)}
  c.fillStyle="#fff";c.beginPath();c.arc(P.x/TILE*sx,P.y/TILE*sy,3.6,0,7);c.fill();
  c.strokeStyle="#ffe27a";c.stroke();
 }
@@ -1306,18 +1320,18 @@ function update(dt){
  // 玩家移動：搖桿優先，其次路徑
  P.moving=false;
  if(P.deadT<=0){
-  if(Math.hypot(joyVec.x,joyVec.y)>.18){P.path=[];target=null;const l=Math.hypot(joyVec.x,joyVec.y);
+  if(Math.hypot(joyVec.x,joyVec.y)>.18){P.path=[];target=null;pendingNpc=null;const l=Math.hypot(joyVec.x,joyVec.y);
    setFacing(P,joyVec.x,joyVec.y);moveEntity(P,joyVec.x/l,joyVec.y/l,dt,moveSpd())}
   else if(target&&target.deadT<=0){
    const range=CLASSES[P.cls].range,d=dist(P,target);
    const canAtk=!target.isPlayerLike||P.pvp||map.id==="arena";
    if(!canAtk){msg("PVP 未開啟，點玩家不會攻擊");target=null}
-   else if(d>range){if(!P.path.length||Math.random()<.04)P.path=findPath(P.x,P.y,target.x,target.y);followPath(dt)}
+   else if(d>range||!clearRoute(P,target)){if(!P.path.length||Math.random()<.04)P.path=findPath(P.x,P.y,target.x,target.y);followPath(dt)}
    else{P.path=[];faceToward(P,target.x,target.y);
     if(P.atkCd<=0){playerAttack(target);P.atkCd=Date.now()<P.hasteUntil?.62:.85}}
   }
   else if(P.path.length)followPath(dt);
-  if(pendingNpc&&dist(P,pendingNpc)<74){const n=pendingNpc;pendingNpc=null;P.path=[];openNpc(n)}
+  if(pendingNpc&&dist(P,pendingNpc)<74&&clearRoute(P,pendingNpc)){const n=pendingNpc;pendingNpc=null;P.path=[];openNpc(n)}
   if(autoBattle&&!target&&!map.safe){const near=monsters.filter(m=>m.deadT<=0&&!m.isPlayerLike).sort((a,b)=>dist(P,a)-dist(P,b))[0];
    if(near&&dist(P,near)<520)target=near}
  }
@@ -1340,9 +1354,9 @@ function update(dt){
   if(m.state!=="chase"&&d<aggro&&P.deadT<=0&&now>=P.invisUntil)m.state="chase";
   if(m.state==="chase"){
    const rangedM=['darkelf','vampire','ghost','flower','scorpion'].includes(m.type),atkRange=rangedM?165:56;
-   if(d>atkRange){const dx=(P.x-m.x)/d,dy=(P.y-m.y)/d;moveEntity(m,dx,dy,dt,(MON_TYPES[m.type]?.spd||88)*.68)}
+   if(d>atkRange||!clearRoute(m,P))patrol(m,d,dt,(MON_TYPES[m.type]?.spd||88)*.68);
    else if(m.atkCd<=0){m.atkT=.58;faceToward(m,P.x,P.y);m.atkCd=rnd(1.15,1.65);
-    setTimeout(()=>{if(m.deadT<=0&&dist(P,m)<(rangedM?230:96)){damagePlayer(m.atk,m);
+    setTimeout(()=>{if(monsters.includes(m)&&m.deadT<=0&&dist(P,m)<(rangedM?230:96)&&clearRoute(m,P)){damagePlayer(m.atk,m);
      if(settings.effects)burst(P.x,P.y-34,rangedM?'#b48cff':'#ffb0a0',14,130,.45,3.4,-40)}},rangedM?340:300);SFX.swing()}
    if(d>560)m.state="idle";
   }else{
@@ -1574,12 +1588,12 @@ cv.addEventListener("pointerdown",e=>{
  const wx=e.clientX+cam.x,wy=e.clientY+cam.y;
  faceToward(P,wx,wy); // 鼠標往哪裡點，人的正面立刻朝哪裡
  // NPC
- const npc=npcs.find(n=>Math.hypot(n.x-wx,n.y-30-wy)<46);
- if(npc){if(dist(P,npc)<78)openNpc(npc);else{pendingNpc=npc;P.path=findPath(P.x,P.y,npc.x,npc.y+44);target=null}return}
+ const npc=npcs.find(n=>Math.abs(n.x-wx)<36&&wy>n.y-90&&wy<n.y+10);
+ if(npc){if(dist(P,npc)<78&&clearRoute(P,npc))openNpc(npc);else{pendingNpc=npc;P.path=findPath(P.x,P.y,npc.x,npc.y);target=null}return}
  // 怪物
- const m=monsters.filter(m=>m.deadT<=0&&Math.hypot(m.x-wx,m.y-28-wy)<48).sort((a,b)=>Math.hypot(a.x-wx,a.y-wy)-Math.hypot(b.x-wx,b.y-wy))[0];
+ const m=monsterHit(wx,wy);
  if(m){if(m.isPlayerLike&&!P.pvp&&map.id!=="arena"){msg("PVP 未開啟，點玩家不會攻擊（上方 PVP 按鍵可開啟）");target=null;return}
-  target=m;pendingNpc=null;updateTargetInfo();return}
+  target=m;P.path=[];pendingNpc=null;updateTargetInfo();return}
  // 掉落物：走過去撿
  target=null;pendingNpc=null;updateTargetInfo();
  P.path=findPath(P.x,P.y,wx,wy);
@@ -1636,7 +1650,7 @@ function startGame(){
  map=MAPS[P.mapId]||MAPS.village;
  enterMap(P.mapId,P.x,P.y);
  updateHUD();renderSkills();updatePvpBtn();updateTargetInfo();tryStartMusic();
- msg("歡迎來到 1 服！點地面移動，點怪物攻擊，走近 NPC 點擊互動");
+ msg("歡迎來到 1 服！點地移動、點怪攻擊，點小地圖尋路至傳送師");
 }
 $("startBtn").onclick=()=>{$("loginScr").style.display="none";$("createScr").style.display="flex";renderClasses()};
 $("backBtn").onclick=()=>{$("createScr").style.display="none";$("loginScr").style.display="flex"};

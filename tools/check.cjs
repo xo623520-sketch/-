@@ -121,9 +121,14 @@ async function test(){
    if(!load()||P.gold!==500000000)throw Error('舊檔補款')
    P.gold-=5000;save()
    if(!load()||P.gold!==499995000)throw Error('重複補款')
+   await Promise.all([...new Set(Object.values(SPAWNS).flat().map(row=>row[0]))].map(k=>getMonImg(k).img.decode()))
    for(const zone of Object.keys(MAPS)){
      enterMap(zone)
      if(!canStand(P.x,P.y))throw Error('出生點 '+zone)
+     const gate=npcs.find(n=>n.kind==='tele')
+     $('minimap').click()
+     if(!gate||pendingNpc!==gate||!P.path.length||gate.x<map.W*TILE*.55||gate.y>map.H*TILE*.48)throw Error('傳送師 '+zone+' '+JSON.stringify(gate))
+     if(monsters.some(m=>!canStand(m.x,m.y)||!monsterHit(m.x,m.y-26)))throw Error('怪物 '+zone)
    }
    enterMap('field')
    if(walkable(51,21)||walkable(21,18)||walkable(32,34)||!walkable(46,18))throw Error('河道、房屋或橋面錯誤')
@@ -157,6 +162,20 @@ async function test(){
    const shot=await send('Page.captureScreenshot',{format:'png'})
    fs.writeFileSync('.music-source/field-test.png',Buffer.from(shot.data,'base64'))
  }
+ await evaluate(`(async()=>{
+   enterMap('field')
+   const foe=monsters.find(m=>m.type==='slime'),hp=foe.hp
+   const spot=access.find(p=>dist(P,p)>135&&dist(P,p)<215&&clearRoute(P,p)&&npcs.every(n=>dist(n,p)>90)&&monsters.every(m=>dist(m,p)>60))
+   Object.assign(foe,spot,{stunUntil:Date.now()+5000})
+   cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:foe.x-cam.x,clientY:foe.y-cam.y-28}))
+   if(target!==foe)throw Error('點選野怪失敗')
+   const start={x:P.x,y:P.y}
+   for(let i=0;i<65;i++)update(.04)
+   await new Promise(r=>setTimeout(r,320))
+   if(dist(P,start)<20||foe.hp>=hp)throw Error('追擊野怪未命中')
+   return true
+ })()`)
+ console.log('點擊野怪、追擊與命中通過')
  await evaluate("enterMap('village');true")
  const result=await evaluate(`(async()=>{
    const m=makeFighter();m.x=P.x+40;m.y=P.y;const hp=m.hp
@@ -196,7 +215,7 @@ async function test(){
        target={x:P.x+60,y:P.y,hp:100000,maxHp:100000,deadT:0,name:'試煉',def:0,lv:1}
        P.mp=1000;Casting.clear();castSkill(i);const event=pendingCasts.pop();if(!event)throw Error(s[0]);event.release(event.enemy)
        if(!Casting.count||P.mp>=1000||!P.cds[i])throw Error(k+s[0])
-       for(let t=0;t<14;t++)Casting.draw(.1)
+       for(let t=0;t<14;t++){Casting.ground();Casting.draw(.1)}
        skills++
      }
    }
