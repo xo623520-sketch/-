@@ -169,7 +169,7 @@ input[type=text]{width:100%;padding:13px;font-size:19px;border-radius:10px;borde
 <div class="modal" id="panelModal"><div class="panel"><button class="btn small closeX" onclick="closePanel()">關閉 ✕</button>
 <h2 id="panelTitle" style="margin:2px 0;color:#ffe9a8"></h2><div id="panelBody"></div></div></div>
 
-<script src="data/encounters.js"></script><script src="data/field.js"></script><script src="data/motion.js"></script><script src="data/radiance.js"></script><script src="data/casting.js"></script><script>
+<script src="data/depth.js"></script><script src="data/encounters.js"></script><script src="data/field.js"></script><script src="data/motion.js"></script><script src="data/radiance.js"></script><script src="data/casting.js"></script><script>
 "use strict";
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), irnd=(a,b)=>Math.floor(rnd(a,b+1));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -511,7 +511,7 @@ function spawnMonster(type){
 }
 function makeFighter(){return{type:"fighter",name:"競技場鬥士",lv:P?P.lv:5,x:.5*84*TILE,y:.45*40*TILE,hp:900,maxhp:900,atk:34,def:12,exp:300,dir:-1,face:0,phase:0,state:"idle",wt:0,tx:.5*84*TILE,ty:.45*40*TILE,atkCd:0,hurtT:0,atkT:0,deadT:0,stunUntil:0,poisonUntil:0,poisonDps:0,respawn:0,cls:"knight",gender:"male",isPlayerLike:true}}
 function makeWanderer(){const pos=randWalkPos();return{type:"wanderer",name:"流浪玩家・阿凱",lv:12,x:pos.x,y:pos.y,hp:800,maxhp:800,atk:30,def:10,exp:0,dir:1,face:0,phase:0,state:"idle",wt:0,tx:pos.x,ty:pos.y,atkCd:0,hurtT:0,atkT:0,deadT:0,stunUntil:0,poisonUntil:0,poisonDps:0,respawn:0,cls:"assassin",gender:"male",isPlayerLike:true,home:pos}}
-function enterMap(id,x,y){Casting.clear();pendingCasts.length=0;
+function enterMap(id,x,y){Depth.reset();Casting.clear();pendingCasts.length=0;
  map=MAPS[id];P.mapId=id;P.x=x||(map.spawn?map.spawn[0]*map.W*TILE:23*TILE);P.y=y||(map.spawn?map.spawn[1]*map.H*TILE:27*TILE);P.path=[];target=null;pendingNpc=null;
  if(!canStand(P.x,P.y)){
   let best=null,bd=1e18;
@@ -839,7 +839,10 @@ if(key==="tree"&&map.kind==="forest"&&hash(o.tx,o.ty,5)>.72)key="sakura";
   else if(map.kind==="demon")ctx.filter="brightness(.72) saturate(.8) hue-rotate(18deg)";
   else if(map.kind==="desert")ctx.filter="sepia(.28) saturate(1.1)";
   else if(map.kind==="forest")ctx.filter="saturate(1.18)";
-  ctx.drawImage(im,x-w/2,y-hgt+8,w,hgt);ctx.filter="none";
+  const dx=Math.max(0,Math.abs(P.x-o.x)-w*.45),dy=Math.max(0,o.y-P.y-hgt)
+  const cover=1-clamp(Math.hypot(dx,dy)/42,0,1)
+  ctx.globalAlpha=1-.65*cover
+  ctx.drawImage(im,x-w/2,y-hgt+8,w,hgt);ctx.filter="none";ctx.globalAlpha=1;
  }else{ctx.fillStyle="#5b7a4a";ctx.beginPath();ctx.arc(x,y-30,26,0,7);ctx.fill()}
  if(o.type==="lamp"){
   const g=ctx.createRadialGradient(x,y-104,2,x,y-104,52);
@@ -854,8 +857,8 @@ function drawAmbient(now){
  const field=map.id==="field",snow=map.kind==="snow",desert=map.kind==="desert",demon=map.kind==="demon";
  for(let i=0;i<38;i++){
   const sp=field?.014:.008,seed=i*137.5;
-  const px=((seed+now*sp*(1+(i%5)*.16))%(cv.width+60))-30;
-  const py=((i*89.3+now*.006*(1+(i%3)*.3)+Math.sin(now/900+i)*16)%(cv.height+40))-20;
+  const px=((seed+now*sp*(1+(i%5)*.16)-cam.x*(.7+i%3*.25))%(cv.width+60)+cv.width+60)%(cv.width+60)-30;
+  const py=((i*89.3+now*.006*(1+(i%3)*.3)+Math.sin(now/900+i)*16-cam.y*(.7+i%3*.25))%(cv.height+40)+cv.height+40)%(cv.height+40)-20;
   ctx.save();ctx.translate(px,py);ctx.rotate(now/1400+i);
   if(field){ctx.fillStyle="rgba(255,183,213,.75)";ctx.beginPath();ctx.ellipse(0,0,5,2.8,0,0,7);ctx.fill()}
   else if(snow){ctx.fillStyle="rgba(255,255,255,.9)";ctx.beginPath();ctx.arc(0,0,2.6,0,7);ctx.fill()}
@@ -890,8 +893,8 @@ function silhouette(img){let c=SIL_CACHE.get(img);if(c)return c;c=document.creat
 // 輪廓影子：同一張圖壓扁斜射貼地面，人物怎樣影子就怎樣（走路幀/轉向/攻擊都跟著）
 function drawSilShadow(img,x,y,W,H,dir,alpha=.26,sx=0,sy=0,sw=0,sh=0,lean=0){
  if(!img||!(img.width||img.naturalWidth))return;
- ctx.save();ctx.translate(x,y+2);ctx.globalAlpha=alpha;ctx.filter='blur(1.2px)';
- ctx.transform(dir,0,dir*(-.42+lean),.30,0,0);
+ Depth.contact(x,y,W);ctx.save();ctx.translate(x,y+1);ctx.globalAlpha=alpha;ctx.filter='blur(1.2px)';
+ ctx.transform(dir,0,-.35,.23,0,0);
  const sil=silhouette(img);
  if(sw)ctx.drawImage(sil,sx,sy,sw,sh,-W/2,-H,W,H);else ctx.drawImage(sil,-W/2,-H,W,H);
  ctx.restore();
@@ -1112,17 +1115,17 @@ function drawMonster(m,now){
  const bob=m.moving&&!dead?Math.abs(Math.sin(m.phase))*2.2:Math.sin(now/700+m.phase)*1.0;
  const atkP=m.atkT>0?clamp(1-m.atkT/.58,0,1):0, lunge=atkP<.3?-Math.sin(atkP/.3*Math.PI)*.35:Math.sin((atkP-.3)/.7*Math.PI); // 先蓄力後退再前撲
  if(!img.complete||!img.naturalWidth){shadow(x,y+2,20);return}
- const W=H*img.naturalWidth/img.naturalHeight;
+ const {rect,ratio}=monsterFrame(img),W=H*ratio;
  // 輪廓影子跟著怪物實體
- drawSilShadow(img,x+mfx*lunge*26,y+mfy*lunge*16,W,H,flip,dead?.13:.25,0,0,0,0,mfx*.5+dir*lunge*.3-(hurt?dir*.18:0));
+ drawSilShadow(img,x+mfx*lunge*26,y+mfy*lunge*16,W,H,flip,dead?.13:.25,...rect,mfx*.5+dir*lunge*.3-(hurt?dir*.18:0));
  ctx.save();
- ctx.translate(x+mfx*lunge*46-(hurt?mfx*5:0),y+mfy*lunge*26-bob-Math.max(0,lunge)*9); // 怪物前撲打人明顯
+ ctx.translate(x+mfx*lunge*24-(hurt?mfx*5:0),y+mfy*lunge*16-bob-Math.max(0,lunge)*9); // 怪物前撲打人明顯
  if(dead){ctx.rotate(dir*1.3);ctx.globalAlpha=clamp(m.deadT,0,1)}
  ctx.rotate(dir*(m.moving?Math.sin(m.phase)*.02:0)+mfx*lunge*.04-(hurt?mfx*.03:0)); // 輕微傾斜，不扭曲
  ctx.scale(flip,1);
  // 走路只整體起伏（bob），不伸縮扭曲
- ctx.drawImage(img,-W/2,-H,W,H);
- if(hurt){ctx.save();ctx.globalAlpha*=.6;ctx.filter='brightness(1.8) sepia(1) hue-rotate(-52deg) saturate(5)';ctx.drawImage(img,-W/2,-H,W,H);ctx.restore()}
+ ctx.drawImage(img,...rect,-W/2,-H,W,H);
+ if(hurt){ctx.save();ctx.globalAlpha*=.6;ctx.filter='brightness(1.8) sepia(1) hue-rotate(-52deg) saturate(5)';ctx.drawImage(img,...rect,-W/2,-H,W,H);ctx.restore()}
  // 怪物攻擊動作特效：揮爪/咬/揮武器/遠程投射，依種類不同
  if(m.atkT>0&&!dead&&atkP>.22){const ap=clamp((atkP-.22)/.78,0,1),sw2=Math.sin(ap*Math.PI);
   const ranged=['darkelf','vampire','ghost','flower','scorpion'].includes(t);
@@ -1224,9 +1227,8 @@ function drawFx(dt,now){
 function draw(now,dt){
  ctx.save();
  if(shake>0){ctx.translate(rnd(-shake,shake),rnd(-shake,shake));shake=Math.max(0,shake-dt*26)}
- cam.x=clamp(P.x-cv.width/2,0,Math.max(0,map.W*TILE-cv.width));
- cam.y=clamp(P.y-cv.height/2,0,Math.max(0,map.H*TILE-cv.height));
- drawGround(now);Casting.ground();
+ Depth.follow(dt);
+ drawGround(now);Depth.ground(dt);Casting.ground();
  // 掉落物
  for(const d of drops){const x=d.x-cam.x,y=d.y-cam.y+Math.sin(now/320+d.x)*2.4;shadow(x,d.y-cam.y+4,11);
   {const dk=d.kind==="gold"?"gold":d.kind==="book"?"book":d.kind==="item"?d.id:"gold";const di=getIconImg(dk).img;
@@ -1235,22 +1237,19 @@ function draw(now,dt){
  // 依 y 排序：物件/怪物/NPC/寵物/玩家（前後遮擋）
  const drawables=[];
  for(const o of map.objs)drawables.push({y:o.y,f:()=>drawObject(o,now)});
- if(map.backdrop&&map.occluders&&map.backdrop!=="sakura"){const im=BACKDROP_IMG[map.backdrop];
-  if(im&&im.complete&&im.naturalWidth)for(const r of map.occluders){
-   drawables.push({y:r[3]*map.H*TILE,f:()=>{ctx.drawImage(im,
-    r[0]*im.naturalWidth,r[1]*im.naturalHeight,(r[2]-r[0])*im.naturalWidth,(r[3]-r[1])*im.naturalHeight,
-    r[0]*map.W*TILE-cam.x,r[1]*map.H*TILE-cam.y,(r[2]-r[0])*map.W*TILE,(r[3]-r[1])*map.H*TILE)}})}}
+ Depth.front(drawables);
  for(const n of npcs)drawables.push({y:n.y,f:()=>{drawHuman(n,n.kind==="tele"?"mage":n.kind==="weapon"?"knight":"royal",now,false);
    // NPC 自訂配色覆蓋提示：名字
    drawName(n,n.name,"#ffe27a",-76)}});
  for(const m of monsters)if(m.deadT===0||m.deadT>.001)drawables.push({y:m.y,f:()=>drawMonster(m,now)});
  if(pet)drawables.push({y:pet.y,f:()=>drawPet(now)});
  drawables.push({y:P.y,f:()=>{drawHuman(P,P.cls,now,true);
-   drawName(P,P.name,Date.now()<P.redUntil?"#ff4444":"#ffffff",-90);
+
    if(Date.now()<P.shieldUntil&&P.shield>0){ctx.strokeStyle="#9fc2ffaa";ctx.lineWidth=2.6;
     ctx.beginPath();ctx.ellipse(P.x-cam.x,P.y-cam.y-39,34,45,0,0,7);ctx.stroke()}}});
  drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.f());
- drawAmbient(now);
+ Depth.light(now);drawAmbient(now);
+ drawName(P,P.name,Date.now()<P.redUntil?"#ff4444":"#ffffff",-90);
  // 目標圈
  if(target&&target.deadT<=0){ctx.strokeStyle="#ffe27a";ctx.lineWidth=2.6;ctx.setLineDash([7,6]);
   ctx.beginPath();ctx.ellipse(target.x-cam.x,target.y-cam.y+2,26,10,0,0,7);ctx.stroke();ctx.setLineDash([])}
@@ -1303,6 +1302,7 @@ function moveEntity(e,dx,dy,dt,spd){
  if(e.moving){e.phase=(e.phase||0)+distance*Math.PI/25;setFacing(e,mx,my)}
  e.vx=dx;e.vy=dy;
  if(Math.floor(e.phase/Math.PI)!==prevStep&&typeof parts!=="undefined"&&settings.effects){ // 腳步落地小塵土
+  Depth.step(e,dx,dy);
   const fx=e.x-dx*6+(Math.floor(e.phase/Math.PI)%2?7:-7)*Math.abs(dy),fy=e.y+2;
   for(let i=0;i<3;i++)parts.push({x:fx+rnd(-4,4),y:fy+rnd(-1,2),vx:-dx*rnd(8,22)+rnd(-9,9),vy:rnd(-16,-4),t:0,life:rnd(.28,.45),color:"rgba(214,198,164,.85)",size:rnd(1.6,3),grav:-26});
  }
@@ -1366,6 +1366,7 @@ function update(dt){
    if(l>14)moveEntity(m,dx/l,dy/l,dt,(MON_TYPES[m.type]?.spd||80)*.30);
   }
  }
+ separateActors(dt);
  // 寵物跟隨+攻擊
  if(pet){
   pet.hurtT=Math.max(0,pet.hurtT-dt);pet.atkCd-=dt;pet.atkT=Math.max(0,(pet.atkT||0)-dt);pet.moving=false;

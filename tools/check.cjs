@@ -125,6 +125,11 @@ async function test(){
    for(const zone of Object.keys(MAPS)){
      enterMap(zone)
      if(!canStand(P.x,P.y))throw Error('出生點 '+zone)
+     if(zone==='grassland'){
+       if(canStand(152*8.4,27*8.4)||!canStand(177.5*8.4,77.5*8.4))throw Error('城牆與噴泉北街')
+     }
+     await Promise.all(map.backdrop?[BACKDROP_IMG[map.backdrop].decode()]:[])
+     draw(performance.now(),.016)
      const gate=npcs.find(n=>n.kind==='tele')
      $('minimap').click()
      if(!gate||pendingNpc!==gate||!P.path.length||gate.x<map.W*TILE*.55||gate.y>map.H*TILE*.48)throw Error('傳送師 '+zone+' '+JSON.stringify(gate))
@@ -161,6 +166,9 @@ async function test(){
  if(process.env.V3_PREVIEW){
    const shot=await send('Page.captureScreenshot',{format:'png'})
    fs.writeFileSync('.music-source/field-test.png',Buffer.from(shot.data,'base64'))
+   await evaluate("enterMap('grassland',177.5*8.4,77.5*8.4);draw(performance.now(),.016);true")
+   const city=await send('Page.captureScreenshot',{format:'png'})
+   fs.writeFileSync('.music-source/north-street.png',Buffer.from(city.data,'base64'))
  }
  await evaluate(`(async()=>{
    enterMap('field')

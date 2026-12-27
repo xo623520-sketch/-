@@ -72,7 +72,7 @@ function monsterHit(wx,wy){
  for(const m of monsters){
    if(m.deadT>0||m.hp<=0)continue
    const h=monsterSizes[m.type]||72,img=m.isPlayerLike?null:getMonImg(m.type).img
-   const width=img?.naturalHeight?h*img.naturalWidth/img.naturalHeight:60
+   const width=img?.naturalHeight?h*monsterFrame(img).ratio:60
    const dx=wx-m.x,dy=wy-m.y+h*.52
    if(Math.abs(dx)>Math.max(33,width*.52+8)||dy< -h*.55-28||dy>h*.55+7)continue
    const d=Math.hypot(dx,dy)
@@ -108,8 +108,8 @@ function streetFloor(name,tiles){
  village:[[9,8,93,155,96,175,98],[9,245,100,407,98],[11,210,5,210,69],[12,210,123,210,196],
  [11,169,99,183,79,210,68,237,78,251,99,238,116,210,128,182,118,169,99],
  [6,93,98,128,121,134,138],[6,283,98,335,97,389,85]],
- city:[[14,118,106,169,75,208,69,242,89,235,110,199,132,150,117,118,106],
- [9,32,76,113,110],[9,151,28,188,70],[9,213,72,241,31],[9,236,89,325,123,375,89],[7,230,120,293,159,352,121],[8,287,157,326,176,380,144],[7,26,192,102,143,120,109]],
+ city:[[8,118,106,169,75,208,69,242,89,235,110,199,132,150,117,118,106],
+ [9,32,76,113,110],[6,159,43,188,70],[6,213,72,235,42],[9,236,89,325,123,375,89],[7,230,120,293,159,352,121],[8,287,157,326,176,380,144],[7,26,192,102,143,120,109]],
  elf:[[8,30,101,72,116,166,119,204,132,238,145,287,134,316,107,300,77,343,60,384,41],
  [10,199,125,220,97,243,91,271,96,292,118,266,144,232,146],
  [7,287,136,324,139,372,166],[7,167,117,170,86,195,87],[6,215,146,228,183]]
@@ -126,5 +126,19 @@ function streetFloor(name,tiles){
      return false
    })
    tiles[j][i]=valid?(tiles[j][i]==='bridge'?'bridge':'road'):'block'
+ }
+}
+
+function separateActors(dt){
+ const live=monsters.filter(m=>m.deadT<=0&&!m.isPlayerLike&&dist(m,P)<160)
+ for(const m of live){
+   for(const other of [P,...live]){
+     if(m===other)continue
+     const d=dist(m,other),limit=other===P?46:38
+     if(d>=limit)continue
+     const step=Math.min(limit-d,dt*85)
+     const x=m.x+(d?(m.x-other.x)/d:1)*step,y=m.y+(d?(m.y-other.y)/d:0)*step
+     if(canStand(x,y))Object.assign(m,{x,y})
+   }
  }
 }
