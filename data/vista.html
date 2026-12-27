@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>暮櫻集市｜新手村 · 場景美術測試</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0c17;color:#fff3d7;font-family:"Microsoft JhengHei",system-ui;overflow:hidden;user-select:none}canvas{position:absolute;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,nav,#load{position:fixed;z-index:2;transition:opacity .45s}header{top:max(16px,env(safe-area-inset-top));left:3vw;pointer-events:none;text-shadow:0 2px 7px #150a00}small{font-size:12px;letter-spacing:.24em;color:#ffe2b2}h1{margin:5px 0;font:600 clamp(23px,3vw,44px) serif;letter-spacing:.21em}nav{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;max-width:96vw;width:max-content;gap:3px;border-radius:12px;background:#0a1025da;border:1px solid #ebce923d;padding:5px;box-shadow:0 6px 32px #0006}button{font:500 14px system-ui;padding:11px 15px;background:none;border:1px solid transparent;cursor:pointer;color:inherit;border-radius:7px}button:hover,button[aria-pressed=true]{background:#ddbc7633;border-color:#ddb876a8;color:#ffe1a6}#load{inset:45% 5%;text-align:center}.quiet nav,.quiet header{opacity:0;pointer-events:none}
+@media(max-width:700px){button{font-size:13px;padding:10px}header{top:10px}}@media(orientation:portrait){header{top:8vh}nav{bottom:8vh}}
+</style>
+<header><small>星辰王國　／　新手村 · 美術測試</small><h1>暮櫻集市</h1></header>
+<nav aria-label="場景視角"><button data-id="0" aria-pressed="true">全景</button><button data-id="1">燈下商鋪</button><button data-id="2">星泉廣場</button><button data-id="3">石橋溪岸</button><button id="auto" aria-pressed="false">漫遊</button><button id="motion" aria-pressed="true">動態</button><button id="full">全螢幕</button></nav>
+<div id="load">正在載入新手村…</div>
+<script src="three.min.js"></script>
+<script src="../assets/village-material.js"></script>
+<script src="vista.js"></script>
+</html>
