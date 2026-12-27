@@ -1,8 +1,8 @@
-# 星辰王國（暫名）｜3D 新手村初測
+# 星辰王國（暫名）｜3D 單機戰鬥試煉
 
 開啟 index.html，使用支援 WebGL 的橫向瀏覽器。點地直行，遇障礙物需自行繞行。拖曳旋轉鏡頭，使用＋／－或滾輪縮放。按回正重設視角。觸控搖桿或 WASD 可連續行走。
 
-本版僅供場景與移動驗證，尚無帳號、戰鬥和多人服務。離開時以 star3d:walk:v1 儲存本機座標，保留原 sk_v3_save。舊版入口及測試封存於 1d10573。Three.js 0.160.1 隨附於 data，授權見 data/three-LICENSE.txt。遊戲腳本為 data/village.js 和 data/main3d.js。
+村莊左側武器商人提供試用長劍，右側傳送師通往櫻花林與世界 BOSS 地圖。點選怪物後自行接近，空白鍵普攻，Q 重擊斬，E 與最近的 NPC 交談。手機可直接點選操作。首領地圖需另找報名員。金幣與裝備每次重載重設。尚無帳號與多人服務。離開時以 star3d:walk:v1 儲存本機座標，保留原 sk_v3_save。舊版入口及測試封存於 1d10573。Three.js 0.160.1 隨附於 data，授權見 data/three-LICENSE.txt。場景由 data/main3d.js 載入，戰鬥與試煉由 data/adventure.js 控制。
 
 ## 開發環境
 

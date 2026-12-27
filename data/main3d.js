@@ -9,13 +9,15 @@ function launch(){
  addEventListener('resize',resize);resize()
  scene.fog=new T.FogExp2(0xe0afac,.027)
  const sky=new T.Mesh(new T.SphereGeometry(100,40,24),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,
+ uniforms:{storm:{value:0}},side:T.BackSide,depthWrite:false,
  vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 dir;void main(){
+ fragmentShader:`uniform float storm;varying vec3 dir;void main(){
  vec3 d=normalize(dir);float h=smoothstep(.03,.62,d.y);
  vec3 col=mix(vec3(1.,.52,.30),vec3(.095,.13,.33),h);
  float sun=pow(max(0.,dot(d,normalize(vec3(-.55,.27,-1.)))),28.);
- gl_FragColor=vec4(col+vec3(1.,.61,.17)*sun,1.);
+ float clouds=sin(d.x*32.+sin(d.z*18.))*sin(d.y*53.+d.z*24.)*.5+.5;
+ col+=vec3(.17,.09,.04)*smoothstep(.3,.84,clouds)*(1.-h);
+ gl_FragColor=vec4(mix(col+vec3(1.,.61,.17)*sun,vec3(.075,.084,.18)+clouds*.06,storm),1.);
  #include <colorspace_fragment>
  }`}))
  scene.add(sky)
@@ -24,9 +26,10 @@ function launch(){
  sun.position.set(-14,21,-10);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.2,far:75})
  sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.035;sun.shadow.bias=-.00035;scene.add(sun)
- const village=buildVillage(scene),hero=new T.Group(),body=new T.Group()
+ const villageRoot=new T.Group();scene.add(villageRoot)
+ const village=buildVillage(villageRoot),hero=new T.Group(),body=new T.Group()
  hero.add(body);scene.add(hero)
- const silver=0xb3c3d6,gold=0xefbb51,dark=0x26273e,red=0x9d193c
+ const silver=0xb3c3d6,gold=0xefbb51,dark=0x26273e,red=0x163c78
  function piece(parent,c,x,y,z,w,h,d,geo=new T.BoxGeometry()){
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,metalness:c===silver||c===gold?.36:.04,roughness:.55}))
   m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m
@@ -59,13 +62,27 @@ function launch(){
  piece(arms[1],gold,0,-.6,-.22,.32,.065,.065)
  piece(arms[1],silver,0,-.49,-.66,.114,.065,.91).rotation.x=.23
  piece(arms[0],0x244985,-.117,-.49,-.04,.13,.74,.62,new T.IcosahedronGeometry(.6,1))
+ for(const side of [-1,1]){
+  for(let i=0;i<3;i++){
+    piece(arms[side===1?1:0],silver,0,-.175-i*.059,0,.34-i*.023,.095,.395,shape())
+    piece(body,dark,side*(.05+i*.045),1.746,-.203,.018,.119,.057)
+    piece(body,gold,side*(.08+i*.072),1.973,.21-i*.043,.035,.035,.04,shape())
+  }
+  piece(legs[side===1?1:0],gold,0,-.445,-.13,.19,.18,.08,shape())
+ }
+ piece(body,gold,0,1.16,.436,.054,.37,.029)
+ piece(body,gold,0,1.39,.418,.322,.046,.03)
+ piece(body,0x418cdc,0,1.267,.46,.111,.111,.06,new T.OctahedronGeometry(.77))
+ piece(arms[0],gold,-.19,-.49,-.04,.034,.62,.056)
+ piece(arms[0],gold,-.19,-.43,-.04,.034,.058,.54)
+ let game
  const pos=hero.position,keys=new Set(),canvas=renderer.domElement
- const free=(x,z)=>Math.abs(x)<20&&Math.abs(z)<19&&!village.solids.some(b=>Math.abs(x-b.x)<b.w+.42&&Math.abs(z-b.z)<b.d+.42)
+ const free=(x,z)=>Math.abs(x)<(game?.zone?10:20)&&Math.abs(z)<(game?.zone?10:19)&&!(game?.solids||village.solids).some(b=>Math.abs(x-b.x)<b.w+.42&&Math.abs(z-b.z)<b.d+.42)
  const spawn=()=>pos.set(0,0,6.2)
  spawn()
  const saveKey='star3d:walk:v1'
  try{const [x,z]=JSON.parse(localStorage.getItem(saveKey));if(Number.isFinite(x)&&Number.isFinite(z)&&free(x,z))pos.set(x,0,z)}catch{}
- function save(){try{localStorage.setItem(saveKey,JSON.stringify([pos.x,pos.z]))}catch{}}
+ function save(){if(game?.zone)return;try{localStorage.setItem(saveKey,JSON.stringify([pos.x,pos.z]))}catch{}}
  addEventListener('pagehide',save)
  let yaw=.34,pitch=.225,radius=9.1,dest=null,drag=null,joy=null,jx=0,jz=0,phase=0
  function frame(){
@@ -73,7 +90,7 @@ function launch(){
   const dx=Math.sin(yaw)*Math.cos(pitch),dz=Math.cos(yaw)*Math.cos(pitch)
   for(let d=.5;d<radius;d+=.18){
    const x=pos.x+dx*d,z=pos.z+dz*d
-   if(village.solids.some(b=>b.w>2.8&&Math.abs(x-b.x)<b.w+.24&&Math.abs(z-b.z)<b.d+.24&&1.1+d*Math.sin(pitch)<7.6)){
+   if((game?.solids||village.solids).some(b=>b.w>2.8&&Math.abs(x-b.x)<b.w+.24&&Math.abs(z-b.z)<b.d+.24&&1.1+d*Math.sin(pitch)<7.6)){
     length=Math.max(.65,d-.28);break
    }
   }
@@ -93,6 +110,7 @@ function launch(){
   if(drag?.id!==e.pointerId)return
   if(!drag.moved){
    ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
+   if(game.select(ray)){drag=null;return}
    const p=ray.ray.intersectPlane(plane,new T.Vector3())
    dest=p&&free(p.x,p.z)?p:null
   }
@@ -115,6 +133,7 @@ function launch(){
  document.getElementById('home').onclick=()=>{yaw=.34;pitch=.225;radius=9.1}
  canvas.onwheel=e=>zoom(Math.sign(e.deltaY))
  function move(dt){
+  if(!document.getElementById("talk").hidden)return
   const f=(a,b)=>Number(keys.has(a)||keys.has(b))
   let x=jx+f('KeyD','ArrowRight')-f('KeyA','ArrowLeft'),z=jz+f('KeyS','ArrowDown')-f('KeyW','ArrowUp')
   let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw)
@@ -135,13 +154,15 @@ function launch(){
   legs.forEach((leg,i)=>{leg.rotation.x=swing*(i?1:-1);arms[i].rotation.x=-leg.rotation.x*.7})
   body.position.y=.025+Math.abs(swing)*.11;cape.rotation.x=-.19-Math.abs(swing)*.46
  }
+ game=adventure({scene,hero,body,arms,village,villageRoot,camera,sky,stop(){dest=null},travel(){spawn();yaw=.2;pitch=.28;radius=8.6;body.rotation.y=arms[1].rotation.z=0}})
+ const mood=atmosphere(scene,hero,game,sun)
  const clock=new T.Clock()
  function tick(){
-  move(Math.min(.05,clock.getDelta()));frame();village.animate(clock.elapsedTime);renderer.render(scene,camera)
+  const dt=Math.min(.05,clock.getDelta());move(dt);frame();game.tick(dt,clock.elapsedTime);if(!game.zone)village.animate(clock.elapsedTime);mood(clock.elapsedTime);renderer.render(scene,camera)
   requestAnimationFrame(tick)
  }
  tick()
  document.getElementById('error').hidden=true
- return {hero,scene,renderer,camera,free,move,save,keys,frame}
+ return {game,hero,scene,renderer,camera,free,move,save,keys,frame}
 }
 try{window.world3D=launch()}catch(e){document.getElementById('error').textContent='無法啟動 3D 場景，請確認瀏覽器可使用 WebGL。';throw e}

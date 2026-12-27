@@ -23,7 +23,7 @@ const proc=spawn(browser,['--headless','--no-first-run','--use-angle=swiftshader
 const pending=new Map(),errors=[]
 const urls=new Map(),contexts=new Map()
 let id=0,buffer='',sessionId
-const timer=setTimeout(()=>{console.error('瀏覽器測試逾時');proc.kill();process.exitCode=1},70000)
+const timer=setTimeout(()=>{console.error('瀏覽器測試逾時');proc.kill();process.exitCode=1},130000)
 proc.stdio[4].setEncoding('utf8')
 proc.stdio[4].on('data',chunk=>{
   buffer+=chunk
@@ -35,8 +35,9 @@ proc.stdio[4].on('data',chunk=>{
       if(c.auxData?.isDefault)contexts.set(c.auxData.frameId,c.id)
     }
     if(msg.method==='Network.requestWillBeSent')urls.set(msg.params.requestId,msg.params.request.url)
+    if(msg.method==='Runtime.consoleAPICalled'&&msg.params.type==='error')errors.push(msg.params.args.map(a=>a.value).join(' ').slice(0,500))
     if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||JSON.stringify(msg.params.exceptionDetails).slice(0,450))
-    if(msg.method==='Network.loadingFailed'&&msg.params.type==='Script')errors.push(msg.params.errorText+" "+urls.get(msg.params.requestId))
+    if(msg.method==='Network.loadingFailed'&&msg.params.type==='Script'&&!String(urls.get(msg.params.requestId)).startsWith('https://server.ethicalads.io/'))errors.push(msg.params.errorText+" "+urls.get(msg.params.requestId))
     if(pending.has(msg.id)){pending.get(msg.id)(msg);pending.delete(msg.id)}
   }
 })
@@ -125,6 +126,51 @@ async function test(){
  }
  const loaded=await evaluate('world3D.hero.position.toArray()')
  assert.ok(Math.hypot(loaded[0]-before[0],loaded[2]-before[2])<.25,'讀檔')
+ if(errors.length)throw Error(errors.join('\n'))
+ const trial=await evaluate(`(()=>{
+  const {game,hero,frame}=world3D,p=hero.position
+  const el=id=>document.getElementById(id),press=id=>el(id).click(),choose=i=>el('actions').children[i].click()
+  const run=n=>{for(let i=0;i<n;i++)game.tick(.05,i*.05)}
+  const check=(b,msg)=>{if(!b)throw Error(msg)}
+  check(!game.actors[1][0].root.parent.visible&&!game.actors[2][0].root.parent.visible,'場景重疊')
+  p.set(-2,0,5);run(1);press('use');choose(0);press('gear')
+  check(el('line').textContent.includes('已裝備'),'新手長劍')
+  press('cancel');p.set(2,0,5);run(1);press('use');choose(0)
+  check(game.zone===1&&game.gold===45000,'傳送扣款')
+  p.set(0,0,4);run(1);press('skill');run(9)
+  check(!game.actors[1][0].root.visible,'重擊命中')
+  press('back');p.set(2,0,5);run(1);press('use');choose(1)
+  check(game.zone===2&&game.gold===40000,'世界首領地圖')
+  run(1);press('use');choose(0);run(1);press('use')
+  check(game.gold===15000&&el('actions').children.length===0,'重複報名')
+  press('cancel')
+  run(42);p.set(3,0,4);run(32);check(game.hp===100,'警示範圍外受傷')
+  run(76);check(game.hp<100,'首領未造成傷害')
+  run(74);check(game.hp===79,'震波圈外受傷')
+  run(36);check(document.getElementById('guide').textContent.includes('雷電護盾'),'護盾未發動')
+  p.set(0,0,3.3);frame()
+  return [game.gold,game.hp,game.target.type]
+ })()`)
+ console.log('領裝、傳送、重擊、報名、躲避與受擊通過',trial)
+ const snapshot=async name=>{
+  await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
+  if(!ref){const s=await send('Page.captureScreenshot',{format:'png'})
+  fs.writeFileSync('.music-source/'+name+'.png',Buffer.from(s.data,'base64'))}
+ }
+ await snapshot('titan')
+ await evaluate(`(()=>{const {game,hero,frame}=world3D
+  hero.position.set(0,0,-.3)
+  for(let n=0;n<16&&game.target;n++){
+   document.getElementById('strike').click()
+   for(let i=0;i<14;i++)game.tick(.05,i*.05)
+  }
+  if(game.target||game.zone!==2||game.actors[2][1].root.visible)throw Error('首領擊敗失敗')
+  document.getElementById('back').click()
+  hero.position.set(2,0,5);game.tick(.05,0);document.getElementById('use').click();document.getElementById('actions').children[0].click()
+  frame();return true})()`)
+ await snapshot('blossom')
+ await evaluate("document.getElementById('back').click();true")
+ console.log('擊敗首領及返回村莊通過')
  if(errors.length)throw Error(errors.join('\n'))
  console.log('轉鏡頭、點地、觸控搖桿與讀檔通過',url)
 
