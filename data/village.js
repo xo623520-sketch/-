@@ -30,11 +30,11 @@ function buildVillage(scene){
  }
  const wall=0xc2a18b,stone=0x858196,bronze=0xcc8d48,iron=0x323046,wood=0x542f32,shine=0xffcb69
  function rect(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
- box(0x546446,0,-.23,0,60,.4,60)
+ box(0x546446,0,-.23,23,123,.4,115)
  // 廣場石磚、步道與路緣
- for(let j=-27;j<=27;j++)for(let i=-19;i<=19;i++){
+ for(let j=-27;j<=72;j++)for(let i=-39;i<=39;i++){
   const x=i*1.32+(j%2)*.65,z=j*.94
-  if(Math.hypot(x,z)>9.8&&Math.abs(x)>3.3&&Math.abs(z)>3.4)continue
+  if(Math.hypot(x,z)>9.8&&Math.abs(x)>3.3&&Math.abs(z)>3.4&&Math.abs(z-32)>2.8&&Math.abs(z-57)>2.8&&Math.abs(Math.abs(x)-29)>2.4)continue
   const c=[0x8b8693,0x978d91,0xaca1a0,0x867e87,0x9a969b][Math.floor(rnd()*5)]
   box(c,x,-.045+rnd()*.012,z,1.30,.112,.92)
  }
@@ -46,9 +46,9 @@ function buildVillage(scene){
   const cs=Math.cos(angle),sn=Math.sin(angle)
   const at=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs]
   function b(c,u,y,v,w,h,d,roll=0,bright=false){
-   const [X,Z]=at(u,v);box(c,X,y,Z,w,h,d,angle,roll,0,bright)
+   const [X,Z]=at(u*1.19,v*1.19);box(c,X,y*1.25,Z,w*1.19,h*1.25,d*1.19,angle,roll,0,bright)
   }
-  rect(x,z,Math.abs(cs)>0.5?6.5:5.5,Math.abs(cs)>0.5?5.5:6.5)
+  rect(x,z,Math.abs(cs)>0.5?7.85:7.2,Math.abs(cs)>0.5?7.2:7.85)
   b(stone,0,.39,0,6.5,.8,5.5);b(wall,0,2.6,0,6.2,3.95,5.2)
   for(let i=0;i<13;i++)b(wall,0,4.55+i*.18,0,6.2-i*.47,.19,5.2)
   for(const s of [-1,1]){
@@ -71,8 +71,15 @@ function buildVillage(scene){
    b(wood,s*2.1,2.34,2.83,1.25,.09,.1)
    b(wood,s*2.1,1.21,2.9,1.61,.33,.58)
    for(let i=0;i<7;i++){
-    const [X,Z]=at(s*2.1+(i-3)*.19,2.91)
-    add(gem,i%3?0x527440:0xe79398,X,1.45+rnd()*.13,Z,.24,.2,.21)
+    const [X,Z]=at((s*2.1+(i-3)*.19)*1.19,3.46)
+    add(gem,i%3?0x527440:0xe79398,X,1.81+rnd()*.13,Z,.24,.2,.21)
+   }
+  }
+  for(const s of [-1,1]){
+   for(let i=-3;i<=3;i++){
+    const [X,Z]=at((s*2.1+i*.23)*1.19,3.64)
+    box(i%2?0x9e2633:0xf7cf92,X,4.07,Z,.276,.085,1.14,angle,0,.31)
+    b(i%2?0x9e2633:0xf7cf92,s*2.1+i*.23,3.02,3.51,.23,.18,.078)
    }
   }
   b(wood,0,6.98,0,.32,.31,6.78)
@@ -82,7 +89,7 @@ function buildVillage(scene){
   for(const y of [.44,2.43,3.1])b(iron,0,y,2.98,1.85,.12,.13)
   b(bronze,.53,1.4,3.04,.15,.18,.15)
   b(0x304774,0,3.51,2.79,2.14,.63,.13);b(bronze,0,3.53,2.91,.4,.4,.1,.785)
-  const [X,Z]=at(0,3.6)
+  const [X,Z]=at(0,4.28)
   const l=new T.PointLight(0xff9c47,12,7);l.position.set(X,2.8,Z);scene.add(l)
  }
  house(-7,-9,0,0xa13f33);house(7,-9,0,0x364569)
@@ -105,9 +112,51 @@ function buildVillage(scene){
   for(let j=-3;j<=3;j++)tree(x*(17+rnd()*4),j*5.6,j%3===0,1+rnd()*.55)
   for(let j=0;j<6;j++)tree(x*(3+j*3),18+rnd()*3,j%2===0)
  }
+ // 南市街與東西兩條外環路
+ for(const side of [-1,1]){
+  for(const z of [-9,8,23,42,58])house(side*38,z,-side*Math.PI/2,z%2?0x5c3342:0x34536e)
+  for(const z of [25,41,50,64])house(side*11,z,Math.PI,side===1?0x80402b:0x3b4b64)
+  for(let i=0;i<12;i++){
+   tree(side*(21+Math.sin(i)*2),-12+i*7,i%3!==1,1.15)
+   tree(side*46,-12+i*7,i%3===0,1.32)
+  }
+  for(const z of [24,38,49,64])lamp(side*4,z)
+ }
+ // 噴泉外圈以放射狀鋪石銜接街道
+ for(let i=0;i<12;i++){
+  const r=2.68+i*.41,n=Math.round(r*9.7)
+  for(let k=0;k<n;k++){
+   const angle=(k+(i%2)*.5)*Math.PI*2/n
+   box([0xaaa099,0xb4aba1,0xbdb0a7,0x988c81][(k*7+i*3)%4],Math.sin(angle)*r,.024+Math.sin(k*19+i)*.002,Math.cos(angle)*r,.63,.027,.398,angle)
+  }
+ }
+ // 南市集水道，三座橋的橋面和護欄共用通行邊界
+ const water=new T.Mesh(new T.PlaneGeometry(111,5.1),new T.MeshStandardMaterial({color:0x2f999d,roughness:.21}))
+ water.rotation.x=-Math.PI/2;water.position.set(0,.044,34);scene.add(water)
+ for(const [l,r] of [[-55,-31.4],[-26.6,-2.4],[2.4,26.6],[31.4,55]]){
+  solids.push({x:(l+r)/2,z:34,w:(r-l)/2,d:2.66,low:true})
+  for(const side of [-1,1]){
+   box(stone,(l+r)/2,.088,34+side*2.52,r-l,.24,.28)
+   for(let x=l+.5;x<r-.3;x+=.81){
+    add(gem,rnd()>.55?0x737883:0x938578,x,.08,34+side*(2.28+rnd()*.22),.5,.14+rnd()*.26,.39)
+    box(0x91d6cc,x,.052,34+side*rnd()*1.95,.25+rnd()*.61,.008,.026)
+   }
+  }
+ }
+ for(const x of [-29,0,29]){
+  for(let i=-9;i<=9;i++)box(i%2?0x996042:0xaa7550,x,.04,34+i*.3,4.8,.09,.29)
+  for(const s of [-1,1]){
+   const X=x+s*2.34
+   for(let i=-2;i<=2;i++){
+    box(wood,X,.53,34+i*1.36,.18,1.12,.18)
+    box(bronze,X,1.1,34+i*1.36,.24,.1,.24)
+   }
+   for(const y of [.41,.9])box(wood,X,y,34,.14,.15,5.58)
+  }
+ }
  // 城牆、尖塔與遠山
  for(let i=0;i<52;i++){
-  const a=i*2.4,r=44+rnd()*20
+  const a=i*2.4,r=107+rnd()*25
   tube(i%2?0x524968:0x676482,Math.sin(a)*r,0,Math.cos(a)*r,9+rnd()*11,17+rnd()*32,0,6)
  }
  for(const s of [-1,1]){
@@ -133,6 +182,28 @@ function buildVillage(scene){
 
  function lamp(x,z){
   rect(x,z,.56,.56)
+  const s=Math.sign(x)
+  if(z>0){
+   const X=x+s*.61
+   box(bronze,X,2.72,z,1.32,.055,.055)
+   box(0x25437b,X,2.12,z,.86,1.16,.04)
+   for(const a of [-1,1]){
+    box(bronze,X+.408*a,2.12,z,.04,1.16,.055)
+    box(shine,X+.14*a,2.12,z,.085,.46,.065,0,-a*.66)
+   }
+   box(bronze,X,1.57,z,.87,.07,.058)
+   if(z>=24){
+    const u=x+s*1.56
+    box(wood,u,.22,z,2.1,.47,.73)
+    box(0xb27b51,u,.41,z,2.23,.1,.82)
+    solids.push({x:u,z,w:1.1,d:.41,low:true})
+    for(let i=0;i<22;i++){
+     const a=u+(i%11-5)*.183,b=z+(i<11?-.16:.16),h=.59+.12*rnd()
+     add(gem,0x4c773c,a,.55,b,.21,.19,.22)
+     add(gem,[0xffb131,0xe34967,0xfbd8d0][i%3],a,h+.08,b,.112,.126,.11)
+    }
+   }
+  }
   tube(iron,x,1.49,z,.109,3,.07,8)
   tube(iron,x,.24,z,.33,.51,.2,8)
   tube(bronze,x,2.82,z,.28,.2,.36,6)

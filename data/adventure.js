@@ -1,6 +1,7 @@
 'use strict'
 // TODO 待拍板：試用資金、戰鬥數值、出生間隔、保護時間、報名截止時間。試煉道具不影響正式存檔。
-function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,free,outfit}){
+function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,sky,free,outfit,walkTo,renderer}){
+ const {d,give,stats,save}=StarStore
  const T=THREE,$=id=>document.getElementById(id),p=hero.position
  const names=['新手村','櫻花林','深海祭壇','草原','沙漠','雪原','洞窟','魔王城']
  const groups=[[],['櫻花史萊姆','櫻花花妖精','櫻樹精','櫻花蜜蜂'],['深海海妖王'],
@@ -9,14 +10,20 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
   ['魔族小惡魔','魔族士兵','亡靈法師','死亡騎士']]
  const zones=names.map((n,i)=>i?wildZone(i):{zone:villageRoot,solids:village.solids})
  const actors=names.map(()=>[])
- let area=0,gold=50000,hp=100,mp=100,target=null,slot=false,equipped=false,cd=0,wind=0,hit=null,skill=false,skillCD=0
- let timer=0,stage=0,notice=0,guard=0,safe=0,job=0,female=false,rooted=0,guardCD=0,range=0
+ let area=0,hp=d.hp,mp=d.mp,target=null,cd=0,wind=0,hit=null,skill=false,skillCD=0
+ let timer=0,stage=0,notice=0,guard=0,safe=0,job=d.job,female=d.female,rooted=0,guardCD=0,range=0
+ const marks=markerLayer(camera,hero)
+ let sys,auto=false,follow=null,nextWalk=0,petTime=0,mode='',rage=0,loot=[],buddy=null,buddyName='',petBite=0,skillName='',haste=0,hidden=0
+ // TODO 被動與鷹眼倍率待定，騎士體魄採等效生命換算，介面維持百分比。
+ const learned=()=>d.skills.includes(trialSkills[job].indexOf(passives[job]))
+ let eagle=0,manaClock=0
+ const cooldown={},wild=[],log={time:0,kills:0,xp:0,gold:0,drops:{}}
  const banner=$('guide'),dialog=$('talk'),buttons=$('actions')
  function msg(s,t=3){banner.textContent=s;notice=t}
  function actor(id,name,x,z,life){
   const a=Figures.actor(zones[id].zone,name,x,z)
   Object.assign(a,{hp:life,max:life,cool:1.5,home:a.root.position.clone(),size:a.root.scale.x})
-  if(!id)a.root.scale.setScalar(1.1)
+  if(!id)a.root.scale.setScalar(.86)
   actors[id].push(a)
   return a
  }
@@ -25,12 +32,16 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
  zones.forEach(({zone},id)=>{
   if(!id)return
   zone.visible=false;scene.add(zone)
-  groups[id].forEach((n,i)=>{
-   const [x,z]=[[0,-2.4],[-4.6,-2],[1,-7],[5,-3]][i]
-   actor(id,n,x,z,id===2?420:[65,85,140,70][i])
-  })
+  if(id===2)actor(2,groups[2][0],0,-2.4,420)
+  else populateField(id,zones[id],groups[id],actor)
  })
 
+ for(const [kind,id] of [5,6,3,1,4].entries()){
+  const root=petModel(zones[id].zone,kind)
+  root.position.set(-3,0,8.8)
+  const a={root,pet:true,kind,type:StarStore.pets[kind],home:root.position.clone()}
+  root.userData.actor=a;wild[id]=a
+ }
  const ring=new T.Mesh(new T.RingGeometry(.87,1,64),new T.MeshBasicMaterial({color:0xffd079,side:T.DoubleSide}))
  const warning=new T.Mesh(new T.CircleGeometry(1,64),new T.MeshBasicMaterial({color:0xff2146,transparent:true,opacity:.5,depthWrite:false,side:T.DoubleSide}))
  const arc=new T.Mesh(new T.RingGeometry(1.22,1.74,48,1,.23,2.68),new T.MeshBasicMaterial({color:0xffda85,transparent:true,side:T.DoubleSide,depthWrite:false}))
@@ -48,55 +59,60 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
   }
  }
  $('cancel').onclick=close
- function enter(id){
+ function enter(id,restore=false){
+  marks.reset();manual();d.auto.kind="全部";if(buddy)buddy.position.set(0,0,6);safe=0;auto=false;loot.forEach(v=>scene.remove(v.root));loot=[];rage=0;haste=hidden=eagle=0
   close();area=id;stop();target=hit=null;wind=timer=stage=rooted=0
   shot.visible=arc.visible=warning.visible=ring.visible=false
   zones.forEach(({zone},i)=>zone.visible=i===area)
-  scene.fog.color.setHex([0xe4b9a0,0xeac7c7,0x294562,0xbcdeaa,0xffcca1,0xc3e5ff,0x3d3656,0x59343d][area])
+  scene.fog.color.setHex([0xe4e7e8,0xeac7c7,0x294562,0xbcdeaa,0xffcca1,0xc3e5ff,0x3d3656,0x59343d][area])
   sky.material.uniforms.storm.value=[2,6,7].includes(area)?1:0
   document.querySelector('h1').textContent=names[area]
   $('back').hidden=$('strike').hidden=$('skill').hidden=$('defend').hidden=!area
-  travel(id);hero.rotation.y=0;safe=id?2:0
-  if(!id){hp=mp=100;guard=0;msg('回到村莊，生命與魔力已恢復');return}
+  travel(id);d.zone=id;if(!d.visits.includes(id))d.visits.push(id);if(restore&&d.loc&&free(...d.loc))p.set(d.loc[0],0,d.loc[1]);hero.rotation.y=0;safe=id?2:0
+  if(!id){hp=mp=100;guard=0;sync();msg('回到村莊，生命與魔力已恢復');return}
+  if(wild[id]){wild[id].root.visible=!d.pets.some(pet=>pet.name===wild[id].type);wild[id].root.position.copy(wild[id].home)}
   for(const a of actors[id]){
-   a.hp=a.max;a.root.visible=true;a.root.position.copy(a.home);a.cool=1;a.attack=a.hit=a.swing=0
+   a.hp=a.max;a.respawn=0;a.stun=a.poison=0;a.root.visible=true;a.root.position.copy(a.home);a.cool=1;a.attack=a.hit=a.swing=0
    a.root.scale.setScalar(a.titan?a.size:.01)
   }
+  sync()
   if(id===2)target=actors[2][0]
   msg(id===2?'深海海妖王 · 看地面紅圈閃避':'出生保護 2 秒 · 點選怪物再攻擊')
  }
  const open=()=>new Date().getHours()===20
  function confirm(id){
   const fee=id===2?25000:5000,action=id===2?'報名世界 BOSS':'傳送到'+names[id]
-  panel('確認費用',action+'，費用 $'+fee+'，確定？目前金幣 '+gold.toLocaleString(),[
+  panel('確認費用',action+'，費用 $'+fee+'，確定？目前金幣 '+d.gold.toLocaleString(),[
    ['確定',()=>{
     if(id===2&&!open()){msg('世界 BOSS 每晚 20:00 開放');return}
-    if(gold<fee){msg('金幣不足');return}
-    gold-=fee;enter(id)
+    if(d.gold<fee){msg('金幣不足');return}
+    d.gold-=fee;enter(id)
    }],['取消',close]])
  }
  function interact(a){
   if(!a)return
-  if(!a.npc){stop();target=a;msg(a.type+' · 選定目標');return}
-  if(p.distanceTo(a.root.position)>3.65){msg('請再靠近'+a.type);return}
+  if(a.pet){if(p.distanceTo(a.root.position)>2.5){walkTo(a.root.position);msg('靠近後按捕捉')}else capture();return}
+  if(!a.npc){stop();target=follow=a;nextWalk=0;msg(a.type+' · 追擊');return}
+  if(p.distanceTo(a.root.position)>3.65){walkTo(a.root.position);msg('前往'+a.type+'，靠近後交談');return}
+  d.talked=a.type
   switch(npcs.indexOf(a.type)){
-   case 0:panel(a.type,'選擇目的地，確認後才扣款。',[1,3,4,5,6,7].map(i=>[names[i]+'　$5000',()=>confirm(i)]));break
-   case 1:panel(a.type,slot?'已領取裝備。':'領取本職業試用裝備。',slot?[]:[['領取並裝備',()=>{slot=equipped=true;msg('已裝備新手'+loadout[job])}]]);break
+   case 0:panel(a.type,'選擇目的地，確認後才扣款。',[1,3,4,5,6,7].map(i=>[names[i]+' Lv.'+StarStore.maps[i]+'　$5000',()=>confirm(i)]));break
+   case 1:sys.show('商店','武器商人');break
    case 2:panel(a.type,'深海海妖王 · 每晚 20:00 開放，費用 $25000。',[['報名 $25000',()=>confirm(2)]]);break
-   case 3:panel(a.type,'村莊安全區可以恢復生命與魔力。藥水商店待開放。');break
+   case 3:sys.show('商店','雜貨商人');break
    case 4:panel(a.type,'面朝噴泉，右側為傳送師，沿路往北是世界 BOSS 報名員。');break
-   case 5:help()
+   case 5:sys.show('任務')
   }
  }
  function help(){panel('冒險指南','回到村莊，生命與魔力已恢復。野外不自動補滿。傳送每次 $5000，世界 BOSS 報名 $25000。鍵盤 E 交談、空白鍵攻擊、Q 技能、R 護盾。')}
  function choose(){
   if(area){help();return}
   panel('試玩角色',trialJobs[job]+' · '+(female?'女':'男')+'　切換時使用對應試用武器。',[
-   ...trialJobs.map((name,i)=>[name,()=>{job=i;outfit(job,female);choose()}]),
-   ['切換性別',()=>{female=!female;outfit(job,female);choose()}],['安全區與操作',help]])
+   ...trialJobs.map((name,i)=>[name,()=>{change(i,female);choose()}]),
+   ['切換性別',()=>{change(job,!female);choose()}],['安全區與操作',help],['角色列表',()=>{close();sys.show('角色')}]])
  }
  $('job').onclick=choose
- $('gear').onclick=()=>panel(trialJobs[job]+'裝備',slot?'Lv.5 新手'+loadout[job]+' · '+(equipped?'已裝備':'已卸下'):'請向武器商人領取試用裝備。',slot?[[equipped?'卸下':'裝備',()=>{equipped=!equipped}]]:[])
+ $('gear').onclick=()=>sys.show('裝備')
  $('back').onclick=()=>confirm(0)
  function near(npc){
   return actors[area].filter(a=>a.root.visible&&a.npc===npc).sort((a,b)=>p.distanceToSquared(a.root.position)-p.distanceToSquared(b.root.position))[0]
@@ -105,15 +121,15 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
  function inRange(a,reach){
   return a.root.visible&&p.distanceTo(a.root.position)<=reach&&clearSegment(p,a.root.position,free)
  }
- function attack(big){
-  if(!area||cd>0||big&&skillCD>0||!dialog.hidden)return
+ function attack(big,index=2){
+  if(!area||cd>0||big&&cooldown[index]>0||!dialog.hidden||sys.current())return
   const a=target?.root.visible?target:near(false)
   if(!a){msg('目前沒有目標');return}
-  target=a;range=[1.74,7,1.55,6][job]+(a.titan?1.04:.38)
+  target=a;range=reach(a)
   if(!inRange(a,range)){msg('Miss · 太遠或有障礙物');return}
-  if(big&&mp<10){msg('魔力不足');return}
-  stop();skill=big;if(big){skillCD=3.5;mp-=10}
-  hit=a;wind=.5;cd=.62;hero.rotation.y=Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z)
+  if(big&&mp<3+index){msg('魔力不足');return}
+  stop();skill=big;skillName=big?trialSkills[job][index]:'';if(big){cooldown[index]=3+index*.25;mp-=3+index}
+  hit=a;wind=.5;cd=haste>0?.5:.62;hero.rotation.y=Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z)
  }
  function defend(){
   if(!area||guardCD>0||!dialog.hidden)return
@@ -122,8 +138,8 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
  }
  $('strike').onclick=()=>attack(false);$('skill').onclick=()=>attack(true);$('defend').onclick=defend
  window.addEventListener('keydown',e=>{
-  if(e.repeat)return
-  if(e.code==='Escape')close()
+  if(e.repeat||e.target.matches('input,textarea,select')||sys.current())return
+  if(e.code==='Escape'&&!dialog.hidden){e.stopImmediatePropagation();$('cancel').click()}
   if(e.code==='KeyE'&&dialog.hidden)interact(near(true))
   if(e.code==='Space')attack(false)
   if(e.code==='KeyQ')attack(true)
@@ -131,8 +147,10 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
  })
  function hurt(n){
   if(safe>0)return
+  if(job===1&&learned()&&Math.random()<.08){marks.popup(hero,'Miss','white');return}
+  if(job===0&&learned())n=Math.round(n/1.12)
   if(guard>0)n=Math.ceil(n/2)
-  hp=Math.max(0,hp-n);$('hurt').style.opacity='.6';msg('受到 '+n+' 點傷害',.8)
+  n=Math.max(1,n-Math.floor(stats().def/12));if(d.opts.vibrate)navigator.vibrate?.(45);marks.popup(hero,'−'+n,'#ff706a');hp=Math.max(0,hp-n);$('hurt').style.opacity='.6';msg('受到 '+n+' 點傷害',.8)
  }
  const moves=[['海嘯衝擊',3,18],['水牢束縛',2,21],['觸手拍擊',3.4,24],['海妖歌聲',5,17]]
  function kraken(a,dt){
@@ -150,7 +168,11 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
   }
  }
  function tick(dt,t){
-  if(!dialog.hidden)return
+  if(!dialog.hidden||sys.current())return
+  for(const k in cooldown)cooldown[k]-=dt
+  skillCD=cooldown[2]||0;haste-=dt;hidden-=dt;eagle-=dt
+  if(job===3&&learned()&&(manaClock-=dt)<=0){manaClock=2;mp=Math.min(100,mp+1)}
+  assist(dt,t)
   cd-=dt;skillCD-=dt;notice-=dt;guard-=dt;guardCD-=dt;safe-=dt;rooted-=dt
   $('hurt').style.opacity=Math.max(0,Number($('hurt').style.opacity)-dt*2)
   $('skill').textContent=skillCD>0?skillCD.toFixed(1):strikes[job]
@@ -158,7 +180,7 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
   $('defend').disabled=guardCD>0;$('strike').disabled=cd>0;$('skill').disabled=skillCD>0||cd>0
   shield(guard>0,t)
   const ranged=job===1||job===3
-  arc.visible=wind>0&&!ranged
+  arc.visible=d.opts.fx&&wind>0&&!ranged
   if(wind>0){
    wind=Math.max(0,wind-dt)
    const u=1-wind*2
@@ -170,21 +192,27 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
    if(hit&&wind<=.24){
     const a=hit;hit=null;shot.visible=false
     if(inRange(a,range)){
-     const amount=Math.round((equipped?33:22)*(skill?2.2:1))
-     a.hp=Math.max(0,a.hp-amount);a.hit=.25;msg(a.type+'　−'+amount,.72)
-     if(!a.hp){a.root.visible=false;target=null;warning.visible=false;timer=0;msg(a.type+' 已擊敗',2)}
+     const amount=Math.round((stats().attack+5)*(skill?2.2:1))
+     const critical=Math.random()<(eagle>0?.24:.1)
+     for(const victim of actors[area]){
+      if(victim!==a&&(!splash.includes(skillName)||!victim.root.visible||victim.root.position.distanceTo(a.root.position)>3||!clearSegment(a.root.position,victim.root.position,free)))continue
+      if(/毒/.test(skillName)){victim.poison=4;victim.dot=0}
+      if(/盾擊|戰吼|冰凍|停滯|冰霜/.test(skillName)&&!victim.titan)victim.stun=2
+      damage(victim,critical?Math.round(amount*(job===2&&learned()?1.85:1.5)):amount,critical)
+     }
     }else msg('Miss')
    }
    if(!wind){body.rotation.y=0;arms[1].rotation.z=0}
   }
   for(const a of actors[area]){
-   if(!a.root.visible)continue
-   a.animate(t,dt)
+   if(!a.root.visible){revive(a,dt);continue}
+   if(a.root.position.distanceToSquared(p)<900)a.animate(t,dt)
    const q=a.root.position,d=p.distanceTo(q)
    a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z)
    if(a.npc)continue
    if(a.root.scale.x<a.size)a.root.scale.setScalar(Math.min(a.size,a.root.scale.x+dt*2))
-   if(safe>0)continue
+   if(a.poison>0){a.poison-=dt;a.dot-=dt;if(a.dot<=0){damage(a,4);a.dot=1;if(!a.root.visible)continue}}
+   if(safe>0||hidden>0||(a.stun-=dt)>0)continue
    a.cool-=dt
    if(a.titan){kraken(a,dt);continue}
    if(a.swing>0){
@@ -198,24 +226,26 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
     }else if(a.cool<=0){a.attack=1;a.swing=.2;a.cool=1.9}
    }
   }
-  if(hp<=0)enter(0)
+  if(hp<=0)death()
   const n=near(true),closeBy=n&&p.distanceTo(n.root.position)<3.65
   $('use').hidden=!closeBy
   if(closeBy)$('use').textContent=n.type
   if(notice<=0)banner.textContent=area?'點選怪物 · 空白鍵攻擊 · Q 技能':'左側領裝 · 右側傳送 · E 交談'
-  $('status').textContent=trialJobs[job]+' Lv.5　◈ '+gold.toLocaleString()
+  $('status').textContent=d.name+' · '+trialJobs[job]+' '+d.level+' ◈ '+d.gold.toLocaleString()
   for(const [id,value] of [['life',hp],['energy',mp]]){
    $(id).style.width=value+'%';$(id).parentNode.dataset.label=(id==='life'?'HP ':'MP ')+value+'/100'
   }
+  sys.hud(dt,t)
   $('enemy').hidden=!target;ring.visible=!!target
   if(target){
    ring.position.copy(target.root.position);ring.position.y=.11;ring.scale.setScalar(target.titan?2:1)
-   $('enemy').textContent=target.type+'　'+target.hp+' / '+target.max
+   $('enemy').textContent=target.type+' Lv.'+(target.lv||40)+'　'+target.hp+' / '+target.max
    $('enemy').style.setProperty('--hp',100*target.hp/target.max+'%')
   }
  }
  function select(ray){
-  const pick=ray.intersectObjects(actors[area].filter(a=>a.root.visible).map(a=>a.root),true)[0]
+  if(sys.current()||!dialog.hidden)return true
+  const pick=ray.intersectObjects([...actors[area],wild[area]].filter(Boolean).filter(a=>a.root.visible).map(a=>a.root),true)[0]
   if(!pick)return false
   let o=pick.object
   while(o&&!o.userData.actor)o=o.parent
@@ -223,6 +253,212 @@ function adventure({scene,hero,arms,body,village,villageRoot,travel,stop,sky,fre
   return true
  }
  for(const id of ['strike','skill','back','defend'])$(id).hidden=true
- outfit(0,false)
- return {tick,select,get zone(){return area},get solids(){return zones[area].solids},get target(){return target},get hp(){return hp},get gold(){return gold},get locked(){return rooted>0||wind>0},actors,warning}
+ const reach=a=>[1.74,7,1.55,6][job]+(eagle>0?2:0)+(a.titan?1.04:.38)
+ function manual(){auto=false;follow=null;stop()}
+ function sync(){
+  Object.assign(d,{hp,mp,zone:area,loc:[p.x,p.z],job,female})
+  return save()
+ }
+ function change(j,f){
+  if(area)return
+  if(job!==j){
+   d.sets??={};d.sets[job]={worn:d.worn,skills:d.skills}
+   d.worn=d.sets[j]?.worn||StarStore.gear[j].map((_,i)=>StarStore.gearId(j,i))
+   d.skills=d.sets[j]?.skills||[0,1,2]
+   job=j
+  }
+  female=f;outfit(job,female);sync()
+ }
+ function gain(xp){
+  d.xp+=xp
+  while(d.level<50&&d.xp>=d.level*20){d.xp-=d.level*20;d.level++}
+  if(d.level===50)d.xp=0
+ }
+ function damage(a,amount,crit=false){
+  if(!a.root.visible||a.npc)return
+  if(a.titan)d.boss+=Math.min(a.hp,amount)
+  a.hp=Math.max(0,a.hp-amount);a.hit=.25
+  marks.popup(a.root,(crit?'暴擊 ':'')+amount,crit?'#ffe074':'white')
+  if(a.hp)return
+  a.root.visible=false;a.respawn=36
+  if(target===a)target=null
+  if(follow===a)follow=null
+  if(a.titan){warning.visible=false;timer=0}
+  const xp=a.titan?100:12+(a.lv||1),coins=xp*24
+  if(d.today!==StarStore.day()){d.today=StarStore.day();d.daily=0;d.claimed=false}
+  d.kills++;d.daily++;d.counts[area]++;d.gold+=coins;gain(xp)
+  if(auto){log.kills++;log.xp+=xp;log.gold+=coins}
+  const pet=d.pets.find(x=>x.name===d.activePet&&x.hp)
+  if(pet&&pet.level<30){pet.xp+=xp;if(pet.xp>=pet.level*40){pet.xp-=pet.level*40;pet.level++}}
+  const text=a.type+'　經驗 +'+xp+'　金幣 +'+coins
+  msg(text);sys.note('[系統] '+text)
+  const root=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial({color:0xffce68}))
+  root.position.copy(a.root.position);root.position.y=.28;scene.add(root)
+  loot.push({root,name:d.kills%6===0?'技能書':a.type+'素材',life:90})
+  if(!a.titan)pickup(auto||d.opts.pick?8:1.6)
+  sync()
+ }
+ function pickup(radius=2){
+  loot=loot.filter(l=>{
+   if(l.life>0&&l.root.position.distanceTo(p)>radius)return true
+   if(l.life>0){
+    if(!give(l.name)){
+     if(auto){manual();if(d.auto.full==='回村'&&d.gold>=5000){d.gold-=5000;setTimeout(()=>enter(0),0)}}
+     msg('背包已滿');return true
+    }
+    if(auto)log.drops[l.name]=(log.drops[l.name]||0)+1
+    d.collected=(d.collected||0)+1;marks.popup(hero,'取得 '+l.name,'#ffde82')
+   }
+   scene.remove(l.root);l.root.geometry.dispose();l.root.material.dispose();return false
+  })
+ }
+ function revive(a,dt){
+  if(a.titan||!a.respawn)return
+  a.respawn=Math.max(.001,a.respawn-dt)
+  if(a.respawn>.01||p.distanceTo(a.home)<8)return
+  a.root.position.copy(a.home);a.root.visible=true;a.root.scale.setScalar(.01)
+  a.hp=a.max;a.cool=2;a.respawn=a.poison=a.stun=a.swing=0
+ }
+ function death(){
+  const wasAuto=auto;manual()
+  function feather(){
+   if(!give('復活羽毛',-1))return enter(0)
+   hp=100;safe=2;sync();msg('羽毛復活 · 2 秒保護')
+  }
+  if(wasAuto){if(d.auto.death==='羽毛')feather();else enter(0);return}
+  const options=[['回村復活',()=>enter(0)]]
+  if(d.bag['復活羽毛'])options.push(['消耗羽毛',feather])
+  panel('生命耗盡',rage>0?'野生寵物反擊 · 未掉落裝備':'戰鬥倒下 · 未掉落裝備',options)
+  $('cancel').onclick=()=>{close();$('cancel').onclick=close;enter(0)}
+  for(const b of buttons.children){const fn=b.onclick;b.onclick=()=>{$('cancel').onclick=close;fn()}}
+ }
+ function use(k){
+  const red=k==='紅藥水'
+  if(!red&&k!=='藍藥水')return msg('復活羽毛在倒下時使用')
+  if((red?hp:mp)>=100)return sys.say('已滿')
+  if(!give(k,-1))return sys.say(k+'不足')
+  const value=Math.min(45,100-(red?hp:mp))
+  if(red)hp+=value;else mp+=value
+  marks.popup(hero,'+'+value,'#85ffae');d.drank=true;sync()
+ }
+ function cast(i){
+  if(!d.skills.includes(i))return sys.say('尚未學習')
+  const name=trialSkills[job][i]
+  if(passives.includes(name)||cooldown[i]>0||!area)return
+  if(mp<3+i)return msg('魔力不足')
+  if(!buffs[name])return attack(true,i)
+  mp-=3+i;cooldown[i]=9
+  if(buffs[name]==='護盾')guard=4
+  else if(name==='隱匿')hidden=4
+  else if(name==='鷹眼')eagle=6
+  else haste=6
+  msg(name)
+ }
+ function capture(){
+  const a=wild[area]
+  if(!a?.root.visible||p.distanceTo(a.root.position)>2.5)return sys.say('先靠近小地圖上的綠色足跡')
+  if(safe>0||petTime>0)return msg('請稍候再嘗試')
+  const food=a.kind===3?'胡蘿蔔':'肉'
+  if(!give(food,-1))return msg('需要'+food)
+  manual();petTime=2;rage=7;petBite=1.2
+  hurt(12)
+  if(hp<=0)return
+  if(Math.random()<.36){
+   d.pets.push({name:a.type,kind:a.kind,level:1,hp:100,xp:0,loyal:50,mode:'跟隨'})
+   d.activePet=a.type;a.root.visible=false;rage=0;msg('捕捉成功 · '+a.type)
+  }else msg(a.type+' 反擊！拉開距離或再次餵食')
+  sync()
+ }
+ $('catch').onclick=capture
+ function pets(dt,t){
+  petTime-=dt;petBite-=dt;rage-=dt
+  const a=wild[area],show=a?.root.visible
+  $('catch').hidden=!show||p.distanceTo(a.root.position)>2.5
+  if(show){
+   const q=a.root.position
+   q.y=.04*Math.abs(Math.sin(5*t));marks.label(a,a.type+(rage>0?' · 敵對':' · 野生'),p.distanceTo(q)<13)
+   if(rage>0){
+    const dist=p.distanceTo(q)
+    if(dist>1.3){
+     const next=q.clone().lerp(p,Math.min(1,dt*2.7/dist))
+     if(free(next.x,next.z))q.copy(next)
+    }else if(petBite<=0){hurt(9);petBite=1.15}
+    q.y+=.16*Math.max(0,Math.cos(petBite*5))
+   }else if(q.distanceTo(a.home)>.2&&clearSegment(q,a.home,free))q.lerp(a.home,dt*2)
+   q.y=Math.max(0,q.y);a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z)
+  }
+  const pet=d.pets.find(v=>v.name===d.activePet&&v.hp>0)
+  if(!pet){if(buddy)buddy.visible=false;return}
+  if(buddyName!==pet.name){
+   if(buddy)scene.remove(buddy)
+   buddy=petModel(scene,pet.kind);buddyName=pet.name;buddy.position.copy(p)
+  }
+  buddy.visible=true
+  const q=buddy.position
+  const foe=pet.mode==='攻擊'&&target?.root.visible&&p.distanceTo(target.root.position)<7?target:null
+  const side=p.clone();side.x+=Math.cos(hero.rotation.y)*1.27;side.z-=Math.sin(hero.rotation.y)*1.27
+  const next=foe?foe.root.position:free(side.x,side.z)?side:p
+  if(p.distanceTo(q)>11)q.copy(p)
+  if(pet.mode!=='待命'&&q.distanceTo(next)>(foe?1:.28)){
+   const v=q.clone().lerp(next,Math.min(1,dt*4.8/q.distanceTo(next)))
+   if(free(v.x,v.z))q.copy(v)
+  }
+  buddy.rotation.y=Math.atan2(next.x-q.x,next.z-q.z)
+  if(foe&&q.distanceTo(next)<1.4&&petBite<=0&&clearSegment(q,next,free)){
+   petBite=1.4;damage(foe,4+pet.level);pet.hp=Math.max(0,pet.hp-3)
+  }
+ }
+ function toggle(){
+  if(!area)return sys.say('安全區不能掛機')
+  if(auto){manual();return}
+  auto=true;Object.assign(log,{time:0,xp:0,gold:0,kills:0,drops:{}});msg('開始掛機 · 手動移動即停止')
+ }
+ let drink=0,lastSync=0,labels=0
+ function assist(dt,t){
+  drink-=dt;nextWalk-=dt;labels-=dt;lastSync-=dt
+  marks.begin();pets(dt,t)
+  if(labels<=0){
+   labels=.04
+   for(const a of actors[area]){
+    const visible=a.root.visible&&p.distanceToSquared(a.root.position)<225
+    if(visible||a.marked){marks.label(a,a.type+(a.npc?sys.symbol(a.type):' Lv.'+(a.lv||40)),visible);a.marked=visible}
+   }
+  }
+  if(lastSync<=0){sync();lastSync=2}
+  for(const l of loot){l.root.rotation.y+=dt;l.life-=dt}
+  if(loot.length)pickup((auto||d.opts.pick)?8:1.2)
+  if(!area||hp<=0)return
+  if(auto){
+   log.time+=dt
+   if(drink<=0){
+    if(hp<d.opts.red&&d.bag['紅藥水'])use('紅藥水')
+    if(mp<d.opts.blue&&d.bag['藍藥水'])use('藍藥水')
+    drink=1
+   }
+   if(!follow?.root.visible){
+    follow=actors[area].filter(a=>a.root.visible&&(d.auto.kind==='全部'||d.auto.kind===a.type)&&(a.lv||40)>=d.auto.min&&(a.lv||40)<=d.auto.max&&p.distanceTo(a.root.position)<=d.auto.radius).sort((a,b)=>p.distanceToSquared(a.root.position)-p.distanceToSquared(b.root.position))[0]
+    if(follow)target=follow
+   }
+  }
+  if(!follow?.root.visible||wind>0||!area)return
+  if(!inRange(follow,reach(follow))){
+   if(nextWalk<=0){walkTo(follow.root.position.clone());nextWalk=.7}
+   return
+  }
+  stop()
+  if(cd<=0){
+   const i=auto?d.auto.spells.find(i=>d.skills.includes(i)&&!(cooldown[i]>0)&&mp>=3+i):undefined
+   if(i!==undefined)cast(i)
+   if(cd<=0)attack(false)
+  }
+ }
+ const api={p,hero,actors,zones,names,groups,wild,log,renderer,camera,walkTo,free,manual,sync,toggle,cast,capture,use,change,gain,pickup,cooldown,
+  get zone(){return area},get auto(){return auto},get hp(){return hp},get mp(){return mp},get effects(){return {護盾:guard,加速:haste,定身:rooted,保護:safe,隱匿:hidden}}}
+ sys=kingdomSystems(api)
+ outfit(job,female)
+ if(area!==d.zone&&d.zone!==2)enter(d.zone,true)
+ else if(d.zone===2)enter(0)
+ addEventListener('pagehide',sync)
+ addEventListener('visibilitychange',()=>{if(document.hidden)sync()})
+ return {tick,select,manual,sys,api,get paused(){return !!sys.current()},get speed(){return haste>0?1.25:1},get zone(){return area},get solids(){return zones[area].solids},get target(){return target},get hp(){return hp},get gold(){return d.gold},get locked(){return rooted>0||wind>0},actors,warning}
 }

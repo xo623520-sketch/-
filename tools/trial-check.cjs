@@ -26,10 +26,10 @@ module.exports=async({send,evaluate,snapshot})=>{
   p.set(0,0,6.2);tick(1)
   const height=new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y
   const npc=new THREE.Box3().setFromObject(g.actors[0][0].torso).getSize(new THREE.Vector3()).y
-  check(Math.abs(height-npc)<.33,'人物比例 '+height+' '+npc)
+  check(Math.abs(height-npc)<.34&&height<2,'人物比例 '+height+' '+npc)
   for(let i=0;i<4;i++){press('job');choose(i);choose(4);choose(4);press('cancel')}
   press('job');choose(0);press('cancel')
-  talk(-2,5);choose(0);press('gear');check(el('line').textContent.includes('已裝備'),'領裝');press('cancel')
+  talk(-2,5);check(g.sys.current()==='商店','武器商店');g.sys.close();press('gear');check(el('page').textContent.includes('長劍'),'領裝');g.sys.close()
   talk(2,5);check([...el('actions').children].length===6&&[...el('actions').children].every(x=>x.textContent.includes('$5000')),'標價')
   choose(0);check(g.gold===50000&&g.zone===0,'未確認扣款');choose(1);check(g.gold===50000,'取消')
   visit(0);check(g.gold===45000&&g.zone===1,'扣款')
@@ -37,13 +37,13 @@ module.exports=async({send,evaluate,snapshot})=>{
   press('strike');tick(13);check(g.actors[1][0].hp===65,'隔空傷害')
   p.set(0,0,-.5);tick(1);press('skill');tick(10);check(!g.actors[1][0].root.visible,'重擊')
   back();check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
-  const old=Date.prototype.getHours
+  const earned=g.gold-40000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
   try{
-   Date.prototype.getHours=()=>19;talk(4.4,2);choose(0);choose(0);check(g.zone===0&&g.gold===40000,'非開放時間')
-   Date.prototype.getHours=()=>20;talk(4.4,2);choose(0);check(g.gold===40000,'未確認報名');choose(0)
+   Date.prototype.getHours=()=>19;talk(4.4,2);choose(0);choose(0);check(g.zone===0&&g.gold===40000+earned,'非開放時間')
+   Date.prototype.getHours=()=>20;talk(4.4,2);choose(0);check(g.gold===40000+earned,'未確認報名');choose(0)
   }finally{Date.prototype.getHours=old}
   tick(1);frame()
-  check(g.zone===2&&g.gold===15000&&g.target.type==='深海海妖王','首領報名')
+  check(g.zone===2&&g.gold===15000+earned&&g.target.type==='深海海妖王','首領報名')
   const visible=v=>{const q=v.clone().project(camera);return Math.abs(q.x)<.98&&Math.abs(q.y)<.99&&q.z<1}
   check(visible(p)&&visible(p.clone().setY(2.33))&&visible(g.target.root.position.clone().setY(5.35)),'首領構圖')
   const spawn=p.clone()
@@ -64,9 +64,9 @@ module.exports=async({send,evaluate,snapshot})=>{
  for(const [width,height] of [[915,412],[667,375],[390,844],[1280,720]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true})
   await run(()=>{
-   const boxes=[...document.querySelectorAll('header,aside,#enemy,#hud,#pad,footer')].map(e=>[e.id||e.tagName,e.getBoundingClientRect()])
+   const boxes=[...document.querySelectorAll('header,aside,#enemy,#hud,#pad,footer,#quick,#tracker,#radar,#clock')].map(e=>[e.id||e.tagName,e.getBoundingClientRect()])
    for(const [name,b] of boxes){
-    if(b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight)throw Error('超出畫面 '+name)
+    if(b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight)throw Error('超出畫面 '+innerWidth+' '+name+' '+JSON.stringify(b))
     for(const [id,r] of boxes)if(name!==id&&b.left<r.right&&r.left<b.right&&b.top<r.bottom&&r.top<b.bottom)throw Error('HUD 重疊 '+innerWidth+' '+name+' '+id)
    }
    return true
@@ -97,6 +97,7 @@ module.exports=async({send,evaluate,snapshot})=>{
  })
  console.log('四尺寸 HUD、血條、四種紅圈內外、首領擊敗及回村通過')
  for(let batch=0;batch<2;batch++){
+  await evaluate('StarStore.d.gold=50000;StarStore.save();true')
   await send('Page.reload')
   for(let n=0;n<80;n++){
    await new Promise(r=>setTimeout(r,250))
@@ -111,7 +112,7 @@ module.exports=async({send,evaluate,snapshot})=>{
     if(g.zone!==[1,3,4,5,6,7][i]||!free(p.x,p.z))throw Error('傳送落點')
     const monsters=g.actors[g.zone]
     for(let n=0;n<39;n++)g.tick(.05,n*.05)
-    if(g.hp!==100||monsters.length!==4||!monsters.every(a=>a.hp>0&&a.root.visible&&a.home.distanceTo(p)>=8&&a.root.position.equals(a.home)&&free(a.home.x,a.home.z)))throw Error('出生保護 '+i)
+    if(g.hp!==100||monsters.length!==24||!monsters.every(a=>a.hp>0&&a.root.visible&&a.home.distanceTo(p)>=8&&a.root.position.equals(a.home)&&free(a.home.x,a.home.z)))throw Error('出生保護 '+i)
     frame()
     const foe=monsters[0]
     p.copy(foe.home);p.z+=1.3

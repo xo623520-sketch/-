@@ -1,0 +1,58 @@
+'use strict'
+function landExtent(id){return id===0?[-49,-18,98,85]:id===2?[-23,-23,46,46]:[-52,-52,104,104]}
+function populateField(id,zone,types,actor){
+ const homes=[],spawn=new THREE.Vector3(0,0,6.2)
+ const usable=(x,z)=>Math.hypot(x,z)<49&&Math.hypot(x,z-6.2)>=8&&!zone.solids.some(b=>Math.abs(x-b.x)<b.w+1.2&&Math.abs(z-b.z)<b.d+1.2)&&homes.every(h=>Math.hypot(h.x-x,h.z-z)>5)
+ for(let i=0;i<24;i++){
+  let x,z
+  for(let k=0;k<400;k++){
+   const angle=i*2.39996+k*.179,r=i<4?9+k*.18:15+(i*17+k*3)%32
+   x=i<4&&k===0?[0,-7,1,6][i]:Math.sin(angle)*r
+   z=i<4&&k===0?[-2.4,-2,-9,-5][i]:Math.cos(angle)*r
+   if(usable(x,z))break
+  }
+  const a=actor(id,types[i%4],x,z,[65,85,140,70][i%4]+(StarStore.maps[id]-2)*4)
+  a.lv=StarStore.maps[id]+i%4
+  homes.push(a.home)
+ }
+}
+function petModel(parent,kind){
+ const {group,part}=Figures,pet=group(parent),rabbit=kind===3,cat=kind===1
+ const c=[0x91bed4,0x343248,0xba7649,0xffeee5,0x412b27][kind]
+ part(pet,c,0,.38,0,.29,.27,.49)
+ part(pet,c,0,.62,.36,.29,.29,.27)
+ for(const s of [-1,1]){
+  part(pet,c,s*.16,rabbit?1:.85,.33,.09,rabbit?.35:.13,.08,undefined,-s*.24)
+  part(pet,cat?0xffc348:0x162634,s*.12,.67,.588,.042,.041,.038)
+  for(const z of [-.3,.27])part(pet,c,s*.14,.17,z,.089,.18,.102)
+ }
+ part(pet,0xf3d8b5,0,.52,.59,.13,.085,.1)
+ part(pet,c,0,.57,-.44,.113,cat?.39:.18,.117)
+ return pet
+}
+function markerLayer(camera,hero){
+ const v=new THREE.Vector3(),nodes=new Map(),rects=[]
+ function label(a,text,active){
+  let n=nodes.get(a)
+  if(!n){n=document.createElement('span');n.className='worldtag';document.body.append(n);nodes.set(a,n)}
+  n.hidden=!active
+  if(!active)return
+  v.copy(a.root.position);v.y=a.pet?1.35:a.npc?2.36:2.94;v.project(camera)
+  if(v.z>=1||v.z< -1||Math.abs(v.x)>.96||Math.abs(v.y)>.82){n.hidden=true;return}
+  n.textContent=text
+  const x=(1+v.x)*innerWidth/2,w=text.length*6
+  let y=(1-v.y)*innerHeight/2
+  while(rects.some(r=>Math.abs(x-r.x)<r.w+w&&Math.abs(y-r.y)<17))y-=17
+  if(y<45||y>innerHeight-90||x<160&&y<185||x>innerWidth-110&&y<190){n.hidden=true;return}
+  rects.push({x,y,w});n.style.left=x+'px';n.style.top=y+'px'
+  n.style.color=a.npc?'#ffe7a2':a.pet?'#a8f7d1':'#ffd3c8'
+ }
+ function popup(a,text,color){
+  v.copy(a.position);v.y=1.7;v.project(camera)
+  if(v.z>1)return
+  const n=document.createElement('b');n.className='worldtag rising';n.textContent=text
+  n.style.cssText='left:'+(1+v.x)*50+'%;top:'+(1-v.y)*50+'%;color:'+color
+  document.body.append(n);setTimeout(()=>n.remove(),900)
+ }
+ return {label,popup,begin(){rects.length=0},reset(){for(const n of nodes.values())n.hidden=true}}
+}

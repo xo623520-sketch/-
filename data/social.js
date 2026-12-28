@@ -1,0 +1,119 @@
+'use strict'
+// 同一來源、同瀏覽器之分頁測試。真連線的身分、經驗分配與郵件必須由伺服器裁定。
+function localHall(ui){
+ const {d,save,day,valid,list,classes}=StarStore
+ const {game,say,line,btn,field,row,show,ask}=ui
+ const bus=typeof BroadcastChannel==='function'?new BroadcastChannel('star.party.v2'):null
+ const online=new Map(),messages=[],me=d.name
+ let leader='',invite='',channel='全服',to='',rank='等級',last=0
+ const party=document.getElementById('party')
+ function send(type,extra={}){bus?.postMessage({type,name:me,leader,zone:game.zone,x:game.p.x,z:game.p.z,hp:d.hp,...extra})}
+ function note(text){messages.push(text);if(messages.length>60)messages.shift();if(ui.current()==='聊天')show('聊天')}
+ function heartbeat(){
+  if(Date.now()-last<1100)return
+  last=Date.now()
+  for(const [name,o] of online)if(last-o.time>14000)online.delete(name)
+  if(leader&&leader!==me&&!online.has(leader))leader=''
+  send('here')
+  party.textContent=leader?['隊長 '+leader,...[...online.values()].filter(o=>o.leader===leader).map(o=>o.name+' HP '+o.hp)].join('\n'):''
+ }
+ if(bus)bus.onmessage=e=>{
+  const o=e.data,n=o?.name
+  if(typeof n!=='string'||!valid(n)||n===me||d.blocked.includes(n))return
+  if(o.type==='bye'){online.delete(n);return}
+  if(o.type==='here'){online.set(n,{...o,time:Date.now()});return}
+  if(o.type==='invite'&&o.to===me&&!leader){invite=n;say(n+' 邀請組隊，請開啟隊伍');if(ui.current()==='組隊')show('組隊')}
+  if(o.type==='accept'&&o.to===me&&leader===me)say(n+' 已加入隊伍')
+  if(o.type==='disband'&&leader===n)leader=''
+  if(o.type!=='chat'||typeof o.text!=='string')return
+  if(o.channel==='私訊'&&o.to!==me||o.channel==='隊伍'&&(!leader||leader!==o.leader)||o.channel==='附近'&&(game.zone!==o.zone||Math.hypot(o.x-game.p.x,o.z-game.p.z)>16))return
+  note('['+o.channel+'] '+n+'　'+o.text.slice(0,100));say(messages.at(-1))
+ }
+ let pulse=setInterval(heartbeat,1500)
+ addEventListener('pagehide',()=>{clearInterval(pulse);send('bye')})
+ addEventListener('pageshow',e=>{if(e.persisted)pulse=setInterval(heartbeat,1500)})
+ function contacts(){
+  line('本機試玩 · 同瀏覽器不同分頁可互動')
+  const input=field('text','');input.placeholder='角色名稱'
+  btn('新增好友',()=>{
+   const s=input.value.trim()
+   if(!valid(s)||s===me||d.blocked.includes(s)||d.contacts.includes(s))return say('名稱無效、重複或已封鎖')
+   d.contacts.push(s);show('好友')
+  })
+  for(const n of new Set([...d.contacts,...online.keys()])){
+   const r=row(n+(online.has(n)?' · 在線':' · 離線'))
+   btn('私訊',()=>{channel='私訊';to=n;show('聊天')},r)
+   btn('邀請',()=>inviteUser(n),r)
+   if(d.contacts.includes(n))btn('移除',()=>{d.contacts=d.contacts.filter(v=>v!==n);show('好友')},r)
+   btn('封鎖',()=>{d.contacts=d.contacts.filter(v=>v!==n);d.blocked.push(n);online.delete(n);show('好友')},r)
+  }
+  for(const n of d.blocked)btn('解除封鎖 '+n,()=>{d.blocked=d.blocked.filter(v=>v!==n);show('好友')})
+ }
+ function inviteUser(n){
+  if(!online.has(n)||leader&&leader!==me)return say('對方離線或你不是隊長')
+  leader=me;send('invite',{to:n});send('here');say('已邀請 '+n)
+ }
+ function team(){
+  line('本機分頁組隊 · 尚未開放跨裝置戰鬥與經驗共享')
+  if(invite&&online.has(invite)&&!leader){
+   btn('接受 '+invite+' 的邀請',()=>{leader=invite;invite='';send('accept',{to:leader});send('here');show('組隊')})
+   btn('拒絕',()=>{invite='';show('組隊')})
+  }
+  line(leader?'隊長 '+leader:'尚未加入隊伍')
+  if(leader)btn(leader===me?'解散':'離隊',()=>{if(leader===me)send('disband');leader='';send('here');show('組隊')})
+  for(const o of online.values())if(o.leader&&o.leader===leader)line(o.name+'　生命 '+o.hp+'/100');else if(!o.leader)btn('邀請 '+o.name,()=>inviteUser(o.name))
+  btn('重新整理',()=>show('組隊'))
+ }
+ function chat(){
+  line('本機分頁聊天 · '+me)
+  for(const c of ['全服','附近','隊伍','私訊','系統'])btn(c,()=>{channel=c;show('聊天')},null,c===channel)
+  line(messages.filter(s=>s.startsWith('['+channel+']')).slice(-7).join('\n')||'暫無訊息')
+  if(channel==='系統')return
+  const dest=channel==='私訊'?field('text',to):null
+  if(dest)dest.placeholder='收件角色'
+  const input=field('text','');input.maxLength=100;input.placeholder='輸入訊息'
+  function submit(){
+   const text=input.value.trim().slice(0,100)
+   if(!text)return
+   if(channel==='隊伍'&&!leader)return say('尚未組隊')
+   to=dest?.value||''
+   if(channel==='私訊'&&!online.has(to))return say('對方不在線')
+   send('chat',{channel,to,text});note('['+channel+'] '+me+'　'+text)
+  }
+  input.onkeydown=e=>{if(e.key==='Enter'){e.stopPropagation();submit()}}
+  btn('送出',submit);btn('集合',()=>{input.value='準備出發，一起集合！';submit()})
+ }
+ function board(){
+  line('本機角色排行 · 當前裝置')
+  const types={等級:a=>a.level,戰力:a=>a.level*12+a.worn.reduce((v,k)=>v+(StarStore.catalog[k]?.value||0)*10,0),首領傷害:a=>a.boss,紅人:a=>a.red||0}
+  for(const k in types)btn(k,()=>{rank=k;show('排行')},null,k===rank)
+  const value=types[rank],all=list().sort((a,b)=>value(b)-value(a))
+  all.forEach((a,i)=>line((i+1)+'　'+a.name+'　'+classes[a.job]+' Lv.'+a.level+'　'+value(a)))
+  line('我的名次　'+(all.findIndex(a=>a.name===me)+1))
+ }
+ function inbox(){
+  d.mail=d.mail.filter(m=>m.end>=day())
+  function claim(m){
+   if(m.taken)return
+   if(m.item&&!StarStore.give(m.item,m.qty))return say('背包已滿')
+   d.gold+=m.gold||0;m.taken=m.read=true
+  }
+  btn('一鍵領取',()=>{d.mail.forEach(claim);show('郵件')})
+  for(const m of d.mail){
+   const r=row((m.read?'':'● ')+m.title+'　剩 '+(m.end-day())+' 天')
+   btn('閱讀',()=>{m.read=true;show('郵件')},r)
+   if(m.read)line(m.text+'　'+(m.item||'')+' ×'+m.qty+'　$'+m.gold)
+   if(!m.taken)btn('領取',()=>{claim(m);show('郵件')},r)
+   else btn('刪除',()=>{d.mail=d.mail.filter(x=>x!==m);show('郵件')},r)
+  }
+  line('系統郵件 · 寄信待伺服器開放')
+ }
+ function support(){
+  line('星辰王國　1 服 · 櫻花噴泉試玩版\n每晚 20:00 深海祭壇 · 報名 $25000\n目前為單機存檔，請勿輸入密碼或個人資料。')
+  const type=ui.list(['錯誤','帳號','建議','檢舉'],0,()=>{})
+  const text=field('text','');text.placeholder='問題說明'
+  btn('儲存本機回報',()=>{if(!text.value.trim())return;d.reports.push('#'+Date.now()+' '+type.selectedOptions[0].textContent+' '+text.value.slice(0,250));show('公告')})
+  line(d.reports.slice(-4).join('\n'))
+ }
+ return {heartbeat,online,inviteUser,leader:()=>leader,note,views:{好友:contacts,組隊:team,聊天:chat,排行:board,郵件:inbox,公告:support}}
+}
