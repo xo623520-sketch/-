@@ -14,11 +14,41 @@ const Figures=(()=>{
  }
  function actor(parent,type,x,z){
   const root=group(parent,x,0,z),torso=group(root),joints=[]
-  const titan=type==='雷霆泰坦',tree=type==='櫻樹精',bee=type==='櫻花蜜蜂',slime=type==='櫻花史萊姆',fairy=type==='櫻花花妖精'
-  const npc=!titan&&!tree&&!bee&&!slime&&!fairy
+  const titan=type==='深海海妖王',tree=type==='櫻樹精',bee=type==='櫻花蜜蜂',slime=type==='櫻花史萊姆',fairy=type==='櫻花花妖精'
+  const npc=['傳送師','武器商人','雜貨商人','世界BOSS報名員','村長','守衛'].includes(type)
   const mage=type==='傳送師',smith=type==='武器商人'
   const robe=mage?0x1a407c:smith?0x723f29:0x8d3444
-  if(npc||fairy){
+  const beast=/鹿靈|野牛|獅王|雪狼|冰晶狐|蜥蜴/.test(type)
+  const bug=/蜘蛛|毒蠍/.test(type)
+  const bat=type==='洞窟蝙蝠'
+  if(beast||bug||bat){
+   const color=({'翡翠鹿靈':0x52bda1,'草原野牛':0x694434,'草原獅王':0xd69b44,'雪原雪狼':0xc3e2ff,'冰晶狐':0x74b3e9,'水晶蜥蜴':0x7962bb,'森林蜘蛛':0x362943,'沙漠毒蠍':0x9f4525,'洞窟蝙蝠':0x584778})[type]
+   const y=bug?.5:bat?0:.92
+   part(torso,color,0,y,0,.54,.43,.89,rock)
+   part(torso,color,0,y+.24,.71,.39,.39,.46,rock)
+   if(type==='草原獅王')part(torso,0x99441f,0,1.2,.48,.66,.63,.38,rock)
+   for(const sign of [-1,1]){
+    part(torso,glow,sign*.186,y+.32,1.08,.052,.056,.068)
+    if(bat){
+     const wing=group(torso,sign*.23,0,0);joints.push(wing)
+     part(wing,color,sign*.6,0,0,.9,.08,.72,rock)
+    }else{
+     for(let i=0;i<(bug?4:2);i++){
+      const l=group(torso,sign*.39,y-.07,bug?-.6+i*.39:i-.5)
+      joints.push(l)
+      part(l,color,bug?sign*.32:0,bug?-.14:-.39,0,.12,bug?.47:.49,.14,rock,bug?sign*.89:0)
+     }
+    }
+    if(!bug)part(torso,/鹿靈|野牛/.test(type)?gold:color,sign*.26,y+.66,.65,.137,/鹿靈|野牛/.test(type)?1.14:.54,.15,spike,-sign*.49)
+   }
+   if(type==='沙漠毒蠍')for(let i=0;i<6;i++)part(torso,i===5?gold:color,0,.6+i*.2,-.4-Math.sin(i*.65)*.68,.19,.22,.22,rock)
+   if(type==='冰晶狐')part(torso,0xe9fbff,0,1.12,-.9,.34,.46,.72,rock)
+  }else if(/蘑菇|沙蟲/.test(type)){
+   const cap=type==='毒蘑菇怪'
+   for(let j=0;j<5;j++)part(torso,cap?0xd7c5af:0xb28641,0,.25+j*.29,cap?0:Math.cos(j)*.28,.5,.36,.48)
+   part(torso,cap?0x9d448d:0x593124,0,1.55,0,cap?1:.55,.54,.83,cap?ball:rock)
+   for(const side of [-1,1])part(torso,glow,side*.18,1,.48,.065,.082,.052)
+  }else if(npc||fairy||type==='雪女'||type==='亡靈法師'){
    part(torso,fairy?0xff8cb5:robe,0,.81,0,.5,1.58,.39,spike)
    part(torso,fairy?0x7ba863:robe,0,1.26,0,.36,.39,.27)
    part(torso,skin,0,1.72,0,.245,.29,.228)
@@ -45,6 +75,28 @@ const Figures=(()=>{
     else part(torso,mage?glow:gold,.5,2.12,.16,.16,.24,.16,rock)
     part(torso,gold,0,1.39,.26,.078,.1,.05,rock)
    }
+  }else if(titan){
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,tentacle=group(torso,0,.85,0)
+    tentacle.rotation.y=a
+    for(let j=0;j<8;j++){
+     const r=.28-j*.023
+     part(tentacle,j%2?0x167382:0x244568,0,-.66*Math.sin(j*.42),.38+j*.172,r,r,r*1.6)
+     part(tentacle,glow,.04,-.66*Math.sin(j*.42)+r,.38+j*.172,.046,.036,.06)
+    }
+   }
+   part(torso,0x146376,0,1.58,0,.71,.98,.52)
+   part(torso,0x76cecb,0,2.45,0,.52,.62,.45)
+   for(const s of [-1,1]){
+    part(torso,glow,.2*s,2.52,.415,.12,.04,.048,rock,.2*s)
+    const arm=group(torso,s*.64,2,0);joints.push(arm)
+    part(arm,0x268d98,s*.21,-.52,0,.25,.78,.22,ball,s*.34)
+    for(let j=0;j<3;j++)part(arm,gold,s*(.4+.12*j),-1.3,.1,.062,.61,.09,spike,3.14)
+    for(let j=0;j<4;j++)part(torso,0x389ea5,s*(.46+.16*j),2.38+j*.08,-.15,.2,.83,.09,spike,-s*.73)
+   }
+   for(let j=-2;j<=2;j++)part(torso,gold,j*.21,3,.22,.14,1-Math.abs(j)*.18,.15,spike,-j*.2)
+   part(torso,glow,0,2.85,.45,.11,.18,.1,rock)
+   root.scale.setScalar(1.52)
   }else if(slime){
    part(torso,0xee629b,0,.51,0,.79,.64,.7)
    part(torso,0xffa2cc,0,.216,0,.85,.21,.76)
@@ -63,7 +115,7 @@ const Figures=(()=>{
    }
    blossom(torso,0,.45,.46,.1)
   }else{
-   const base=tree?0x60432e:iron,trim=tree?0x79913f:gold
+   const base=tree?0x60432e:({哥布林酋長:0x51834b,沙漠巨人:0xa07441,沙漠盜墓者:0xb46e37,冰原巨熊:0xb5c9dd,魔族小惡魔:0x953333,魔族士兵:0x512b3b}[type]||iron),trim=tree?0x79913f:gold
    part(torso,base,0,1.38,0,.69,.87,.42,rock)
    part(torso,base,0,2.12,0,.388,.45,.36,rock)
    for(const s of [-1,1]){
@@ -88,44 +140,17 @@ const Figures=(()=>{
      part(torso,steel,s*.32,.48,.25,.25,.32,.155,rock)
     }
    }
-   if(titan){
-    const fist=joints[0]
-    part(fist,0x734529,-.21,-.92,.4,.048,.85,.05,block)
-    part(fist,iron,-.21,-1.64,.4,.5,.263,.24,block)
-    for(const s of [-1,1])part(fist,gold,-.21+s*.37,-1.64,.4,.06,.28,.254,block)
-    part(fist,glow,-.21,-1.64,.655,.11,.11,.025,block,.785)
-    part(torso,glow,0,1.68,.476,.096,.21,.092,rock)
-    // 分層肩鎧、額冠、腰帶及胸甲電紋
-    for(const s of [-1,1]){
-     const arm=joints[s>0?1:0]
-     for(let i=0;i<4;i++){
-      part(arm,i%2?iron:steel,s*.085*i,.18-i*.098,.12,.37-i*.035,.13,.31,rock,s*.22)
-      part(arm,gold,s*(.01+.082*i),.139-i*.096,.374-i*.018,.226-i*.029,.027,.038,block,s*.21)
-      part(torso,i%2?steel:iron,s*(.15+.10*i),.87-.046*i,.24,.15,.32,.17,rock,s*.2)
-     }
-     part(torso,iron,s*.125,2.31,.306,.209,.061,.106,rock,s*.32)
-     part(torso,gold,s*.258,2.35,.245,.043,.231,.046,rock,-s*.46)
-     part(torso,steel,s*.21,2,.281,.096,.191,.087,rock,-s*.45)
-     for(let j=0;j<7;j++){
-      const u=.093+j*.062
-      part(torso,glow,s*u,1.63+j*.047+(j%2)*.038,.45-.12*u,.046,.013,.012,block,s*(j%2?-.19:.87))
-     }
-     part(torso,iron,s*.51,1.36,-.4,.39,1.17,.12,rock,s*.32)
-    }
-    part(torso,gold,0,2.4,.339,.055,.245,.065,rock)
-    part(torso,gold,0,1.03,.414,.157,.14,.089,rock)
-    part(torso,glow,0,1.03,.491,.072,.076,.039,rock)
-    root.scale.setScalar(1.82)
-   }
+
   }
   const actor={root,type,npc,titan,torso,hit:0,attack:0,animate(t,dt){
    const a=Math.sin(this.attack*Math.PI)
    this.hit=Math.max(0,this.hit-dt);this.attack=Math.max(0,this.attack-dt*2.3)
    torso.rotation.x=-this.hit*1.1+a*.28
-   torso.position.y=(bee?1.45:fairy?.54:0)+Math.sin(t*(bee?5:2.6)+x)*(bee||fairy?.15:.022)
+   torso.position.y=(bee||bat?1.45:fairy?.54:0)+Math.sin(t*(bee?5:2.6)+x)*(bee||fairy?.15:.022)
    if(slime)torso.scale.y=1+.086*Math.sin(t*4)-a*.24
    joints.forEach((j,i)=>{
-    if(bee||fairy)j.rotation.z=(i?1:-1)*Math.sin(t*(bee?39:12))*.62
+    if(beast||bug)j.rotation.x=Math.sin(t*5+i*3)*.21-a*.32
+    else if(bee||fairy||bat)j.rotation.z=(i?1:-1)*Math.sin(t*(bee?39:12))*.62
     else j.rotation.x=-.15+Math.sin(t*2+i*3)*.12-a*1.84
    })
   }}

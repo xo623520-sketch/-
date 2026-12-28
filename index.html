@@ -14,14 +14,15 @@ button:disabled{opacity:.6}#status{font:13px system-ui;color:#ffeac9;margin-top:
 body:after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 76% 90% at 50% 40%,transparent 46%,#0e0b2059 100%);pointer-events:none}
 #hud button{font-size:14px;padding:0 10px}#enemy{font-size:14px}footer{font-size:12px;max-width:54vw;white-space:normal;text-align:center} @media(max-width:950px){#hud{bottom:44px}footer{bottom:5px}}
 </style>
-<header><small>星辰王國　／　戰鬥試煉</small><h1>新手村</h1><div id="status"></div></header>
-<aside><button id="gear">裝備</button><button id="plus" aria-label="拉近">＋</button><button id="minus" aria-label="拉遠">－</button><button id="home">回正</button></aside>
+<link rel="stylesheet" href="css/trial.css">
+<header><small>星辰王國　／　戰鬥試煉</small><h1>新手村</h1><div id="status"></div><div class="meter"><i id="life"></i></div><div class="meter mana"><i id="energy"></i></div></header>
+<aside><button id="job">角色</button><button id="gear">裝備</button><button id="plus" aria-label="拉近">＋</button><button id="minus" aria-label="拉遠">－</button><button id="home">回正</button></aside>
 <div id="pad"><i></i></div><footer id="guide">點地移動　·　拖曳轉視角　·　搖桿或 WASD 行走</footer>
 <div id="hurt"></div><div id="enemy" hidden></div>
-<div id="hud"><button id="use" hidden>交談</button><button id="back" hidden>回村</button><button id="skill" hidden>重擊斬</button><button id="strike" hidden>攻擊</button></div>
+<div id="hud"><button id="defend">護盾</button><button id="use" hidden>交談</button><button id="back" hidden>回村</button><button id="skill" hidden>重擊斬</button><button id="strike" hidden>攻擊</button></div>
 <section id="talk" hidden><button id="cancel">關閉</button><h2 id="speaker"></h2><p id="line"></p><div id="actions"></div></section>
 <div id="error">正在載入村莊…</div>
 <script src="data/three.min.js"></script>
 <script src="data/village.js"></script>
-<script src="data/figures.js"></script><script src="data/wild.js"></script><script src="data/adventure.js"></script><script src="data/atmosphere.js"></script><script src="data/main3d.js"></script>
+<script src="data/figures.js"></script><script src="data/wild.js"></script><script src="data/adventure.js"></script><script src="data/atmosphere.js"></script><script src="data/party.js"></script><script src="data/route.js"></script><script src="data/main3d.js"></script>
 </html>

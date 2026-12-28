@@ -1,0 +1,128 @@
+'use strict'
+// 僅在瀏覽器測試端注入模擬時鐘，不在遊戲內保留免付費入口。
+module.exports=async({send,evaluate,snapshot})=>{
+ const run=fn=>evaluate('('+fn.toString()+')()')
+ const test=await run(()=>{
+  const {game:g,hero,body,free,frame,move,keys,camera}=world3D,p=hero.position
+  const el=id=>document.getElementById(id),press=id=>el(id).click(),choose=i=>el('actions').children[i].click()
+  const tick=n=>{for(let i=0;i<n;i++)g.tick(.05,i*.05)}
+  const check=(b,msg)=>{if(!b)throw Error(msg)}
+  const talk=(x,z)=>{p.set(x,0,z);tick(1);press('use')}
+  const back=()=>{press('back');choose(0)}
+  const visit=i=>{talk(2,5);choose(i);choose(0)}
+  press('home')
+  for(const [x,z,r] of [[6,5.7,1.2],[0,0,3]]){
+   check(!free(x,z),'障礙物中心')
+   const start=new THREE.Vector3(x,0,z+r),end=new THREE.Vector3(x,0,z-r)
+   const path=streetRoute(start,end,free)
+   check(path.length>2&&path.every((q,i)=>clearSegment(path[i-1]||start,q,free)),'繞行 '+x+' '+path.length)
+   p.copy(start);world3D.walkTo(end)
+   for(let i=0;i<170&&p.distanceTo(end)>.08;i++){move(.03);check(free(p.x,p.z),'繞行穿模')}
+   check(p.distanceTo(end)<.08,'尋路卡住 '+x)
+   p.copy(start);keys.add('KeyW')
+   for(let i=0;i<12;i++){move(.03);check(free(p.x,p.z),'穿模')}
+   keys.clear();check(p.distanceTo(start)>.25,'無法行走')
+  }
+  p.set(0,0,6.2);tick(1)
+  const height=new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y
+  const npc=new THREE.Box3().setFromObject(g.actors[0][0].torso).getSize(new THREE.Vector3()).y
+  check(Math.abs(height-npc)<.33,'人物比例 '+height+' '+npc)
+  for(let i=0;i<4;i++){press('job');choose(i);choose(4);choose(4);press('cancel')}
+  press('job');choose(0);press('cancel')
+  talk(-2,5);choose(0);press('gear');check(el('line').textContent.includes('已裝備'),'領裝');press('cancel')
+  talk(2,5);check([...el('actions').children].length===6&&[...el('actions').children].every(x=>x.textContent.includes('$5000')),'標價')
+  choose(0);check(g.gold===50000&&g.zone===0,'未確認扣款');choose(1);check(g.gold===50000,'取消')
+  visit(0);check(g.gold===45000&&g.zone===1,'扣款')
+  tick(39);check(g.actors[1].every(a=>a.root.position.distanceTo(p)>=8)&&g.hp===100,'安全距離')
+  press('strike');tick(13);check(g.actors[1][0].hp===65,'隔空傷害')
+  p.set(0,0,-.5);tick(1);press('skill');tick(10);check(!g.actors[1][0].root.visible,'重擊')
+  back();check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
+  const old=Date.prototype.getHours
+  try{
+   Date.prototype.getHours=()=>19;talk(4.4,2);choose(0);choose(0);check(g.zone===0&&g.gold===40000,'非開放時間')
+   Date.prototype.getHours=()=>20;talk(4.4,2);choose(0);check(g.gold===40000,'未確認報名');choose(0)
+  }finally{Date.prototype.getHours=old}
+  tick(1);frame()
+  check(g.zone===2&&g.gold===15000&&g.target.type==='深海海妖王','首領報名')
+  const visible=v=>{const q=v.clone().project(camera);return Math.abs(q.x)<.98&&Math.abs(q.y)<.99&&q.z<1}
+  check(visible(p)&&visible(p.clone().setY(2.33))&&visible(g.target.root.position.clone().setY(5.35)),'首領構圖')
+  const spawn=p.clone()
+  for(const b of g.solids){
+   check(!free(b.x,b.z),'柱體')
+   for(let i=0;i<24;i++){
+    p.set(b.x+Math.cos(i*Math.PI/12)*2.31,0,b.z+Math.sin(i*Math.PI/12)*2.31)
+    frame();check(free(p.x,p.z)&&visible(p)&&visible(p.clone().setY(2.35)),'繞柱失焦')
+    check(!g.solids.some(o=>Math.abs(o.x-camera.position.x)<o.w&&Math.abs(o.z-camera.position.z)<o.d&&camera.position.y<8),'鏡頭入柱')
+   }
+  }
+  p.copy(spawn);frame();press('defend');tick(2)
+  check(el('energy').style.width==='88%'&&hero.children.some(c=>c.isGroup&&c.visible&&c!==body),'護盾')
+  return {height,npc,columns:g.solids.length}
+ })
+ console.log('角色、路徑、傳送確認、報名與繞柱通過',test)
+ await snapshot('altar')
+ for(const [width,height] of [[915,412],[667,375],[390,844],[1280,720]]){
+  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true})
+  await run(()=>{
+   const boxes=[...document.querySelectorAll('header,aside,#enemy,#hud,#pad,footer')].map(e=>[e.id||e.tagName,e.getBoundingClientRect()])
+   for(const [name,b] of boxes){
+    if(b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight)throw Error('超出畫面 '+name)
+    for(const [id,r] of boxes)if(name!==id&&b.left<r.right&&r.left<b.right&&b.top<r.bottom&&r.top<b.bottom)throw Error('HUD 重疊 '+innerWidth+' '+name+' '+id)
+   }
+   return true
+  })
+ }
+ await run(()=>{
+  const {game:g,hero,frame}=world3D,p=hero.position
+  const tick=()=>g.tick(.05,0)
+  const wait=state=>{for(let i=0;i<160;i++){if(g.warning.visible===state)return;tick()}throw Error('缺少預警')}
+  for(let i=0;i<8;i++){
+   wait(true);const hp=g.hp,q=g.warning.position,r=g.warning.scale.x
+   p.set(q.x+r+(i<4?.15:-.15),0,q.z)
+   wait(false)
+   if(i<4?hp!==g.hp:hp<=g.hp)throw Error('紅圈判定 '+i)
+   p.set(0,0,5.9)
+   if(document.getElementById('life').style.width!==g.hp+'%')throw Error('血條比例')
+  }
+  for(let i=0;i<36&&g.target;i++){
+   if(g.warning.visible){p.set(0,0,5.9);wait(false)}
+   p.set(0,0,-.3)
+   document.getElementById('strike').click()
+   for(let j=0;j<14;j++)tick()
+  }
+  if(g.zone!==2||g.target||g.actors[2][0].root.visible)throw Error('首領擊敗 '+g.zone+' '+g.hp+' '+g.actors[2][0].hp)
+  document.getElementById('back').click();document.getElementById('actions').firstChild.click()
+  if(g.hp!==100||g.zone!==0)throw Error('回血')
+  frame();return true
+ })
+ console.log('四尺寸 HUD、血條、四種紅圈內外、首領擊敗及回村通過')
+ for(let batch=0;batch<2;batch++){
+  await send('Page.reload')
+  for(let n=0;n<80;n++){
+   await new Promise(r=>setTimeout(r,250))
+   if(await evaluate('!!window.world3D && world3D.game.gold===50000'))break
+  }
+  await evaluate('('+function(start){
+   const {game:g,hero,frame,free}=world3D,p=hero.position
+   const press=id=>document.getElementById(id).click(),choose=i=>document.getElementById('actions').children[i].click()
+   for(let j=0;j<5;j++){
+    const i=(start+j)%6
+    p.set(2,0,5);g.tick(.04,0);press('use');choose(i);choose(0)
+    if(g.zone!==[1,3,4,5,6,7][i]||!free(p.x,p.z))throw Error('傳送落點')
+    const monsters=g.actors[g.zone]
+    for(let n=0;n<39;n++)g.tick(.05,n*.05)
+    if(g.hp!==100||monsters.length!==4||!monsters.every(a=>a.hp>0&&a.root.visible&&a.home.distanceTo(p)>=8&&a.root.position.equals(a.home)&&free(a.home.x,a.home.z)))throw Error('出生保護 '+i)
+    frame()
+    const foe=monsters[0]
+    p.copy(foe.home);p.z+=1.3
+    for(let k=0;k<25;k++)g.tick(.05,k*.05)
+    if(g.hp>=100)throw Error('近戰未命中')
+    press('back');choose(0)
+   }
+   p.set(2,0,5);g.tick(.04,0);press('use');choose(0);choose(0)
+   if(g.gold!==0||g.zone!==0||document.getElementById('guide').textContent!=='金幣不足')throw Error('餘額不足')
+   return true
+  }.toString()+')('+batch*5+')')
+ }
+ console.log('六個野外輪替十次，安全出生、保護與金幣不足通過')
+}

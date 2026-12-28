@@ -75,29 +75,21 @@ function launch(){
  piece(body,0x418cdc,0,1.267,.46,.111,.111,.06,new T.OctahedronGeometry(.77))
  piece(arms[0],gold,-.19,-.49,-.04,.034,.62,.056)
  piece(arms[0],gold,-.19,-.43,-.04,.034,.058,.54)
+ const outfit=dressKnight(body,arms,piece,silver,gold,red)
  let game
  const pos=hero.position,keys=new Set(),canvas=renderer.domElement
- const free=(x,z)=>Math.abs(x)<(game?.zone?10:20)&&Math.abs(z)<(game?.zone?10:19)&&!(game?.solids||village.solids).some(b=>Math.abs(x-b.x)<b.w+.42&&Math.abs(z-b.z)<b.d+.42)
+ const free=(x,z)=>(game?.zone===2?Math.hypot(x,z)<12.6:Math.abs(x)<(game?.zone?11:20)&&Math.abs(z)<(game?.zone?11:19))&&!(game?.solids||village.solids).some(b=>b.round?Math.hypot(x-b.x,z-b.z)<b.w+.42:Math.abs(x-b.x)<b.w+.42&&Math.abs(z-b.z)<b.d+.42)
  const spawn=()=>pos.set(0,0,6.2)
  spawn()
  const saveKey='star3d:walk:v1'
  try{const [x,z]=JSON.parse(localStorage.getItem(saveKey));if(Number.isFinite(x)&&Number.isFinite(z)&&free(x,z))pos.set(x,0,z)}catch{}
  function save(){if(game?.zone)return;try{localStorage.setItem(saveKey,JSON.stringify([pos.x,pos.z]))}catch{}}
  addEventListener('pagehide',save)
- let yaw=.34,pitch=.225,radius=9.1,dest=null,drag=null,joy=null,jx=0,jz=0,phase=0
+ let yaw=.34,pitch=.225,radius=9.1,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
  function frame(){
-  let length=radius
-  const dx=Math.sin(yaw)*Math.cos(pitch),dz=Math.cos(yaw)*Math.cos(pitch)
-  for(let d=.5;d<radius;d+=.18){
-   const x=pos.x+dx*d,z=pos.z+dz*d
-   if((game?.solids||village.solids).some(b=>b.w>2.8&&Math.abs(x-b.x)<b.w+.24&&Math.abs(z-b.z)<b.d+.24&&1.1+d*Math.sin(pitch)<7.6)){
-    length=Math.max(.65,d-.28);break
-   }
-  }
-  const r=length*Math.cos(pitch)
-  camera.position.set(pos.x+r*Math.sin(yaw),1.1+length*Math.sin(pitch)+Math.max(0,3-length)*.65,pos.z+r*Math.cos(yaw))
-  camera.lookAt(pos.x,1.91,pos.z);camera.updateMatrixWorld();sky.position.copy(camera.position)
+  orbitView(camera,pos,game?.solids||village.solids,yaw,pitch,radius);sky.position.copy(camera.position)
  }
+ function walkTo(point){path=streetRoute(pos,point,free);dest=path.shift()}
  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  canvas.onpointerdown=e=>{if(drag)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw,pitch,moved:false}}
  canvas.onpointermove=e=>{
@@ -112,7 +104,7 @@ function launch(){
    ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
    if(game.select(ray)){drag=null;return}
    const p=ray.ray.intersectPlane(plane,new T.Vector3())
-   dest=p&&free(p.x,p.z)?p:null
+   walkTo(p)
   }
   drag=null
  }
@@ -130,31 +122,35 @@ function launch(){
  const zoom=n=>radius=T.MathUtils.clamp(radius+n,4,15)
  document.getElementById('plus').onclick=()=>zoom(-1.4)
  document.getElementById('minus').onclick=()=>zoom(1.4)
- document.getElementById('home').onclick=()=>{yaw=.34;pitch=.225;radius=9.1}
+ document.getElementById('home').onclick=()=>{yaw=game.zone===2?0:.34;pitch=game.zone===2?.38:.225;radius=game.zone===2?13.5:9.1}
  canvas.onwheel=e=>zoom(Math.sign(e.deltaY))
  function move(dt){
-  if(!document.getElementById("talk").hidden)return
+  if(game.locked||!document.getElementById("talk").hidden)return
   const f=(a,b)=>Number(keys.has(a)||keys.has(b))
   let x=jx+f('KeyD','ArrowRight')-f('KeyA','ArrowLeft'),z=jz+f('KeyS','ArrowDown')-f('KeyW','ArrowUp')
   let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw)
-  if(Math.hypot(x,z)>.06)dest=null
-  else if(dest){dx=dest.x-pos.x;dz=dest.z-pos.z;if(Math.hypot(dx,dz)<.06){dest=null;dx=dz=0}}
+  if(Math.hypot(x,z)>.06){dest=null;path=[]}
+  else {
+   while(dest&&pos.distanceTo(dest)<.06)dest=path.shift()
+   if(dest){dx=dest.x-pos.x;dz=dest.z-pos.z}
+  }
   const l=Math.hypot(dx,dz),step=Math.min(3.85*dt,dest?l:Infinity),old=pos.clone()
   if(l>.06){
    const X=pos.x+dx/l*step,Z=pos.z+dz/l*step
-   if(free(X,pos.z))pos.x=X
-   if(free(pos.x,Z))pos.z=Z
+   if(free(X,Z))pos.set(X,0,Z)
+   else if(free(X,pos.z))pos.x=X
+   else if(free(pos.x,Z))pos.z=Z
    const delta=Math.atan2(-dx,-dz)-hero.rotation.y
    hero.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*15)
   }
   const dist=pos.distanceTo(old)
-  if(!dist)dest=null
+  if(!dist&&l>.06){dest=null;path=[]}
   phase+=dist*3.1
   const swing=dist?Math.sin(phase)*.56:0
   legs.forEach((leg,i)=>{leg.rotation.x=swing*(i?1:-1);arms[i].rotation.x=-leg.rotation.x*.7})
   body.position.y=.025+Math.abs(swing)*.11;cape.rotation.x=-.19-Math.abs(swing)*.46
  }
- game=adventure({scene,hero,body,arms,village,villageRoot,camera,sky,stop(){dest=null},travel(){spawn();yaw=.2;pitch=.28;radius=8.6;body.rotation.y=arms[1].rotation.z=0}})
+ game=adventure({scene,hero,body,arms,village,villageRoot,camera,sky,free,outfit,stop(){dest=null;path=[]},travel(id){spawn();yaw=id===2?0:.2;pitch=id===2?.38:.31;radius=id===2?13.5:8.6;if(id===2)pos.set(0,0,5.9);body.rotation.y=arms[1].rotation.z=0}})
  const mood=atmosphere(scene,hero,game,sun)
  const clock=new T.Clock()
  function tick(){
@@ -163,6 +159,6 @@ function launch(){
  }
  tick()
  document.getElementById('error').hidden=true
- return {game,hero,scene,renderer,camera,free,move,save,keys,frame}
+ return {game,hero,scene,renderer,camera,free,move,save,keys,frame,body,arms,walkTo}
 }
 try{window.world3D=launch()}catch(e){document.getElementById('error').textContent='無法啟動 3D 場景，請確認瀏覽器可使用 WebGL。';throw e}

@@ -7,5 +7,5 @@ if($Check){
  $log
  if($LASTEXITCODE -or !($log -match 'VILLAGE CHECK obstacles=\d+ errors=\[\] renderer=mobile') -or ($log -match 'ERROR:')){throw '新手村驗收未通過'}
 }else{
- & $engine --path $project
+ Start-Process -FilePath (Resolve-Path "$PSScriptRoot/../index.html").Path
 }

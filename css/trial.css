@@ -1,0 +1,40 @@
+header{width:178px;padding:8px 12px}
+header small{font-size:10px}
+.meter{height:14px;margin-top:4px;background:#130f1a;position:relative;border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(#ef6961,#9c1b2a)}
+.mana i{background:linear-gradient(#508be5,#234880)}
+.meter:after{content:attr(data-label);position:absolute;inset:0;text-align:center;font:bold 11px/14px system-ui;text-shadow:0 1px 2px black}
+#enemy{border-bottom:0;top:76px;max-width:48vw}
+#enemy:after{content:"";position:absolute;left:0;bottom:0;height:4px;width:var(--hp);background:#fa6759}
+#talk{max-height:92dvh;overflow:auto;z-index:6}
+#actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#actions button{font-size:14px;padding:0 4px}
+#hud{bottom:50px}
+footer{bottom:6px;max-width:calc(100vw - 310px);padding:5px 10px}
+@media(max-width:820px),(max-height:500px){
+ header{width:148px;padding:6px 9px;top:6px;left:6px}
+ header small{display:none}h1{margin:0;font-size:16px}
+ #status{font-size:12px;margin-top:0}
+ aside{right:6px;top:6px}aside button{font-size:14px}
+ #hud{bottom:36px;right:8px;gap:5px}
+ #hud button{height:46px;font-size:13px;padding:0 7px}
+ #hud #strike{height:60px;width:60px;font-size:15px}
+ #enemy{top:57px;padding:5px 9px;font-size:12px}
+ #pad{bottom:28px;left:15px}
+ footer{max-width:95vw;line-height:16px;padding:3px 5px;font-size:11px;bottom:2px}
+ #talk{padding:12px}#line{margin:8px 0}
+}
+@media(max-width:580px){
+ aside{max-width:155px;flex-wrap:wrap;justify-content:end}
+ #enemy{top:108px;max-width:80vw}
+ #hud{max-width:calc(100vw - 140px);flex-wrap:wrap;justify-content:end;bottom:62px}
+ #pad{bottom:64px;left:7px}footer{width:96vw}
+}
+body:has(#talk:not([hidden])) :is(header,aside,#hud,#enemy,footer,#pad){visibility:hidden}
+
+@media(min-width:581px){
+ #enemy{left:16px;transform:none;top:143px;padding:6px 10px;font-size:12px}
+}
+@media(min-width:581px) and (max-height:500px),(min-width:581px) and (max-width:820px){
+ #enemy{left:6px;top:97px}
+}

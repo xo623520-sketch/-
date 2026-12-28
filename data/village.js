@@ -89,7 +89,7 @@ function buildVillage(scene){
  house(-12,.4,Math.PI/2,0x9c3f36);house(12,.4,-Math.PI/2,0x376066)
  house(-9,11,Math.PI,0x483d69);house(9,11,Math.PI,0x923b31)
  function tree(x,z,pink=false,k=1){
-  rect(x,z,k*.85,k*.85)
+  solids.push({x,z,w:.46*k,d:.46*k,round:true,high:7*k})
   tube(wood,x,1.65*k,z,.45*k,3.4*k,.21*k,7)
   for(let i=0;i<6;i++){
    const a=i*2.4,X=x+Math.cos(a)*1.4*k,Z=z+Math.sin(a)*1.4*k,Y=(3.5+rnd()*1.75)*k
@@ -147,7 +147,7 @@ function buildVillage(scene){
   add(gem,0x517044,x,.15,z,.34,.28,.37)
   add(gem,i%2?0xffbf68:0xf8abb1,x,.39,z,.127,.13,.12)
  }
- rect(0,0,4.55,4.55)
+ solids.push({x:0,z:0,w:2.32,d:2.32,round:true,high:4.5})
  tube(stone,0,.24,0,2.54,.5,2.39,24);tube(0xd7c0a7,0,.6,0,2.42,.27,2.55,24)
  tube(0x2997b1,0,.76,0,2.22,.12,2.22,32)
  tube(stone,0,1.41,0,.65,1.39,.32);tube(bronze,0,2.16,0,.54,.3,1.32,20)

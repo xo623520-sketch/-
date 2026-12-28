@@ -75,15 +75,14 @@ function atmosphere(scene,hero,game,sun){
  }
  let prev=-1
  return t=>{
-  const id=game.zone
+  const id=[0,1,2,1,0,1,2,2][game.zone]
   if(id!==prev){
    prev=id;sun.intensity=[2.45,3.15,1.25][id];sun.color.setHex([0xffc584,0xffe8c6,0x88b8ff][id])
    scene.fog.density=[.021,.032,.037][id]
    sparks.material.color.setHex([0xffc38b,0xffbcd9,0x81dcff][id])
    focus.color.setHex([0xffc183,0xffdcad,0x84bdff][id])
   }
-  const titan=game.actors[2][1]
-  if(titan&&!titan.finish){titan.root.traverse(finish);shade(titan.root,0,0,2.1);titan.finish=true}
+
   focus.position.copy(hero.position);focus.position.y=3.6;focus.position.z+=1.65
   for(let i=0;i<spots.length;i++){
    const [x,y,z,a]=spots[i],size=id===1?.059:.026
