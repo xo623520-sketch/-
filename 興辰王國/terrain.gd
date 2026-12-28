@@ -148,3 +148,60 @@ func clear_line(a: Vector2,b: Vector2) -> bool:
 		if volume.intersects_segment(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y))!=null:
 			return false
 	return true
+
+func build_zone(zone: int):
+	if zone==0:
+		build()
+		return
+	grid.region=Rect2i(-47,-47,95,95)
+	grid.cell_size=Vector2.ONE*CELL
+	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	for side in [-1,1]:
+		box(Vector3(side*24.5,0,0),Vector3(1,4,48),"","邊界")
+		box(Vector3(0,0,side*24.5),Vector3(50,4,1),"","邊界")
+	var floors=["", "719168","716781","98b465","cca069","b3ccda","735668","34556b"]
+	box(Vector3(0,-0.5,0),Vector3(48,0.5,48),floors[zone],"地板")
+	if zone==7:
+		var altar := MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.height=0.03
+		disc.top_radius=10
+		disc.bottom_radius=10
+		altar.mesh=disc
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color=Color("638a96")
+		altar.material_override=stone
+		add_child(altar)
+		for i in 32:
+			if i%8 in [0,1,7]:
+				continue
+			var p := Vector3.RIGHT.rotated(Vector3.UP,TAU*i/32)*10
+			box(p,Vector3(2.1,0.65,2.1),"b2b2a4","祭壇邊緣")
+		for x in [-1,1]:
+			for z in [-1,1]:
+				box(Vector3(x*4,0,z*4),Vector3(1.5,5,1.5),"bac8cc","石柱")
+	else:
+		var shades=["","f5b2c4","9a83cb","438454","478f77","d7eeff","9589af"]
+		var kinds_list=["","櫻花樹","水晶","樹木","仙人掌","冰柱","石柱"]
+		for i in 66:
+			var x := posmod(i*17+zone*5,45)-22
+			var z := posmod(i*i*7+i*3+zone,45)-22
+			if abs(x)<3 or abs(z)<3 or (abs(x)<10 and abs(z)<16):
+				continue
+			var pos:=Vector3(x,0,z)
+			if grid.is_point_solid(Vector2i(x*2,z*2)):
+				continue
+			if zone==6 and z < -10:
+				continue
+			box(pos,Vector3(1,2+i%3,1),shades[zone],kinds_list[zone])
+		if zone==6:
+			for side in [-1,1]:
+				box(Vector3(side*13,0,-17),Vector3(15,4,2),"544960","城牆")
+				box(Vector3(side*4,0,-17),Vector3(3,7,3),"40394f","塔樓")
+				box(Vector3(side*4,7,-17),Vector3(1,1,1),"ff8740")
+			box(Vector3(0,4.4,-17),Vector3(5,1,2),"40394f")
+		for i in 98:
+			var loc := Vector3(posmod(i*11,46)-23,0,posmod(i*7+i*i,46)-23)
+			box(loc,Vector3(1.5,0.013,1.3),"ffffff" if zone==5 else Color(floors[zone]).lightened(0.06).to_html(false))
+	bake()

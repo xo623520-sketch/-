@@ -1,8 +1,8 @@
 # 星辰王國（暫名）｜Godot 首發縮減版
 
-用 Godot 4.8 開啟 [既有工程](興辰王國/project.godot) 後按 F5。本機亦可從根目錄以 PowerShell 7 執行 `./tools/play-village.ps1`。第一批可點空地尋路、拖左下搖桿或用 WASD 移動。沿石路往上穿過廣場到橋北。所有方塊與膠囊都是佔位，未接角色存檔。
+用 Godot 4.8 開啟 [既有工程](興辰王國/project.godot) 後按 F5。本機亦可從根目錄以 PowerShell 7 執行 `./tools/play-village.ps1`。也能雙擊 tools/start-kingdom.cmd。使用本機帳號建立角色，M 地圖選目的地後步行至傳送師，按對話再確認扣款。右鍵轉視角，滾輪縮放。遊戲使用與興辰王國同層的首發圖片包，缺圖顯示文字。詳見[驗收與補件](tools/first-release.md)。
 
-[首發規格](tools/launch-scope.md) · [模型清單](興辰王國/assets/models/catalog.md) · 驗收執行 `./tools/play-village.ps1 -Check`。
+[首發規格](tools/launch-scope.md) · [模型清單](興辰王國/assets/models/catalog.md) · 驗收執行 `./tools/check-kingdom.ps1`。
 
 ## 以下是舊版 Three.js 原型，與 Godot 分開執行
 

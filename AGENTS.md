@@ -250,3 +250,6 @@ $ticket = ./tools/edit-lock.ps1 Start -Agent Codex -Task '工作摘要'
 
 ## 2026-12-28 首發規則
 開工先讀 tools/launch-scope.md。衝突處以首發版為準。沿用興辰王國內的 Godot 4.8 Mobile 工程。依批次驗收，保留舊網頁與存檔。未到的模型只用方塊或膠囊，未定數值標 TODO 待拍板。連線主機與預算、手機打包上架須先確認。
+
+## 最新首發圖片包更正
+圖片只讀取根目錄首發圖片包，以其清單.txt 和 Codex更正指令-首發縮減.md 為準。禁止回退舊圖，缺圖先以膠囊、方塊或文字佔位。驗收與交接見 tools/first-release.md，執行 tools/check-kingdom.ps1。

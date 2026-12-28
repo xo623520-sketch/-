@@ -48,15 +48,16 @@ func run(g):
 		if g.path.is_empty():
 			break
 	check(bridge and hero.position.distance_to(target)<0.1,"跨河抵達 "+str(hero.position))
-	check((g.camera.position-hero.position).is_equal_approx(Vector3(0,17,17)),"跟隨鏡頭")
+	check((g.camera.position-hero.position).is_equal_approx(Vector3(0,0.8,0)+Vector3(0,1,1).normalized()*24),"跟隨鏡頭")
 	for n in 8:
 		var v := Vector2.RIGHT.rotated(n*PI/4)
 		hero.position=start
 		var e := InputEventScreenTouch.new()
 		e.pressed=true
-		e.position=g.pad.global_position+Vector2(92,92)+v*60
+		e.position=g.layer.offset+g.pad.position+Vector2(92,92)
 		g._unhandled_input(e)
-		for k in 6:
+		g.steer(e.position+v*60)
+		for k in 16:
 			await get_tree().physics_frame
 		check((-hero.basis.z).dot(Vector3(v.x,0,v.y))>0.99 and hero.position.distance_to(start)>0.2,"搖桿朝向 "+str(n))
 		e.pressed=false
