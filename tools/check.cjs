@@ -73,7 +73,7 @@ async function test(){
    if(errors.length)throw Error(errors.join('\n'))
    if(await evaluate(preview?"!!window.vista":"document.readyState==='complete'&&!!window.world3D")){ready=true;break}
  }
- if(!ready)throw Error('星辰王國入口未載入')
+ if(!ready)throw Error('蒼藍幻想入口未載入')
  if(preview){
   const assert=require('node:assert/strict')
   const sleep=ms=>new Promise(r=>setTimeout(r,ms))
@@ -114,6 +114,9 @@ async function test(){
   return
  }
  const assert=require('node:assert/strict')
+ const gates=await evaluate(`world3D.game.api.gates.map(row=>row.map(g=>g.position.toArray()))`)
+ assert.equal(gates.length,8)
+ for(const row of gates)if(row.length===2)assert.ok(Math.hypot(row[0][0]-row[1][0],row[0][2]-row[1][2])>=6,'兩座光圈重疊')
  const result=await evaluate(`(()=>{
   const {hero,camera,renderer,keys,move,free,scene,frame,save}=world3D,p=hero.position
   if(!renderer.getContext().getParameter(renderer.getContext().VERSION))throw Error('WebGL 未啟用')

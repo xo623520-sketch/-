@@ -21,7 +21,7 @@ function kingdomSystems(game){
  }
  function btn(text,action,parent,active=false){
   const b=node('button',parent,text);b.classList.toggle('on',active)
-  b.onclick=()=>{if(!b.isConnected)return;action();save()};return b
+  b.onclick=()=>{if(!b.isConnected)return;const result=action();save();return result};return b
  }
  function say(text){
   $('notice').textContent=text;$('notice').hidden=false
@@ -72,6 +72,7 @@ function kingdomSystems(game){
    ctx.fillRect(X(b.x-b.w),Y(b.z-b.d),Math.max(2,2*b.w*w/sx),Math.max(2,2*b.d*w/sz))
   }
   function dot(p,c,r){ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(p.x),Y(p.z),r*w/220,0,Math.PI*2);ctx.fill()}
+  for(const gate of g.gates[id])dot(gate.position,'#47ffee',5)
   g.actors[id].forEach((a,i)=>{if(!(a.npc&&i===2)&&a.root.visible&&(a.npc||o.dots))dot(a.root.position,a.npc?['#69d7ff','#ffe76b','#ff916a','#ffdb39','#ddddff','#6df67e'][i]:'#f75d54',a.npc?4:3)})
   if(g.wild[id]?.root.visible)dot(g.wild[id].root.position,'#67ffb6',5)
   for(const a of hall.online.values())if(hall.leader()&&a.leader===hall.leader()&&a.zone===id)dot(a,'#64a6ff',4)
@@ -98,7 +99,7 @@ function kingdomSystems(game){
  function role(){
   const s=stats()
   line(d.name+'　'+d.title+'　'+classes[d.job]+'　Lv.'+d.level+' / 50\n經驗 '+d.xp+' / '+StarStore.need(d.level)+'　攻擊 '+s.attack+'　防禦 '+s.def+'　戰力 '+s.power)
-  line('裝備屬性待 Boss 拍板')
+  line('生命 '+g.hp+'/'+Azure.hp(d.level)+'　魔力 '+g.mp+'/'+Azure.mp(d.level)+'　攻擊上限 '+s.high)
   btn('登出換角',logout)
  }
  function logout(){

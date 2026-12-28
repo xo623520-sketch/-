@@ -7,7 +7,7 @@ function localHall(ui){
  const online=new Map(),messages=[],me=d.name
  let leader='',invite='',channel='全服',to='',rank='等級',last=0
  const party=document.getElementById('party')
- function send(type,extra={}){bus?.postMessage({type,name:me,leader,zone:game.zone,x:game.p.x,z:game.p.z,hp:d.hp,...extra})}
+ function send(type,extra={}){bus?.postMessage({type,name:me,leader,zone:game.zone,x:game.p.x,z:game.p.z,hp:game.hp,max:Azure.hp(d.level),...extra})}
  function note(text){messages.push(text);if(messages.length>60)messages.shift();if(ui.current()==='聊天')show('聊天')}
  let offline=false
  function leave(){if(!offline)send('bye');offline=true;clearInterval(pulse)}
@@ -64,7 +64,7 @@ function localHall(ui){
   }
   line(leader?'隊長 '+leader:'尚未加入隊伍')
   if(leader)btn(leader===me?'解散':'離隊',()=>{if(leader===me)send('disband');leader='';send('here');show('組隊')})
-  for(const o of online.values())if(o.leader&&o.leader===leader)line(o.name+'　生命 '+o.hp+'/100');else if(!o.leader)btn('邀請 '+o.name,()=>inviteUser(o.name))
+  for(const o of online.values())if(o.leader&&o.leader===leader)line(o.name+'　生命 '+o.hp+'/'+(o.max||100));else if(!o.leader)btn('邀請 '+o.name,()=>inviteUser(o.name))
   btn('重新整理',()=>show('組隊'))
  }
  function chat(){
@@ -112,7 +112,7 @@ function localHall(ui){
   line('系統郵件 · 寄信待伺服器開放')
  }
  function support(){
-  line('星辰王國　1 服 · 櫻花噴泉試玩版\n目前為單機存檔，請勿輸入密碼或個人資料。')
+  line('蒼藍幻想　1 服 · 櫻花噴泉試玩版\n目前為單機存檔，請勿輸入密碼或個人資料。')
   const type=ui.list(['錯誤','帳號','建議','檢舉'],0,()=>{})
   const text=field('text','');text.placeholder='問題說明'
   btn('儲存本機回報',()=>{if(!text.value.trim())return;d.reports.push('#'+Date.now()+' '+type.selectedOptions[0].textContent+' '+text.value.slice(0,250));show('公告')})

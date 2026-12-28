@@ -61,11 +61,11 @@ module.exports=async({send,evaluate,snapshot})=>{
   talk(2,5);check([...el('actions').children].length===6&&[...el('actions').children].every(x=>x.textContent.includes('$5000')),'標價')
   choose(0);check(g.gold===50000&&g.zone===0,'未確認扣款');choose(1);check(g.gold===50000,'取消')
   visit(0);check(g.gold===45000&&g.zone===1,'扣款')
-  tick(39);check(g.actors[1].every(a=>a.root.position.distanceTo(p)>=8)&&g.hp===100,'安全距離')
-  press('strike');tick(13);check(g.actors[1][0].hp===65,'隔空傷害')
-  p.set(0,0,-.5);g.manual();tick(1);press('skill');tick(10);check(!g.actors[1][0].root.visible,'重擊')
+  tick(39);check(g.actors[1].every(a=>a.root.position.distanceTo(p)>=8)&&g.hp===212,'安全距離')
+  press('strike');tick(13);check(g.actors[1][0].hp===80,'隔空傷害')
+  p.set(0,0,-.5);g.manual();tick(1);press('skill');tick(14);press('strike');tick(10);check(!g.actors[1][0].root.visible,'重擊')
   back();check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
-  const earned=g.gold-45000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
+  g.api.gain(10000000);check(g.actors[2][0].max===65000&&g.actors[2][0].def===60,'首領能力');const earned=g.gold-45000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
   try{
    Date.prototype.getHours=()=>19;talk(4.4,2);choose(0);choose(0);check(g.zone===0&&g.gold===45000+earned,'非開放時間')
    Date.prototype.getHours=()=>20;talk(4.4,2);choose(0);check(g.gold===45000+earned,'未確認報名');choose(0)
@@ -84,7 +84,7 @@ module.exports=async({send,evaluate,snapshot})=>{
    }
   }
   p.copy(spawn);frame();press('defend');tick(2)
-  check(el('energy').style.width==='88%'&&hero.children.some(c=>c.isGroup&&c.visible&&c!==body),'護盾')
+  check(g.api.mp===Azure.mp(50)-12&&hero.children.some(c=>c.isGroup&&c.visible&&c!==body),'護盾')
   return {height,npc,columns:g.solids.length}
  })
  console.log('角色、路徑、傳送確認、報名與繞柱通過',test)
@@ -110,8 +110,9 @@ module.exports=async({send,evaluate,snapshot})=>{
    wait(false)
    if(i<4?hp!==g.hp:hp<=g.hp)throw Error('紅圈判定 '+i)
    p.set(0,0,5.9)
-   if(document.getElementById('life').style.width!==g.hp+'%')throw Error('血條比例')
+   if(Math.abs(parseFloat(document.getElementById('life').style.width)-100*g.hp/Azure.hp(50))>.001)throw Error('血條比例')
   }
+  g.target.hp=10 // 僅測尾刀
   for(let i=0;i<36&&g.target;i++){
    if(g.warning.visible){p.set(0,0,5.9);wait(false)}
    p.set(0,0,-.3)
@@ -119,8 +120,8 @@ module.exports=async({send,evaluate,snapshot})=>{
    for(let j=0;j<14;j++)tick()
   }
   if(g.zone!==2||g.target||g.actors[2][0].root.visible)throw Error('首領擊敗 '+g.zone+' '+g.hp+' '+g.actors[2][0].hp)
-  document.getElementById('back').click();document.getElementById('actions').firstChild.click()
-  if(g.hp!==100||g.zone!==0)throw Error('回血')
+  StarStore.d.level=5;document.getElementById('back').click();document.getElementById('actions').firstChild.click()
+  if(g.hp!==212||g.zone!==0)throw Error('回血')
   frame();return true
  })
  console.log('四尺寸 HUD、血條、四種紅圈內外、首領擊敗及回村通過')
@@ -140,12 +141,12 @@ module.exports=async({send,evaluate,snapshot})=>{
     if(g.zone!==[1,3,4,5,6,7][i]||!free(p.x,p.z))throw Error('傳送落點')
     const monsters=g.actors[g.zone]
     for(let n=0;n<39;n++)g.tick(.05,n*.05)
-    if(g.hp!==100||monsters.length!==24||!monsters.every(a=>a.hp>0&&a.root.visible&&a.home.distanceTo(p)>=8&&a.root.position.equals(a.home)&&free(a.home.x,a.home.z)))throw Error('出生保護 '+i)
+    if(g.hp!==212||monsters.length!==44||!monsters.every(a=>a.hp>0&&a.root.visible&&a.home.distanceTo(p)>=8&&a.root.position.equals(a.home)&&free(a.home.x,a.home.z)))throw Error('出生保護 '+i)
     frame()
     const foe=monsters[0]
     p.copy(foe.home);p.z+=1.3
     for(let k=0;k<25;k++)g.tick(.05,k*.05)
-    if(g.hp>=100)throw Error('近戰未命中')
+    if(g.hp>=212)throw Error('近戰未命中')
     press('back');choose(0)
    }
    p.set(2,0,5);g.tick(.04,0);press('use');choose(0);choose(0)

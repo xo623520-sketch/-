@@ -9,6 +9,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   ['雪原雪狼','雪女','冰原巨熊','冰晶狐'],['森林蜘蛛','毒蘑菇怪','洞窟蝙蝠','水晶蜥蜴'],
   ['魔族小惡魔','魔族士兵','亡靈法師','死亡騎士']]
  const zones=names.map((n,i)=>i?wildZone(i):{zone:villageRoot,solids:village.solids})
+ const maxHP=()=>Azure.hp(d.level),maxMP=()=>Azure.mp(d.level)
  const actors=names.map(()=>[])
  let area=0,hp=d.hp,mp=d.mp,target=null,cd=0,wind=0,hit=null,skill=false,skillCD=0
  let timer=0,stage=0,notice=0,guard=0,safe=0,job=d.job,female=d.female,rooted=0,guardCD=0,range=0
@@ -35,7 +36,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  zones.forEach(({zone},id)=>{
   if(!id)return
   zone.visible=false;scene.add(zone)
-  if(id===2)actor(2,groups[2][0],0,-2.4,420)
+  if(id===2)actor(2,groups[2][0],0,-2.4,65000).def=60
   else populateField(id,zones[id],groups[id],actor)
  })
 
@@ -45,6 +46,28 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   const a={root,pet:true,hp:100,max:100,kind,type:StarStore.pets[kind],home:root.position.clone()}
   root.userData.actor=a;wild[id]=a
  }
+ // 光圈依地圖環路接通，祭壇僅允許離場。共用傳送確認與扣款。
+ const loop=[0,1,3,4,5,6,7]
+ const gates=zones.map(({zone,solids},id)=>{
+  const j=loop.indexOf(id),placed=[]
+  return (id===2?[0]:[loop[(j+6)%7],loop[(j+1)%7]]).map((to,i)=>{
+   const g=new T.Group()
+   for(let k=0;k<200;k++){
+    const angle=(i?1:-1)*(1.57+k*.17),r=(id===2?12:id?32:11)+k%4
+    const x=Math.sin(angle)*r,z=Math.cos(angle)*r+(!id?6:0)
+    if(solids.some(b=>Math.abs(x-b.x)<b.w+2&&Math.abs(z-b.z)<(b.d??b.w)+2)||actors[id].some(a=>Math.hypot(a.home.x-x,a.home.z-z)<4))continue
+    if(placed.some(pt=>Math.hypot(pt.x-x,pt.z-z)<6))continue
+    g.position.set(x,.14,z);placed.push(g.position);break
+   }
+   if(!g.position.y)throw Error(names[id]+' 缺少光圈空地')
+   for(const r of [1.05,1.32]){
+    const band=new T.Mesh(new T.RingGeometry(r-.08,r,64),new T.MeshBasicMaterial({color:0x52ffed,transparent:true,opacity:.85,side:T.DoubleSide}))
+    band.rotation.x=-Math.PI/2;g.add(band)
+   }
+   zone.add(g);g.userData.to=to;return g
+  })
+ })
+ const gateway=()=>gates[area].find(g=>p.distanceTo(g.position)<1.65)
  const ring=new T.Mesh(new T.RingGeometry(.87,1,64),new T.MeshBasicMaterial({color:0xffd079,side:T.DoubleSide}))
  const warning=new T.Mesh(new T.CircleGeometry(1,64),new T.MeshBasicMaterial({color:0xff2146,transparent:true,opacity:.5,depthWrite:false,side:T.DoubleSide}))
  const arc=new T.Mesh(new T.RingGeometry(1.22,1.74,48,1,.23,2.68),new T.MeshBasicMaterial({color:0xffda85,transparent:true,side:T.DoubleSide,depthWrite:false}))
@@ -72,10 +95,10 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   document.querySelector('h1').textContent=names[area]
   $('back').hidden=$('strike').hidden=$('skill').hidden=$('defend').hidden=!area
   travel(id);d.zone=id;if(!d.visits.includes(id))d.visits.push(id);if(restore&&d.loc&&free(...d.loc))p.set(d.loc[0],0,d.loc[1]);hero.rotation.y=0;safe=id?2:0
-  if(!id){hp=mp=100;guard=0;sync();msg('回到村莊，生命與魔力已恢復');return}
+  if(!id){hp=maxHP();mp=maxMP();guard=0;sync();msg('回到村莊，生命與魔力已恢復');return}
   if(wild[id]){wild[id].hp=100;wild[id].root.visible=!d.pets.some(pet=>pet.name===wild[id].type);wild[id].root.position.copy(wild[id].home)}
   for(const a of actors[id]){
-   a.hp=a.max;a.respawn=0;a.stun=a.poison=0;a.root.visible=true;a.root.position.copy(a.home);a.cool=1;a.attack=a.hit=a.swing=0
+   a.hp=a.max;a.respawn=0;a.stun=a.poison=0;a.root.visible=true;a.root.position.copy(a.home);a.cool=1;a.swung=false;a.attack=a.hit=a.swing=0
    a.root.scale.setScalar(a.titan?a.size:.01)
   }
   sync()
@@ -114,7 +137,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  function near(npc){
   return actors[area].filter(a=>a.root.visible&&!!a.npc===npc).sort((a,b)=>p.distanceToSquared(a.root.position)-p.distanceToSquared(b.root.position))[0]
  }
- $('use').onclick=()=>interact(near(true))
+ $('use').onclick=()=>{const g=gateway();if(g)confirm(g.userData.to);else interact(near(true))}
  function inRange(a,reach){
   return a.root.visible&&p.distanceTo(a.root.position)<=reach&&clearSegment(p,a.root.position,free)
  }
@@ -126,13 +149,13 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   if(a.pet&&a.hp<=weak){manual();msg('已殘血，靠近按捕捉');return}
   if(!inRange(a,range)){if(!big){follow=a;nextWalk=0;msg('接近 '+a.type)}else msg('Miss · 太遠或有障礙物');return}
   if(big&&mp<3+index){msg('魔力不足');return}
-  stop();skill=big;skillName=big?trialSkills[job][index]:'';if(big){cooldown[index]=3+index*.25;mp-=3+index}
+  stop();skill=big;skillName=big?trialSkills[job][index]:'';if(big){cooldown[index]=Azure.skill(job,index).cd;mp-=3+index}
   hit=a;wind=.5;cd=haste>0?.5:.62;hero.rotation.y=Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z)
  }
  function defend(){
   if(!area||guardCD>0||!dialog.hidden)return
   if(mp<12){msg('魔力不足');return}
-  mp-=12;guard=4;guardCD=9;msg('試用護盾 · 4 秒內減傷')
+  mp-=12;guard=4;guardCD=30;msg('試用護盾 · 4 秒內減傷')
  }
  function pursue(){if(!area||!dialog.hidden||sys.current())return
   const a=target?.root.visible?target:near(false)
@@ -143,7 +166,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  window.addEventListener('keydown',e=>{
   if(e.repeat||e.target.matches('input,textarea,select')||sys.current())return
   if(e.code==='Escape'&&!dialog.hidden){e.stopImmediatePropagation();$('cancel').click()}
-  if(e.code==='KeyE'&&dialog.hidden)interact(near(true))
+  if(e.code==='KeyE'&&dialog.hidden)$('use').click()
   if(e.code==='Space'){e.preventDefault();pursue()}
   if(e.code==='KeyQ')attack(true)
   if(e.code==='KeyR')defend()
@@ -155,26 +178,35 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   if(guard>0)n=Math.ceil(n/2)
   n=Math.max(1,n-Math.floor(stats().def/12));if(d.opts.vibrate)navigator.vibrate?.(45);marks.popup(hero,'−'+n,'#ff706a');hp=Math.max(0,hp-n);$('hurt').style.opacity='.6';msg('受到 '+n+' 點傷害',.8)
  }
- const moves=[['海嘯衝擊',3,18],['水牢束縛',2,21],['觸手拍擊',3.4,24],['海妖歌聲',5,17]]
+ const moves=['海嘯衝擊','水牢束縛','觸手拍擊','海妖歌聲']
  function kraken(a,dt){
+  if(a.swing>0){
+   a.swing-=dt
+   if(a.swing<=0&&inRange(a,2.8))hurt(120)
+   return
+  }
+  if(timer<=0&&a.cool>0&&!a.swung&&inRange(a,2.8)){
+   a.swung=true;a.swing=.42;a.attack=1;return
+  }
   if(timer>0){
    timer-=dt
    if(timer>0)return
    warning.visible=false;a.attack=1
    if(Math.hypot(p.x-warning.position.x,p.z-warning.position.z)<=warning.scale.x){
-    hurt(moves[stage][2]);if(stage===1)rooted=1
+    hurt(300);if(stage===1)rooted=1
    }else msg('閃避成功',.9)
-   stage=(stage+1)%4;a.cool=1.75
+   a.swung=false;stage=(stage+1)%4;a.cool=1.75
   }else if(a.cool<=0){
    timer=1.65;warning.visible=true;warning.position.copy(stage>=2?a.root.position:p);warning.position.y=.15
-   warning.scale.setScalar(moves[stage][1]);msg(moves[stage][0]+' · 半徑 '+moves[stage][1]+' 公尺，離開紅圈',1.65)
+   const radius=camera.position.distanceTo(warning.position)*Math.tan(camera.fov*Math.PI/360)*camera.aspect/2
+   warning.scale.setScalar(radius);msg(moves[stage]+' · 離開紅圈',1.65)
   }
  }
  function tick(dt,t){
   if(!dialog.hidden||sys.current())return
   for(const k in cooldown)cooldown[k]-=dt
   skillCD=cooldown[2]||0;haste-=dt;hidden-=dt;eagle-=dt
-  if(job===3&&learned()&&(manaClock-=dt)<=0){manaClock=2;mp=Math.min(100,mp+1)}
+  if(job===3&&learned()&&(manaClock-=dt)<=0){manaClock=2;mp=Math.min(maxMP(),mp+1)}
   assist(dt,t)
   cd-=dt;skillCD-=dt;notice-=dt;guard-=dt;guardCD-=dt;safe-=dt;rooted-=dt
   $('hurt').style.opacity=Math.max(0,Number($('hurt').style.opacity)-dt*2)
@@ -195,7 +227,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    if(hit&&wind<=.24){
     const a=hit;hit=null;shot.visible=false
     if(inRange(a,range)){
-     const amount=Math.round((stats().attack+5)*(skill?2.2:1))
+     const s=stats(),amount=s.attack+Math.floor(Math.random()*(s.high-s.attack+1))+(skill?Azure.skill(job,trialSkills[job].indexOf(skillName)).bonus:0)
      const critical=Math.random()<(eagle>0?.24:.1)
      for(const victim of a.pet?[a]:actors[area]){
       if(victim!==a&&(!splash.includes(skillName)||!victim.root.visible||victim.root.position.distanceTo(a.root.position)>3||!clearSegment(a.root.position,victim.root.position,free)))continue
@@ -231,12 +263,15 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   }
   if(hp<=0)death()
   const n=near(true),closeBy=n&&p.distanceTo(n.root.position)<3.65
-  $('use').hidden=!closeBy
-  if(closeBy)$('use').textContent=n.type
+  const gate=gateway()
+  $('use').hidden=!closeBy&&!gate
+  if(gate)$('use').textContent='通往'+names[gate.userData.to]
+  else if(closeBy)$('use').textContent=n.type
   if(notice<=0)banner.textContent=area?'點選怪物 · 空白鍵攻擊 · Q 技能':'左側商店 · 右側傳送 · E 交談'
   $('status').textContent=d.name+' · '+trialJobs[job]+' '+d.level+' ◈ '+d.gold.toLocaleString()
   for(const [id,value] of [['life',hp],['energy',mp]]){
-   $(id).style.width=value+'%';$(id).parentNode.dataset.label=(id==='life'?'HP ':'MP ')+value+'/100'
+   const max=id==='life'?maxHP():maxMP()
+   $(id).style.width=value*100/max+'%';$(id).parentNode.dataset.label=(id==='life'?'HP ':'MP ')+value+'/'+max
   }
   sys.hud(dt,t)
   $('enemy').hidden=!target;ring.visible=!!target
@@ -273,7 +308,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  }
  function gain(xp){
   d.xp+=xp
-  while(d.level<50&&d.xp>=StarStore.need(d.level)){d.xp-=StarStore.need(d.level);d.level++}
+  while(d.level<50&&d.xp>=StarStore.need(d.level)){d.xp-=StarStore.need(d.level);d.level++;hp+=28;mp+=15}
   if(d.level===50)d.xp=0
  }
  function damage(a,amount,crit=false){
@@ -284,6 +319,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    if(a.hp<=weak){manual();msg('已殘血，停止攻擊 · 靠近捕捉')}
    return
   }
+  if(a.titan)amount=Math.max(1,amount-a.def)
   if(a.titan)d.boss+=Math.min(a.hp,amount)
   a.hp=Math.max(0,a.hp-amount);a.hit=.25
   marks.popup(a.root,(crit?'暴擊 ':'')+amount,crit?'#ffe074':'white')
@@ -297,12 +333,16 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   d.kills++;sys.count();d.counts[area]++;d.gold+=coins;gain(xp)
   if(auto){log.kills++;log.xp+=xp;log.gold+=coins}
   const pet=d.pets.find(x=>x.name===d.activePet&&x.hp)
-  if(pet&&pet.level<30){pet.xp+=base;if(pet.xp>=pet.level*40){pet.xp-=pet.level*40;pet.level++}}
+  if(pet&&pet.level<30){pet.xp+=base;if(pet.xp>=pet.level*40){pet.xp-=pet.level*40;pet.hp+=Azure.petHP(pet.level+1)-Azure.petHP(pet.level);pet.level++}}
   const text=a.type+'　經驗 +'+xp+'　金幣 +'+coins
   msg(text);sys.note('[系統] '+text)
   const root=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial({color:0xffce68}))
   root.position.copy(a.root.position);root.position.y=.28;scene.add(root)
-  loot.push({root,name:d.kills%6===0?'技能書':a.type+'素材',life:90})
+  // TODO 暫用擊殺計數輪替掉落，強怪獨立計數。
+  if(a.max>=900)d.elites=(d.elites||0)+1
+  const slot=7+Math.floor(d.kills/10)%2,tier=Math.max(0,StarStore.levels.findLastIndex(l=>l<=(a.lv||40)))
+  const name=a.titan||a.max>=900&&d.elites%3===0?'高階技能書':d.kills%10===0?StarStore.gearId(job,slot,tier):d.kills%7===0?Azure.stones[Math.floor(d.kills/7)%3]:d.kills%6===0?'技能書':a.type+'素材'
+  loot.push({root,name,life:90})
   if(!a.titan)pickup(auto||d.opts.pick?8:1.6)
   sync()
  }
@@ -331,7 +371,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   const wasAuto=auto;manual()
   function feather(){
    if(!give('復活羽毛',-1))return enter(0)
-   hp=100;safe=2;sync();msg('羽毛復活 · 2 秒保護')
+   hp=maxHP();safe=2;sync();msg('羽毛復活 · 2 秒保護')
   }
   if(wasAuto){if(d.auto.death==='羽毛')feather();else enter(0);return}
   const options=[['回村復活',()=>enter(0)]]
@@ -343,9 +383,10 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  function use(k){
   const red=k==='紅藥水'
   if(!red&&k!=='藍藥水')return msg('復活羽毛在倒下時使用')
-  if((red?hp:mp)>=100)return sys.say('已滿')
+  const max=red?maxHP():maxMP()
+  if((red?hp:mp)>=max)return sys.say('已滿')
   if(!give(k,-1))return sys.say(k+'不足')
-  const value=Math.min(45,100-(red?hp:mp))
+  const value=Math.min(45,max-(red?hp:mp))
   if(red)hp+=value;else mp+=value
   marks.popup(hero,'+'+value,'#85ffae');d.drank=true;sync()
  }
@@ -355,7 +396,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   if(passives.includes(name)||cooldown[i]>0||!area)return
   if(mp<3+i)return msg('魔力不足')
   if(!buffs[name])return attack(true,i)
-  mp-=3+i;cooldown[i]=9
+  mp-=3+i;cooldown[i]=Azure.skill(job,i).cd
   if(buffs[name]==='護盾')guard=4
   else if(name==='隱匿')hidden=4
   else if(name==='鷹眼')eagle=6
@@ -448,8 +489,8 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   if(auto){
    log.time+=dt
    if(drink<=0){
-    if(hp<d.opts.red&&d.bag['紅藥水'])use('紅藥水')
-    if(mp<d.opts.blue&&d.bag['藍藥水'])use('藍藥水')
+    if(hp*100/maxHP()<d.opts.red&&d.bag['紅藥水'])use('紅藥水')
+    if(mp*100/maxMP()<d.opts.blue&&d.bag['藍藥水'])use('藍藥水')
     drink=1
    }
    if(!follow?.root.visible){
@@ -469,7 +510,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    if(cd<=0)attack(false)
   }
  }
- const api={p,hero,actors,zones,names,groups,wild,log,renderer,camera,walkTo,free,manual,sync,toggle,cast,capture,use,help,gain,pickup,cooldown,
+ const api={gates,p,hero,actors,zones,names,groups,wild,log,renderer,camera,walkTo,free,manual,sync,toggle,cast,capture,use,help,gain,pickup,cooldown,
   get zone(){return area},get auto(){return auto},get hp(){return hp},get mp(){return mp},get effects(){return {護盾:guard,加速:haste,定身:rooted,保護:safe,隱匿:hidden}}}
  sys=kingdomSystems(api)
  outfit(job,female)

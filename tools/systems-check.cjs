@@ -46,11 +46,11 @@ module.exports=async({evaluate,snapshot})=>{
   pet.root.updateMatrixWorld(true)
   if(!g.select(new THREE.Raycaster(pet.home.clone().setY(3),new THREE.Vector3(0,-1,0))))throw Error('未選中兔子')
   tick(67)
-  if(pet.hp>25||pet.hp<1||g.hp>=100)throw Error('殘血反擊 '+pet.hp+' '+g.hp)
+  if(pet.hp>25||pet.hp<1||g.hp>=212)throw Error('殘血反擊 '+pet.hp+' '+g.hp)
   const random=Math.random
   try{
    Math.random=()=>.9;g.api.capture()
-   if(g.hp>=100||d.pets.length)throw Error('捕寵反擊')
+   if(g.hp>=212||d.pets.length)throw Error('捕寵反擊')
    tick(43);Math.random=()=>.1;g.api.capture()
    if(!d.activePet)throw Error('捕寵成功路徑')
   }finally{Math.random=random}

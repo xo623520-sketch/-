@@ -3,23 +3,23 @@ function landExtent(id){return id===0?[-49,-18,98,85]:id===2?[-23,-23,46,46]:[-5
 function populateField(id,zone,types,actor){
  const homes=[]
  const usable=(x,z)=>Math.hypot(x,z)<49&&Math.hypot(x,z-6.2)>=8&&!zone.solids.some(b=>Math.abs(x-b.x)<b.w+1.2&&Math.abs(z-b.z)<b.d+1.2)&&homes.every(h=>Math.hypot(h.x-x,h.z-z)>9)
- for(let i=0;i<24;i++){
+ for(let i=0;i<44;i++){
   let x,z
   for(let k=0;k<400;k++){
-   const angle=i*2.39996+k*.339+id*.29,r=i<4?10+k*.17:Math.sqrt((i-2)/22)*44+Math.sin(k*2.7)*3
+   const angle=i*2.39996+k*.339+id*.29,r=k>80?10+(k*13%39):i<4?10+k*.17:Math.sqrt((i-2)/42)*46+Math.sin(k*2.7)*3
    x=i<4&&k===0?[0,-11,1,11][i]:Math.sin(angle)*r
    z=i<4&&k===0?[-2.4,6.2,16.4,-12][i]:Math.cos(angle)*r
    if(usable(x,z))break
   }
   if(!usable(x,z))throw Error('野外出生位置不足 '+id)
-  const a=actor(id,types[i%4],x,z,[65,85,140,70][i%4]+(StarStore.maps[id]-2)*4)
+  const a=actor(id,types[i%4],x,z,Azure.monster(types[i%4],i%4))
   a.lv=StarStore.maps[id]+i%4
   homes.push(a.home)
  }
 }
 function petModel(parent,kind){
  const {group,part}=Figures,pet=group(parent),rabbit=kind===3,cat=kind===1
- const c=[0x91bed4,0x343248,0xba7649,0xffeee5,0x412b27][kind]
+ const c=[0x91bed4,0x343248,0xba7649,0xffeee5,0x412b27,0xf48ca8][kind]
  pet.scale.setScalar(rabbit?.34:.82)
  pet.userData.feet=[]
  part(pet,c,0,.38,0,.29,.27,.49)

@@ -22,17 +22,30 @@ const StarStore=(()=>{
   const k=rewardGear(j,i,lv,n)
   catalog[k]??={job:j,i,n,t:Math.max(0,levels.findLastIndex(x=>x<=lv)),level:lv}
  }
- // TODO 經驗曲線暫供測試。25 級後每級需求增幅加大。
- const need=lv=>lv*20+Math.max(0,lv-24)*40
+ const need=Azure.need
+ function graded(k,rank){
+  const base=catalog[k]?.base||k
+  if(!rank)return base
+  const name=Azure.ranks[rank]+'·'+base
+  catalog[name]={...catalog[base],base,rank}
+  return name
+ }
+ // 僅定義首充內容，無前端付款或自行核發入口。
+ const packs=gear.map((slots,job)=>slots.slice(0,7).map((slot,i)=>{
+  const k=classes[job]+'·櫻花'+slot+' +1'
+  catalog[k]={job,i,t:1,n:1,level:1,gift:true}
+  return k
+ }))
+ const firstPack=job=>({items:packs[job].slice(),pet:Azure.companion(5)})
  const fresh=(name,job=0,female=false)=>({
-  version:2,name,job,female,level:5,xp:0,gold:50000,hp:100,mp:100,bank:0,zone:0,loc:null,
+  version:2,name,job,female,level:5,xp:0,gold:50000,azureV:1,hp:Azure.hp(5),mp:Azure.mp(5),bank:0,zone:0,loc:null,
   bag:{'紅藥水':10,'藍藥水':6,'肉':6,'胡蘿蔔':5,'武器石':6,'防具石':5,'技能書':1,'復活羽毛':1},
-  vault:{},lock:[],buyback:[],worn:gear[job].map((_,i)=>gearId(job,i)),enchants:[],skills:[0,1,2],
+  vault:{},lock:[],buyback:[],worn:gear[job].map((_,i)=>i<7?gearId(job,i):null),enchants:[],skills:[0,1,2],
   pets:[],activePet:'',visits:[0],quests:[],done:[],kills:0,counts:Array(8).fill(0),badges:[],boss:0,title:'',
   auto:{radius:15,kind:'全部',min:1,max:50,spells:[2],full:'停止',death:'回村'},
   quick:['紅藥水','藍藥水',0,1,2,'背包','寵物','地圖'],bar:[0,1,2,3],
   opts:{shadow:true,fx:true,red:45,blue:20,pick:true,scale:100,limit:60,power:false,stick:110,button:100,vibrate:false,dots:true,volume:50,sound:50,keys:{}},
-  sign:[],chain:0,today:day(),daily:0,claimed:false,mail:[{title:'歡迎來到星辰王國',text:'試玩補給，存檔限目前瀏覽器。',item:'紅藥水',qty:5,gold:500,end:day()+30}],
+  sign:[],chain:0,today:day(),daily:0,claimed:false,mail:[{title:'歡迎來到蒼藍幻想',text:'試玩補給，存檔限目前瀏覽器。',item:'紅藥水',qty:5,gold:500,end:day()+30}],
   contacts:[],blocked:[],reports:[],tutorial:0
  })
  function read(k){try{return localStorage.getItem(k)}catch{return null}}
@@ -46,6 +59,15 @@ const StarStore=(()=>{
  const initial=parse(read(key))||parse(read(key+':bak'))
  let failed=!!(!initial&&(read(key)||read(key+':bak'))),swapping=false
  const d=initial||fresh(name)
+ if(!d.azureV){
+  d.hp=Math.ceil(d.hp*Azure.hp(d.level)/100);d.mp=Math.ceil(d.mp*Azure.mp(d.level)/100)
+  for(const p of d.pets)p.hp=Math.ceil(p.hp*Azure.petHP(p.level)/100)
+  for(const m of d.mail)if(m.title==='歡迎來到星辰王國')m.title='歡迎來到蒼藍幻想'
+  d.azureV=1
+ }
+ for(const k of [...d.worn,...Object.keys(d.bag),...Object.keys(d.vault),...d.buyback.map(v=>v.k)]){
+  if(k&&Azure.ranks.indexOf(k[0])>0&&catalog[k.slice(2)])graded(k.slice(2),Azure.ranks.indexOf(k[0]))
+ }
  function save(){
   if(swapping||failed)return false
   try{
@@ -72,8 +94,10 @@ const StarStore=(()=>{
   return true
  }
  function stats(){
-  // 保留原試玩角色的基礎戰鬥力，正式裝備屬性待 Boss 拍板。
-  return {attack:28+Math.max(0,d.level-5),def:0,power:d.level*12}
+  const weapon=Azure.gear(catalog[d.worn[0]||d.worn[1]])
+  const def=d.worn.slice(2,7).reduce((sum,k)=>sum+Azure.gear(catalog[k]).def,0)
+  const base=28+Math.max(0,d.level-5)
+  return {attack:base+weapon.low,high:base+weapon.high,def,power:d.level*12+weapon.low+def}
  }
- return {d,day,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
+ return {d,day,graded,firstPack,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
 })()

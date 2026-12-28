@@ -48,12 +48,12 @@ function journal(ui){
   line('兔子使用胡蘿蔔，其他使用肉。捕捉會受傷，失敗時野獸會追擊。點選野生寵物攻擊至殘血，靠近後按捕捉。')
   if(pet?.root.visible)btn('尋找 '+pet.type,()=>{ui.close();g.manual();g.walkTo(pet.root.position.clone())})
   for(const a of d.pets){
-   const r=row(a.name+' Lv.'+a.level+'　HP '+a.hp+'　忠誠 '+a.loyal+'　經驗 '+a.xp)
+   const r=row(a.name+' Lv.'+a.level+'　HP '+a.hp+'/'+Azure.petHP(a.level)+'　忠誠 '+a.loyal+'　經驗 '+a.xp)
    btn(d.activePet===a.name?'收回':'召喚',()=>{if(!a.hp)return say('請先復活');d.activePet=d.activePet===a.name?'':a.name;show('寵物')},r)
    const food=a.hp?a.kind===3?'胡蘿蔔':'肉':'復活羽毛'
    btn((a.hp?'餵食 ':'復活 ')+food,()=>{
     if(!give(food,-1))return say('缺少'+food)
-    a.hp=a.hp?Math.min(100,a.hp+35):100;a.loyal=Math.min(100,a.loyal+5);show('寵物')
+    a.hp=a.hp?Math.min(Azure.petHP(a.level),a.hp+35):Azure.petHP(a.level);a.loyal=Math.min(100,a.loyal+5);show('寵物')
    },r)
    const modes=['跟隨','攻擊','待命'];list(modes,modes.indexOf(a.mode),v=>{a.mode=modes[v]},r)
   }
@@ -63,9 +63,9 @@ function journal(ui){
   line('技能書 ×'+(d.bag['技能書']||0)+'　·　選擇已學招式配置快捷鍵')
   names.forEach((name,i)=>{
    const known=d.skills.includes(i),pass=passives.includes(name),lv=levelFor(d.job,i)
-   const r=row(name+'　Lv.'+lv+'　'+(pass?'被動':(buffs[name]|| (splash.includes(name)?'範圍':'單體'))+' MP '+(3+i)+' · '+(buffs[name]?9:3+i*.25)+' 秒'))
+   const r=row(name+'　Lv.'+lv+'　'+(pass?'被動':(buffs[name]|| (splash.includes(name)?'範圍':'單體'))+' MP '+(3+i)+' · '+Azure.skill(d.job,i).cd+' 秒'))
    if(!known){
-    const b=btn('用書學習',()=>{if(!give('技能書',-1))return say('缺少技能書');d.skills.push(i);show('技能')},r)
+    const b=btn(lv>=30?'用高階技能書學習':'用書學習',()=>{const book=Azure.skill(d.job,i).book;if(d.skills.includes(i)||lv>d.level||!give(book,-1))return say('需要 '+book);d.skills.push(i);show('技能')},r)
     b.disabled=d.level<lv
    }else if(!pass){
     btn('配置',()=>{ui.clear();line(name);ui.bind(i);btn('返回',()=>show('技能'))},r)
