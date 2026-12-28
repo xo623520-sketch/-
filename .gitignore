@@ -42,3 +42,17 @@
 /.game-edit.lock
 /.claude/
 /.qa-*/
+
+!/興辰王國/
+/興辰王國/*
+!/興辰王國/project.godot
+!/興辰王國/Main.tscn
+!/興辰王國/*.gd
+!/興辰王國/*.gd.uid
+!/興辰王國/icon.svg
+!/興辰王國/.gitignore
+!/興辰王國/assets/
+/興辰王國/assets/*
+!/興辰王國/assets/models/
+/興辰王國/assets/models/*
+!/興辰王國/assets/models/catalog.md

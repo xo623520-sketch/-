@@ -40,14 +40,14 @@ git diff --stat $base
 if(git diff --cached --name-only){throw '已有暫存變更，請先核對內容'}
 if($PushExisting){
  if(git status --porcelain){throw '尚有變更未提交'}
- $Files=@(git diff --name-only "$base..HEAD")
+ $Files=@(git -c core.quotePath=false diff --name-only "$base..HEAD")
 }else{
  if(!$Files.Count -or !$Message -or $Message -notmatch '[\p{IsCJKUnifiedIdeographs}]'){throw '需要列出本次檔案及中文提交訊息'}
  if(git rev-list "$base..HEAD"){throw '已有尚未推送的提交，請先檢查'}
 }
 if($Files -cnotcontains 'CHANGELOG.md'){throw '需要更新 CHANGELOG.md'}
 foreach($f in $Files){
- if($f -notmatch '^(\.gitignore|AGENTS\.md|CLAUDE\.md|DESIGN\.md|CHANGELOG\.md|README\.md|index\.html|atlas[0-6]\.js|stride[0-5]\.js|(data|assets|css|tools)/[\w./ -]+)$' -or $f.Contains('..')){throw "不允許的路徑 $f"}
+ if($f -notmatch '^(\.gitignore|AGENTS\.md|CLAUDE\.md|DESIGN\.md|CHANGELOG\.md|README\.md|index\.html|興辰王國/(project\.godot|Main\.tscn|[a-z_]+\.gd(\.uid)?|icon\.svg|\.gitignore|assets/models/catalog\.md)|atlas[0-6]\.js|stride[0-5]\.js|(data|assets|css|tools)/[\w./ -]+)$' -or $f.Contains('..')){throw "不允許的路徑 $f"}
  if(!(Test-Path -LiteralPath $f -PathType Leaf) -or (Get-Item -Force -LiteralPath $f).LinkType){throw "需要人工檢查刪除或連結 $f"}
  git check-ignore --no-index -q -- $f
  if($LASTEXITCODE -ne 1){throw "檔案被排除 $f"}

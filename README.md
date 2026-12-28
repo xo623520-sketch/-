@@ -1,3 +1,11 @@
+# 星辰王國（暫名）｜Godot 首發縮減版
+
+用 Godot 4.8 開啟 [既有工程](興辰王國/project.godot) 後按 F5。本機亦可從根目錄以 PowerShell 7 執行 `./tools/play-village.ps1`。第一批可點空地尋路、拖左下搖桿或用 WASD 移動。沿石路往上穿過廣場到橋北。所有方塊與膠囊都是佔位，未接角色存檔。
+
+[首發規格](tools/launch-scope.md) · [模型清單](興辰王國/assets/models/catalog.md) · 驗收執行 `./tools/play-village.ps1 -Check`。
+
+## 以下是舊版 Three.js 原型，與 Godot 分開執行
+
 # 星辰王國（暫名）｜3D 單機戰鬥試煉
 
 開啟 index.html，使用支援 WebGL 的橫向瀏覽器。點地直行，遇障礙物需自行繞行。拖曳旋轉鏡頭，使用＋／－或滾輪縮放。按回正重設視角。觸控搖桿或 WASD 可連續行走。
