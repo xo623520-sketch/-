@@ -38,7 +38,15 @@ module.exports=async({evaluate,snapshot})=>{
   p.set(2,0,5);tick(1);document.getElementById('use').click()
   for(let i=0;i<2;i++)document.getElementById('actions').firstChild.click()
   if(g.zone!==1)throw Error('捕寵地點')
-  tick(42);p.copy(g.api.wild[1].home)
+  tick(42)
+  const pet=g.api.wild[1],food=d.bag['胡蘿蔔']
+  p.copy(pet.home);p.x+=1.25
+  g.api.capture()
+  if(d.pets.length||d.bag['胡蘿蔔']!==food)throw Error('滿血禁止捕捉')
+  pet.root.updateMatrixWorld(true)
+  if(!g.select(new THREE.Raycaster(pet.home.clone().setY(3),new THREE.Vector3(0,-1,0))))throw Error('未選中兔子')
+  tick(67)
+  if(pet.hp>25||pet.hp<1||g.hp>=100)throw Error('殘血反擊 '+pet.hp+' '+g.hp)
   const random=Math.random
   try{
    Math.random=()=>.9;g.api.capture()
@@ -53,5 +61,42 @@ module.exports=async({evaluate,snapshot})=>{
   return true
  })
  await snapshot('field')
+ await run(()=>{
+  const {game:g,move,hero,frame}=world3D,d=StarStore.d,p=hero.position
+  const el=id=>document.getElementById(id)
+  const tick=n=>{for(let i=0;i<n;i++){move(.05);g.tick(.05,i*.05)}}
+  for(const id of [1,3,4,5,6,7]){
+   const list=g.actors[id]
+   if(list.some((a,i)=>list.slice(i+1).some(b=>a.home.distanceTo(b.home)<=9)))throw Error('出生過密 '+id)
+  }
+  const back=()=>{el('back').click();el('actions').firstChild.click()}
+  const go=i=>{
+   p.set(2,0,5);tick(1);el('use').click()
+   el('actions').children[i].click();el('actions').firstChild.click();tick(41);frame()
+  }
+  back()
+  d.daily=48;d.turns=0;d.opts.red=85
+  const total=d.kills,gold=d.gold
+  go(1)
+  const start=p.clone()
+  el('strike').click()
+  for(let i=0;i<350&&d.kills===total;i++)tick(1)
+  if(d.daily!==49||p.distanceTo(start)<3||d.kills!==total+1)throw Error('攻擊鍵未追擊 '+p.toArray()+' '+d.daily)
+  back();go(0)
+  const foe=g.actors[1][0],pet=d.pets[0]
+  pet.hp=100
+  foe.root.updateMatrixWorld(true)
+  const ray=new THREE.Raycaster(foe.home.clone().setY(5),new THREE.Vector3(0,-1,0))
+  if(!g.select(ray)||g.target!==foe)throw Error('未選中怪物')
+  for(let i=0;i<410&&d.kills===total+1;i++)tick(1)
+  if(d.kills!==total+2||d.daily!==50)throw Error('跨區計數或點怪追擊 '+d.daily)
+  if(d.gold>=gold||d.gold<gold-10000)throw Error('野外傳送費用')
+  if(pet.hp>=100)throw Error('寵物未助戰')
+  const wild=g.api.wild[1]
+  if(new THREE.Box3().setFromObject(wild.root).getSize(new THREE.Vector3()).y>.52)throw Error('兔子過大')
+  return true
+ })
+ console.log('攻擊鍵、點選追擊、寵物助戰、兔子比例、出生間距及跨圖合計通過')
+
  console.log('19 個選單、倉庫、購物、簽到、郵件、分頁通訊、過橋、捕寵反擊及掛機擊殺通過')
 }

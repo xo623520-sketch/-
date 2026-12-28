@@ -23,7 +23,7 @@ const proc=spawn(browser,['--headless','--no-first-run','--use-angle=swiftshader
 const pending=new Map(),errors=[]
 const urls=new Map(),contexts=new Map()
 let id=0,buffer='',sessionId
-const timer=setTimeout(()=>{console.error('瀏覽器測試逾時');proc.kill();process.exitCode=1},190000)
+const timer=setTimeout(()=>{console.error('瀏覽器測試逾時');proc.kill();process.exitCode=1},300000)
 proc.stdio[4].setEncoding('utf8')
 proc.stdio[4].on('data',chunk=>{
   buffer+=chunk
@@ -174,6 +174,7 @@ async function test(){
  }
  await require('./trial-check.cjs')({send,evaluate,snapshot})
  await require('./systems-check.cjs')({evaluate,snapshot})
+ await require('./rewards-check.cjs')({evaluate,snapshot})
  if(errors.length)throw Error(errors.join('\n'))
  console.log('轉鏡頭、點地、觸控搖桿與讀檔通過',url)
 

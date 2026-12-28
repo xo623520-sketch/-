@@ -9,7 +9,10 @@ function localHall(ui){
  const party=document.getElementById('party')
  function send(type,extra={}){bus?.postMessage({type,name:me,leader,zone:game.zone,x:game.p.x,z:game.p.z,hp:d.hp,...extra})}
  function note(text){messages.push(text);if(messages.length>60)messages.shift();if(ui.current()==='聊天')show('聊天')}
+ let offline=false
+ function leave(){if(!offline)send('bye');offline=true;clearInterval(pulse)}
  function heartbeat(){
+  if(offline)return
   if(Date.now()-last<1100)return
   last=Date.now()
   for(const [name,o] of online)if(last-o.time>14000)online.delete(name)
@@ -85,7 +88,7 @@ function localHall(ui){
  }
  function board(){
   line('本機角色排行 · 當前裝置')
-  const types={等級:a=>a.level,戰力:a=>a.level*12+a.worn.reduce((v,k)=>v+(StarStore.catalog[k]?.value||0)*10,0),首領傷害:a=>a.boss,紅人:a=>a.red||0}
+  const types={等級:a=>a.level,戰力:a=>a.level*12,首領傷害:a=>a.boss,紅人:a=>a.red||0}
   for(const k in types)btn(k,()=>{rank=k;show('排行')},null,k===rank)
   const value=types[rank],all=list().sort((a,b)=>value(b)-value(a))
   all.forEach((a,i)=>line((i+1)+'　'+a.name+'　'+classes[a.job]+' Lv.'+a.level+'　'+value(a)))
@@ -109,11 +112,11 @@ function localHall(ui){
   line('系統郵件 · 寄信待伺服器開放')
  }
  function support(){
-  line('星辰王國　1 服 · 櫻花噴泉試玩版\n每晚 20:00 深海祭壇 · 報名 $25000\n目前為單機存檔，請勿輸入密碼或個人資料。')
+  line('星辰王國　1 服 · 櫻花噴泉試玩版\n目前為單機存檔，請勿輸入密碼或個人資料。')
   const type=ui.list(['錯誤','帳號','建議','檢舉'],0,()=>{})
   const text=field('text','');text.placeholder='問題說明'
   btn('儲存本機回報',()=>{if(!text.value.trim())return;d.reports.push('#'+Date.now()+' '+type.selectedOptions[0].textContent+' '+text.value.slice(0,250));show('公告')})
   line(d.reports.slice(-4).join('\n'))
  }
- return {heartbeat,online,inviteUser,leader:()=>leader,note,views:{好友:contacts,組隊:team,聊天:chat,排行:board,郵件:inbox,公告:support}}
+ return {heartbeat,leave,online,inviteUser,leader:()=>leader,note,views:{好友:contacts,組隊:team,聊天:chat,排行:board,郵件:inbox,公告:support}}
 }

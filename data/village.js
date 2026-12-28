@@ -46,7 +46,7 @@ function buildVillage(scene){
   const cs=Math.cos(angle),sn=Math.sin(angle)
   const at=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs]
   function b(c,u,y,v,w,h,d,roll=0,bright=false){
-   const [X,Z]=at(u*1.19,v*1.19);box(c,X,y*1.25,Z,w*1.19,h*1.25,d*1.19,angle,roll,0,bright)
+   const [X,Z]=at(u*1.19,v*1.19);box(c,X,y*1.38,Z,w*1.19,h*1.38,d*1.19,angle,roll,0,bright)
   }
   rect(x,z,Math.abs(cs)>0.5?7.85:7.2,Math.abs(cs)>0.5?7.2:7.85)
   b(stone,0,.39,0,6.5,.8,5.5);b(wall,0,2.6,0,6.2,3.95,5.2)
@@ -72,13 +72,13 @@ function buildVillage(scene){
    b(wood,s*2.1,1.21,2.9,1.61,.33,.58)
    for(let i=0;i<7;i++){
     const [X,Z]=at((s*2.1+(i-3)*.19)*1.19,3.46)
-    add(gem,i%3?0x527440:0xe79398,X,1.81+rnd()*.13,Z,.24,.2,.21)
+    add(gem,i%3?0x527440:0xe79398,X,2+rnd()*.13,Z,.24,.2,.21)
    }
   }
   for(const s of [-1,1]){
    for(let i=-3;i<=3;i++){
     const [X,Z]=at((s*2.1+i*.23)*1.19,3.64)
-    box(i%2?0x9e2633:0xf7cf92,X,4.07,Z,.276,.085,1.14,angle,0,.31)
+    box(i%2?0x9e2633:0xf7cf92,X,4.49,Z,.276,.085,1.14,angle,0,.31)
     b(i%2?0x9e2633:0xf7cf92,s*2.1+i*.23,3.02,3.51,.23,.18,.078)
    }
   }

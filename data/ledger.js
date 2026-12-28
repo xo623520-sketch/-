@@ -1,9 +1,20 @@
 'use strict'
+function itemIcon(el,k){
+ const a=StarStore.catalog[k]
+ const goods=['紅藥水','藍藥水','肉','胡蘿蔔','技能書','復活羽毛','武器石','防具石']
+ const materials=[/兔/,/史萊姆/,/花|妖精/,/蜘蛛/,/毒|蠍/,/野牛|野豬/,/狼|獅/,/冰晶|水晶/,/骷髏/,/亡靈/,/石|巨人/,/鹿/,/精靈/,/魔/,/騎士/]
+ const drops=[0,1,2,3,4,5,7,8,9,10,11,12,13,14,15]
+ const i=a?(a.job*6+a.t)*9+a.i:goods.includes(k)?216+goods.indexOf(k):224+(drops[materials.findIndex(re=>re.test(k))]??13)
+ const img=document.createElement('span')
+ img.className='lootIcon';img.setAttribute('aria-hidden','true')
+ img.style.backgroundPosition=(i%16*100/15)+'% '+(Math.floor(i/16)*100/14)+'%'
+ el.prepend(img)
+}
 function ledger(ui){
  const {d,give,catalog,gearId,gear,prices,levels,tiers,stats,save}=StarStore
  const {say,show,line,btn,row,field,list,box,ask,game,bind}=ui
  let filter='全部',query='',tier=0,store='雜貨商人'
- const label=k=>catalog[k]?'裝備':k.includes('素材')?'材料':['肉','胡蘿蔔'].includes(k)?'寵物':'消耗'
+ const label=k=>catalog[k]?'裝備':k.includes('素材')?'材料':'消耗'
  const price=k=>prices[k]|| (catalog[k]?500*(1+catalog[k].t)+100*catalog[k].n:320)
  function swap(k,bag,n=1){
   const other=bag===d.bag?d.vault:d.bag
@@ -23,10 +34,10 @@ function ledger(ui){
  function enhance(i){
   const k=d.worn[i],a=catalog[k],stone=i<2?'武器石':'防具石'
   if(!a||a.n>=10||d.lock.includes(k))return say('裝備已鎖或達上限')
-  ask('強化 '+k,'能力 '+a.value+' → '+(a.value+1)+'，消耗 '+stone+' ×1。'+(a.n<4?'成功率 100%':'成功率 20%，失敗裝備消失！'),()=>{
+  ask('強化 '+k,'裝備屬性待 Boss 拍板，消耗 '+stone+' ×1。'+(a.n<4?'成功率 100%':'成功率 20%，失敗裝備消失！'),()=>{
    if(d.worn[i]!==k||!give(stone,-1))return say('缺少強化石')
    const ok=a.n<4||Math.random()<.2
-   d.worn[i]=ok?gearId(a.job,i,a.t,a.n+1):null
+   d.worn[i]=ok?StarStore.rewardGear(a.job,i,a.level,a.n+1):null
    if(ok)d.enhanced=true
    const note=k+(ok?' 強化成功':' 強化失敗，裝備消失')
    d.enchants.unshift(note);d.enchants.length=Math.min(12,d.enchants.length);show('裝備');say(note)
@@ -38,14 +49,15 @@ function ledger(ui){
   btn('一鍵穿戴',()=>{
    for(const k of Object.keys(d.bag)){
     const a=catalog[k]
-    if(a?.job===d.job&&a.level<=d.level&&a.value>(catalog[d.worn[a.i]]?.value||0))equip(k)
+    if(a?.job===d.job&&a.level<=d.level&&(!d.worn[a.i]||a.level>catalog[d.worn[a.i]].level||a.level===catalog[d.worn[a.i]].level&&a.n>catalog[d.worn[a.i]].n))equip(k)
    }
    show('裝備')
   })
   btn('卸下全部',()=>{d.worn.forEach((k,i)=>{if(k&&give(k))d.worn[i]=null});show('裝備')})
   d.worn.forEach((k,i)=>{
-   const a=catalog[k],r=row(k?k+'　Lv.'+a.level+'　'+(i<2?'攻擊':'防禦')+' '+a.value:'空位 · '+gear[d.job][i])
+   const a=catalog[k],r=row(k?k+'　Lv.'+a.level+'　'+'屬性待 Boss 拍板':'空位 · '+gear[d.job][i])
    if(!a)return
+   itemIcon(r,k)
    btn('強化 '+(a.n===10?'上限':a.n<4?'100%':'20%'),()=>enhance(i),r)
    btn('卸下',()=>{if(!give(k))return say('背包已滿');d.worn[i]=null;show('裝備')},r)
   })
@@ -59,7 +71,7 @@ function ledger(ui){
  }
  function detail(k,bag){
   const a=catalog[k]
-  line(k+' × '+bag[k]+(a?'　Lv.'+a.level+'　'+(a.i<2?'攻擊':'防禦')+' '+(catalog[d.worn[a.i]]?.value||0)+' → '+a.value+'　職業限定 '+StarStore.classes[a.job]:''))
+  line(k+' × '+bag[k]+(a?'　Lv.'+a.level+'　'+'屬性待 Boss 拍板　職業限定 '+StarStore.classes[a.job]:''))
   const n=field('number',1,1,bag[k])
   btn(d.lock.includes(k)?'解鎖':'鎖定',()=>{d.lock=d.lock.includes(k)?d.lock.filter(x=>x!==k):[...d.lock,k];show('背包')})
   if(bag===d.bag){
@@ -77,7 +89,7 @@ function ledger(ui){
   const entries=Object.keys(bag).filter(k=>vault?k.includes(query):filter==='全部'||label(k)===filter)
   for(const k of entries){
    const b=btn((d.lock.includes(k)?'鎖 · ':'')+k+' ×'+bag[k],()=>{ui.clear();btn('返回',()=>show(vault?'倉庫':'背包'));detail(k,bag)},grid)
-   b.className='item';b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',k)
+   itemIcon(b,k);b.className='item';b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',k)
   }
   if(vault){
    grid.ondragover=e=>e.preventDefault()
@@ -87,7 +99,7 @@ function ledger(ui){
  }
  function bag(){
   line('金幣 '+d.gold.toLocaleString()+'　背包 '+Object.keys(d.bag).length+'/40')
-  for(const f of ['全部','裝備','消耗','材料','寵物'])btn(f,()=>{filter=f;show('背包')},null,filter===f)
+  for(const f of ['全部','裝備','消耗','材料'])btn(f,()=>{filter=f;show('背包')},null,filter===f)
   btn('整理',()=>{d.bag=Object.fromEntries(Object.entries(d.bag).sort(([a],[b])=>(label(a)+a).localeCompare(label(b)+b,'zh-TW')));show('背包')})
   items(d.bag,false)
  }
@@ -111,15 +123,16 @@ function ledger(ui){
   for(const s of ['雜貨商人','武器商人','出售','回購'])btn(s,()=>{store=s;show('商店')},null,s===store)
   if(store==='回購'){
    if(!d.buyback.length)line('沒有售出紀錄')
-   d.buyback.forEach(({k,n,pay},i)=>btn(k+' ×'+n+' $'+pay,()=>{
+   d.buyback.forEach(({k,n,pay},i)=>itemIcon(btn(k+' ×'+n+' $'+pay,()=>{
     if(d.gold<pay||!give(k,n))return say('金幣或空間不足')
     d.gold-=pay;d.buyback.splice(i,1);show('商店')
-   }));return
+   }),k));return
   }
   if(store==='武器商人')list(tiers.map((s,i)=>'Lv.'+levels[i]+' '+s),tier,i=>{tier=+i;show('商店')})
   const selling=store==='出售'
   for(const k of selling?Object.keys(d.bag):store==='雜貨商人'?Object.keys(prices):gear[d.job].map((_,i)=>gearId(d.job,i,tier))){
    const unit=selling?Math.floor(price(k)/2):price(k),r=row(k+'　$'+unit+'　持有 '+(d.bag[k]||0))
+   itemIcon(r,k)
    const input=field('number',1,1,999,r)
    btn(selling?'出售':'購買',()=>{
     const n=+input.value

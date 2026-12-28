@@ -31,13 +31,18 @@ function kingdomSystems(game){
   clear();line(name);line(text);btn('確定',yes);btn('取消',()=>show(title))
  }
  function close(){
+  if(title==='選擇角色')return
   title='';panel.hidden=true;clear();g.sync();updateKeys()
  }
  function show(t,arg){
+  if(title==='選擇角色'&&t!==title)return
   if(!views[t]||!$('talk').hidden)return
   g.sync();title=t;panel.hidden=false;clear();$('topic').textContent=t
   $('tabs').replaceChildren()
-  for(const k in views)btn(k,()=>show(k),$('tabs'),k===t)
+  const single=['商店','選擇角色'].includes(t)
+  panel.classList.toggle('single',single);panel.classList.toggle('picking',t==='選擇角色')
+  $('exit').hidden=t==='選擇角色'
+  if(!single)for(const k in views)if(!['商店','選擇角色'].includes(k))btn(k,()=>show(k),$('tabs'),k===t)
   page.parentNode.scrollTop=0
   views[t](arg)
  }
@@ -46,10 +51,11 @@ function kingdomSystems(game){
   d.quick.forEach((v,i)=>btn('F'+(i+1),()=>{d.quick[i]=value;updateKeys();say('已指定 F'+(i+1))}))
  }
  function route(id){
+  if(id===2)return
   let q
   if(id===g.zone)q=g.actors[id].find(a=>a.root.visible)?.root.position
-  else if(g.zone===0)q=g.actors[0][id===2?2:0].root.position
-  else return say('請先確認付費回村，再找傳送師')
+  else if(g.zone===0)q=g.actors[0][0].root.position
+  else return say('請先免費回村，再找傳送師')
   if(!q)return say('目前無目標')
   close();g.manual();g.walkTo(q.clone())
  }
@@ -66,7 +72,7 @@ function kingdomSystems(game){
    ctx.fillRect(X(b.x-b.w),Y(b.z-b.d),Math.max(2,2*b.w*w/sx),Math.max(2,2*b.d*w/sz))
   }
   function dot(p,c,r){ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(p.x),Y(p.z),r*w/220,0,Math.PI*2);ctx.fill()}
-  g.actors[id].forEach((a,i)=>{if(a.root.visible&&(a.npc||o.dots))dot(a.root.position,a.npc?['#69d7ff','#ffe76b','#ff916a','#ffdb39','#ddddff','#6df67e'][i]:'#f75d54',a.npc?4:3)})
+  g.actors[id].forEach((a,i)=>{if(!(a.npc&&i===2)&&a.root.visible&&(a.npc||o.dots))dot(a.root.position,a.npc?['#69d7ff','#ffe76b','#ff916a','#ffdb39','#ddddff','#6df67e'][i]:'#f75d54',a.npc?4:3)})
   if(g.wild[id]?.root.visible)dot(g.wild[id].root.position,'#67ffb6',5)
   for(const a of hall.online.values())if(hall.leader()&&a.leader===hall.leader()&&a.zone===id)dot(a,'#64a6ff',4)
   ctx.save();ctx.translate(X(g.p.x),Y(g.p.z));ctx.scale(w/220,w/220);ctx.rotate(-g.hero.rotation.y)
@@ -81,30 +87,38 @@ function kingdomSystems(game){
    if(!g.free(q.x,q.z))return say('無法通行')
    close();g.manual();g.walkTo(q)
   }
-  line('世界地圖 · 跨區須向 NPC 確認付費')
+  line('區域一覽 · 回村免費，前往野外每次 $5000')
   g.names.forEach((name,i)=>{
+   if(i===2)return
    const r=row(name+' Lv.'+maps[i]+'　'+(g.groups[i].join('、')||'安全區'))
-   btn(i===g.zone?'區內尋路':g.zone?'回村說明':i===2?'找報名員':'找傳送師',()=>route(i),r)
+   btn(i===g.zone?'區內尋路':g.zone?'回村說明':'找傳送師',()=>route(i),r)
   })
-  if(!g.zone)for(const a of g.actors[0])btn(a.type,()=>{close();g.manual();g.walkTo(a.root.position.clone())})
+  if(!g.zone)for(const a of g.actors[0])if(a!==g.actors[0][2])btn(a.type,()=>{close();g.manual();g.walkTo(a.root.position.clone())})
  }
  function role(){
   const s=stats()
-  line(d.name+'　'+d.title+'　'+classes[d.job]+'　Lv.'+d.level+' / 50\n經驗 '+d.xp+' / '+d.level*20+'　攻擊 '+s.attack+'　防禦 '+s.def+'　戰力 '+s.power)
-  btn('切換外觀',()=>{close();$('job').click()})
+  line(d.name+'　'+d.title+'　'+classes[d.job]+'　Lv.'+d.level+' / 50\n經驗 '+d.xp+' / '+StarStore.need(d.level)+'　攻擊 '+s.attack+'　防禦 '+s.def+'　戰力 '+s.power)
+  line('裝備屬性待 Boss 拍板')
+  btn('登出換角',logout)
+ }
+ function logout(){
+  if(!g.sync())return say('存檔失敗，暫停登出')
+  g.manual();sessionStorage.setItem('star.picker','1');hall.leave();show('選擇角色')
+ }
+ function picker(){
   line('1 服 · 本機角色　目前裝置限定，無需密碼。不同分頁請選不同角色。')
   const remember=field('checkbox','');remember.checked=true;node('span',page,'記住角色')
   for(const a of accounts()){
    const r=row(a.name+'　'+classes[a.job]+' '+a.level+'　'+g.names[a.zone])
+   btn('進入',()=>{if(hall.online.has(a.name))return say('該角色正在另一分頁');const err=select(a.name,null,null,remember.checked);if(err)say(err)},r)
    if(a.name===d.name)continue
-   btn('進入',()=>{if(hall.online.has(a.name))return say('該角色正在另一分頁');g.sync();select(a.name,null,null,remember.checked)},r)
    btn('刪除',()=>ask('刪除 '+a.name,'等待 10 秒後再次確認。',()=>{
     if(hall.online.has(a.name))return say('角色在線上')
     const key='sk2:'+a.name,at=Number(sessionStorage.getItem('delete:'+key))
     if(!at){sessionStorage.setItem('delete:'+key,Date.now());return say('已開始等待，10 秒後重新確認刪除')}
     if(Date.now()-at<10000)return say('尚在等待')
     for(const suffix of ['',':bak',':pos'])localStorage.removeItem(key+suffix)
-    sessionStorage.removeItem('delete:'+key);show('角色')
+    sessionStorage.removeItem('delete:'+key);show('選擇角色')
    }),r)
   }
   line('建立新角色 · 起始配點待定')
@@ -143,7 +157,7 @@ function kingdomSystems(game){
     show('設置')
    }
   }
-  btn('說明',()=>{close();$('job').click()});btn('切換角色',()=>show('角色'))
+  btn('說明',()=>{close();g.help()});btn('登出換角',logout)
  }
  function bot(){
   const a=d.auto,l=g.log
@@ -153,10 +167,10 @@ function kingdomSystems(game){
   number(a,'min','最低等級',1,50);number(a,'max','最高等級',1,50)
   const kinds=['全部',...g.groups[g.zone]]
   list(kinds,Math.max(0,kinds.indexOf(a.kind)),v=>{a.kind=kinds[v]},row('怪物種類'))
-  for(const [k,text,opts] of [['full','背包滿',['停止','回村']],['death','死亡',['回村','羽毛']]])list(opts,opts.indexOf(a[k]),i=>{a[k]=opts[i]},row(text+(k==='full'?' · 回村扣 $5000':'')))
+  for(const [k,text,opts] of [['full','背包滿',['停止','回村']],['death','死亡',['回村','羽毛']]])list(opts,opts.indexOf(a[k]),i=>{a[k]=opts[i]},row(text+(k==='full'?' · 免費回村':'')))
   btn('指定掛機技能',()=>show('技能'));btn('喝水設定',()=>show('設置'))
  }
- const views={背包:null,角色:role,裝備:null,技能:null,寵物:null,地圖:map,任務:null,掛機:bot,商店:null,倉庫:null,簽到:null,成就:null,好友:null,組隊:null,聊天:null,排行:null,郵件:null,設置:settings,公告:null,...ledger(ui),...hall.views,...quests.views}
+ const views={選擇角色:picker,背包:null,角色:role,裝備:null,技能:null,寵物:null,地圖:map,任務:null,掛機:bot,商店:null,倉庫:null,簽到:null,成就:null,好友:null,組隊:null,聊天:null,排行:null,郵件:null,設置:settings,公告:null,...ledger(ui),...hall.views,...quests.views}
  function shortcut(i){
   if(title||!$('talk').hidden)return
   const v=d.quick[i]
@@ -171,7 +185,7 @@ function kingdomSystems(game){
    b.onclick=()=>shortcut(i)
   })
  }
- $('exit').onclick=close;$('menu').onclick=()=>show('背包');$('radar').onclick=()=>show('地圖')
+ $('tasks').onclick=()=>show('任務');$('exit').onclick=close;$('menu').onclick=()=>show('背包');$('radar').onclick=()=>show('地圖')
  $('auto').onclick=g.toggle
  $('pvp').onclick=()=>{
   if(!g.zone)return say('安全區禁止 PVP')
@@ -188,8 +202,8 @@ function kingdomSystems(game){
  function hud(dt,t){
   if(!g.zone)pvp=false
   $('pvp').classList.toggle('on',pvp);$('auto').classList.toggle('on',g.auto)
-  $('xp').style.width=(d.level===50?100:100*d.xp/(20*d.level))+'%'
-  $('xp').parentNode.dataset.label='EXP '+Math.floor(d.level===50?100:d.xp*5/d.level)+'%'
+  $('xp').style.width=(d.level===50?100:100*d.xp/StarStore.need(d.level))+'%'
+  $('xp').parentNode.dataset.label='EXP '+Math.floor(d.level===50?100:d.xp*100/StarStore.need(d.level))+'%'
   $('effects').textContent=Object.entries(g.effects).filter(([,v])=>v>0).map(([k,v])=>k+Math.ceil(v)+'s').join(' ')
   time-=dt;if(time>0)return;time=.18
   if(StarStore.failed)say('無法安全存檔，請保留目前分頁')
@@ -198,5 +212,5 @@ function kingdomSystems(game){
   for(let i=0;i<8;i++)$('quick').children[i].disabled=g.cooldown[d.quick[i]]>0
  }
  updateKeys();apply()
- return {show,close,current,hud,hall,say,note:hall.note,symbol:quests.symbol}
+ return {show,close,current,hud,hall,say,note:hall.note,symbol:quests.symbol,count:quests.count,logout}
 }

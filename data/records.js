@@ -12,7 +12,18 @@ const StarStore=(()=>{
  const gearId=(job,i,t=0,n=0)=>classes[job]+'·'+tiers[t]+gear[job][i]+' +'+n
  const catalog={}
  for(let j=0;j<4;j++)for(let t=0;t<6;t++)for(let i=0;i<9;i++)for(let n=0;n<=10;n++)
-  catalog[gearId(j,i,t,n)]={job:j,t,i,n,value:1+t*2+n,level:levels[t]}
+  catalog[gearId(j,i,t,n)]={job:j,t,i,n,level:levels[t]}
+ // 委託裝備保留實際等級。外觀沿用最近一階的圖示，強化不會重設等級。
+ function rewardGear(job,i,lv,n=0){
+  const t=Math.max(0,levels.findLastIndex(v=>v<=lv))
+  return lv===levels[t]?gearId(job,i,t,n):classes[job]+'·Lv.'+lv+' 基礎'+gear[job][i]+' +'+n
+ }
+ for(let j=0;j<4;j++)for(let lv=1;lv<=50;lv++)for(const i of [0,3])for(let n=0;n<=10;n++){
+  const k=rewardGear(j,i,lv,n)
+  catalog[k]??={job:j,i,n,t:Math.max(0,levels.findLastIndex(x=>x<=lv)),level:lv}
+ }
+ // TODO 經驗曲線暫供測試。25 級後每級需求增幅加大。
+ const need=lv=>lv*20+Math.max(0,lv-24)*40
  const fresh=(name,job=0,female=false)=>({
   version:2,name,job,female,level:5,xp:0,gold:50000,hp:100,mp:100,bank:0,zone:0,loc:null,
   bag:{'紅藥水':10,'藍藥水':6,'肉':6,'胡蘿蔔':5,'武器石':6,'防具石':5,'技能書':1,'復活羽毛':1},
@@ -52,7 +63,7 @@ const StarStore=(()=>{
   if(job!=null)localStorage.setItem(prefix+n,JSON.stringify(fresh(n,job,female)))
   sessionStorage.setItem(active,n)
   if(remember)localStorage.setItem(active,n);else localStorage.removeItem(active)
-  swapping=true;location.reload()
+  sessionStorage.removeItem('star.picker');swapping=true;location.reload()
  }
  function give(item,n=1,bag=d.bag){
   if(!item||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=40))return false
@@ -61,8 +72,8 @@ const StarStore=(()=>{
   return true
  }
  function stats(){
-  const values=d.worn.map(id=>catalog[id]?.value||0)
-  return {attack:22+Math.max(0,d.level-5)+values[0]*4+values[1]*2,def:values.slice(2).reduce((a,b)=>a+b,0),power:values.reduce((a,b)=>a+b,0)*10+d.level*12}
+  // 保留原試玩角色的基礎戰鬥力，正式裝備屬性待 Boss 拍板。
+  return {attack:28+Math.max(0,d.level-5),def:0,power:d.level*12}
  }
- return {d,day,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
+ return {d,day,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
 })()

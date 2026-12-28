@@ -2,6 +2,35 @@
 // 僅在瀏覽器測試端注入模擬時鐘，不在遊戲內保留免付費入口。
 module.exports=async({send,evaluate,snapshot})=>{
  const run=fn=>evaluate('('+fn.toString()+')()')
+ const drift=await run(()=>{
+  const {hero,boots,move,walkTo,free,keys,game}=world3D,p=hero.position
+  const saved=p.clone(),turn=hero.rotation.y
+  const result=[]
+  for(const run of [false,true]){
+   p.set(0,0,9);hero.rotation.y=Math.PI
+   walkTo(new THREE.Vector3(0,0,55))
+   if(run)keys.add('ShiftLeft')
+   const planted=[null,null]
+   let max=0,samples=0
+   for(let i=0;i<300;i++){
+    move(1/60)
+    if(!free(p.x,p.z))throw Error('步態測試穿牆')
+    boots.forEach((b,j)=>{
+     if(!b.userData.planted||i<100){planted[j]=null;return}
+     const point=b.getWorldPosition(new THREE.Vector3())
+     if(!planted[j])planted[j]=point.clone()
+     max=Math.max(max,point.distanceTo(planted[j]))
+     samples++
+    })
+   }
+   keys.clear();game.manual()
+   if(samples<70||max>.035)throw Error('腳底偏移 '+max+' '+samples)
+   result.push([samples,max])
+  }
+  p.copy(saved);hero.rotation.y=turn
+  return result
+ })
+ console.log('直行步態落腳採樣與最大偏移（公尺）',drift)
  const test=await run(()=>{
   const {game:g,hero,body,free,frame,move,keys,camera}=world3D,p=hero.position
   const el=id=>document.getElementById(id),press=id=>el(id).click(),choose=i=>el('actions').children[i].click()
@@ -24,26 +53,25 @@ module.exports=async({send,evaluate,snapshot})=>{
    keys.clear();check(p.distanceTo(start)>.25,'無法行走')
   }
   p.set(0,0,6.2);tick(1)
-  const height=new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y
+  const height=new THREE.Box3().setFromObject(body).expandByObject(world3D.hips).getSize(new THREE.Vector3()).y
   const npc=new THREE.Box3().setFromObject(g.actors[0][0].torso).getSize(new THREE.Vector3()).y
-  check(Math.abs(height-npc)<.34&&height<2,'人物比例 '+height+' '+npc)
-  for(let i=0;i<4;i++){press('job');choose(i);choose(4);choose(4);press('cancel')}
-  press('job');choose(0);press('cancel')
+  check(height>1.45&&height<npc&&height<1.85,'人物比例 '+height+' '+npc)
+  press('job');check(g.sys.current()==='角色'&&!el('page').textContent.includes('切換外觀'),'角色');g.sys.close()
   talk(-2,5);check(g.sys.current()==='商店','武器商店');g.sys.close();press('gear');check(el('page').textContent.includes('長劍'),'領裝');g.sys.close()
   talk(2,5);check([...el('actions').children].length===6&&[...el('actions').children].every(x=>x.textContent.includes('$5000')),'標價')
   choose(0);check(g.gold===50000&&g.zone===0,'未確認扣款');choose(1);check(g.gold===50000,'取消')
   visit(0);check(g.gold===45000&&g.zone===1,'扣款')
   tick(39);check(g.actors[1].every(a=>a.root.position.distanceTo(p)>=8)&&g.hp===100,'安全距離')
   press('strike');tick(13);check(g.actors[1][0].hp===65,'隔空傷害')
-  p.set(0,0,-.5);tick(1);press('skill');tick(10);check(!g.actors[1][0].root.visible,'重擊')
+  p.set(0,0,-.5);g.manual();tick(1);press('skill');tick(10);check(!g.actors[1][0].root.visible,'重擊')
   back();check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
-  const earned=g.gold-40000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
+  const earned=g.gold-45000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
   try{
-   Date.prototype.getHours=()=>19;talk(4.4,2);choose(0);choose(0);check(g.zone===0&&g.gold===40000+earned,'非開放時間')
-   Date.prototype.getHours=()=>20;talk(4.4,2);choose(0);check(g.gold===40000+earned,'未確認報名');choose(0)
+   Date.prototype.getHours=()=>19;talk(4.4,2);choose(0);choose(0);check(g.zone===0&&g.gold===45000+earned,'非開放時間')
+   Date.prototype.getHours=()=>20;talk(4.4,2);choose(0);check(g.gold===45000+earned,'未確認報名');choose(0)
   }finally{Date.prototype.getHours=old}
   tick(1);frame()
-  check(g.zone===2&&g.gold===15000+earned&&g.target.type==='深海海妖王','首領報名')
+  check(g.zone===2&&g.gold===20000+earned&&g.target.type==='深海海妖王','首領報名')
   const visible=v=>{const q=v.clone().project(camera);return Math.abs(q.x)<.98&&Math.abs(q.y)<.99&&q.z<1}
   check(visible(p)&&visible(p.clone().setY(2.33))&&visible(g.target.root.position.clone().setY(5.35)),'首領構圖')
   const spawn=p.clone()
@@ -97,11 +125,11 @@ module.exports=async({send,evaluate,snapshot})=>{
  })
  console.log('四尺寸 HUD、血條、四種紅圈內外、首領擊敗及回村通過')
  for(let batch=0;batch<2;batch++){
-  await evaluate('StarStore.d.gold=50000;StarStore.save();true')
+  await evaluate('StarStore.d.gold=25000;StarStore.save();true')
   await send('Page.reload')
   for(let n=0;n<80;n++){
    await new Promise(r=>setTimeout(r,250))
-   if(await evaluate('!!window.world3D && world3D.game.gold===50000'))break
+   if(await evaluate('!!window.world3D && world3D.game.gold===25000'))break
   }
   await evaluate('('+function(start){
    const {game:g,hero,frame,free}=world3D,p=hero.position

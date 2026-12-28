@@ -28,7 +28,7 @@ function launch(){
  sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.035;sun.shadow.bias=-.00035;scene.add(sun)
  const villageRoot=new T.Group();scene.add(villageRoot)
  const village=buildVillage(villageRoot),hero=new T.Group(),body=new T.Group()
- hero.scale.setScalar(.79);hero.add(body);scene.add(hero)
+ hero.scale.setScalar(.73);hero.add(body);scene.add(hero)
  const silver=0xb3c3d6,gold=0xefbb51,dark=0x26273e,red=0x163c78
  function piece(parent,c,x,y,z,w,h,d,geo=new T.BoxGeometry()){
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,metalness:c===silver||c===gold?.36:.04,roughness:.55}))
@@ -64,14 +64,17 @@ function launch(){
   }
   verts.needsUpdate=true;cloth.computeVertexNormals()
  }
- const legs=[],arms=[],knees=[],boots=[]
+ const legs=[],arms=[],knees=[],boots=[],hips=new T.Group()
+ hero.add(hips)
  let pace=0,sprint=0,bank=0,clockCloth=0
  for(const side of [-1,1]){
   const leg=limb(side*.155,.93),arm=limb(side*.4,1.52)
+  hips.add(leg)
   const knee=new T.Group();leg.add(knee);knee.position.y=-.45;knees.push(knee);legs.push(leg);arms.push(arm)
   piece(leg,dark,0,-.31,0,.231,.55,.26)
   piece(knee,silver,0,-.19,0,.25,.43,.28,new T.CylinderGeometry(.54,.41,1,8))
-  boots.push(piece(knee,dark,0,-.37,-.047,.26,.18,.38))
+  const ankle=new T.Group();ankle.position.y=-.37;knee.add(ankle);boots.push(ankle)
+  piece(ankle,dark,0,0,-.047,.26,.18,.38)
   piece(arm,dark,0,-.32,0,.195,.63,.22)
   piece(arm,silver,0,-.06,0,.38,.36,.49,shape())
   piece(arm,gold,0,-.14,0,.37,.06,.42,shape())
@@ -100,7 +103,7 @@ function launch(){
  try{const [x,z]=JSON.parse(localStorage.getItem(saveKey));if(Number.isFinite(x)&&Number.isFinite(z)&&free(x,z))pos.set(x,0,z)}catch{}
  function save(){if(game?.zone)return;try{localStorage.setItem(saveKey,JSON.stringify([pos.x,pos.z]))}catch{}}
  addEventListener('pagehide',save)
- let yaw=.34,pitch=.145,radius=5.64,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
+ let yaw=.34,pitch=.22,radius=8.3,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
  const trail=pos.clone()
  function frame(dt=.016){
   if(trail.distanceToSquared(pos)>1||game?.zone===2)trail.copy(pos)
@@ -121,7 +124,7 @@ function launch(){
   if(game.paused||!document.getElementById('talk').hidden){drag=null;return}
   if(!drag.moved){
    ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
-   if(game.select(ray)){drag=null;return}
+   if(game.select(ray,e.clientX,e.clientY)){drag=null;return}
    const p=ray.ray.intersectPlane(plane,new T.Vector3())
    StarStore.d.clicked=true;game.manual();walkTo(p)
   }
@@ -141,10 +144,11 @@ function launch(){
  const zoom=n=>radius=T.MathUtils.clamp(radius+n,4,15)
  document.getElementById('plus').onclick=()=>zoom(-1.4)
  document.getElementById('minus').onclick=()=>zoom(1.4)
- document.getElementById('home').onclick=()=>{yaw=game.zone===2?0:.34;pitch=game.zone===2?.38:.145;radius=game.zone===2?13.5:5.64}
+ document.getElementById('home').onclick=()=>{yaw=game.zone===2?0:.34;pitch=game.zone===2?.38:.22;radius=game.zone===2?13.5:8.3}
  canvas.onwheel=e=>zoom(Math.sign(e.deltaY))
  function move(dt){
-  if(game.locked||!document.getElementById("talk").hidden)return
+  if(!document.getElementById("talk").hidden)return
+  if(game.locked){stridePose(0,false,dt);return}
   const f=(a,b)=>Number(keys.has(a)||keys.has(b))
   let x=jx+f('KeyD','ArrowRight')-f('KeyA','ArrowLeft'),z=jz+f('KeyS','ArrowDown')-f('KeyW','ArrowUp')
   let dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=z*Math.cos(yaw)-x*Math.sin(yaw)
@@ -156,42 +160,47 @@ function launch(){
   const running=keys.has("ShiftLeft")||keys.has("ShiftRight")||Math.hypot(jx,jz)>.93
   const l=Math.hypot(dx,dz),step=Math.min((running?5.1:3.18)*dt*(game?.speed||1),dest?l:Infinity),old=pos.clone()
   if(l>.06){
-   const X=pos.x+dx/l*step,Z=pos.z+dz/l*step
-   if(free(X,Z))pos.set(X,0,Z)
-   else if(free(X,pos.z))pos.x=X
-   else if(free(pos.x,Z))pos.z=Z
    const delta=Math.atan2(-dx,-dz)-hero.rotation.y
-   const turn=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*13))
+   const turn=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*16))
    bank=T.MathUtils.clamp(bank-turn*.31,-.36,.36);hero.rotation.y+=turn
+   const advance=step*Math.max(0,Math.cos(delta-turn))
+   const X=pos.x+dx/l*advance,Z=pos.z+dz/l*advance
+   if(free(X,Z))pos.set(X,0,Z)
+   else if(Math.abs(X-pos.x)>1e-5&&free(X,pos.z))pos.x=X
+   else if(free(pos.x,Z))pos.z=Z
   }
   const dist=pos.distanceTo(old)
-  if(!dist&&l>.06){dest=null;path=[]}
+  if(!dist&&l>.06&&Math.cos(Math.atan2(-dx,-dz)-hero.rotation.y)>.08){dest=null;path=[]}
+  stridePose(dist,running,dt)
+ }
+ function stridePose(dist,running,dt){
   const ease=1-Math.exp(-dt*13)
   sprint+=((running&&dist?1:0)-sprint)*ease
   pace+=((dist?1:0)-pace)*ease
   // 以實際位移決定相位。著地腳相對髖部向後移，擺動腳屈膝再落地。
-  const stride=1.62+.7*sprint,stance=.43-.145*sprint
+  const stride=1.50+.65*sprint,stance=.43-.145*sprint
   phase=(phase+dist/stride)%1
   clockCloth+=dt*2+dist*2.3
   const swing=Math.cos((phase-stance*.5+.25)*Math.PI*2)*pace
   const dip=Math.cos((phase-stance*.5)*4*Math.PI)
-  body.position.y=.006-pace*(.086-.047*dip)
+  hips.position.y=body.position.y=-.02-pace*(.083+.018*sprint-.058*dip)
   body.rotation.x=-.042*pace-.095*sprint;body.rotation.z=.02*swing+bank*.11
-  body.rotation.y=-.067*swing-bank*.42
+  if(!game.locked)body.rotation.y=-.067*swing-bank*.42
   legs.forEach((leg,i)=>{
    const u=(phase+i*.5)%1,t=Math.max(0,(u-stance)/(1-stance))
    const lift=Math.sin(Math.PI*t)**2
-   const forward=pace*stride/.79*(u<stance?stance*.5-u:-stance*.5+stance*t*t*(3-2*t))
-   const down=.83+body.position.y-(.18+.14*sprint)*lift*pace
+   const forward=pace*stride/.73*(u<stance?stance*.5-u:-stance*.5+stance*t*t*(3-2*t))
+   const down=.84+hips.position.y-(.20+.14*sprint)*lift*pace
    const bend=Math.acos(T.MathUtils.clamp((down*down+forward*forward-.45**2-.37**2)/(.9*.37),-1,1))
-   leg.rotation.x=Math.atan2(forward,down)+Math.atan2(.37*Math.sin(bend),.45+.37*Math.cos(bend))-body.rotation.x
+   leg.rotation.x=Math.atan2(forward,down)+Math.atan2(.37*Math.sin(bend),.45+.37*Math.cos(bend))
    knees[i].rotation.x=-bend
-   boots[i].rotation.x=bend-leg.rotation.x-body.rotation.x-.32*lift*pace
-   arms[i].rotation.x=(i?1:-1)*forward*(.86+sprint*.52)
+   boots[i].rotation.x=bend-leg.rotation.x-.32*lift*pace
+   boots[i].userData.planted=u<stance&&pace>.995
+   if(!game.locked)arms[i].rotation.x=(i?1:-1)*forward*(.86+sprint*.52)
   })
   bank*=Math.exp(-dt*6);drape(clockCloth,pace*.65+sprint*.35,bank)
  }
- game=adventure({renderer,walkTo,scene,hero,body,arms,village,villageRoot,camera,sky,free,outfit,stop(){dest=null;path=[]},travel(id){spawn();yaw=id===2?0:.2;pitch=id===2?.38:.31;radius=id===2?13.5:8.6;if(id===2)pos.set(0,0,5.9);body.rotation.y=arms[1].rotation.z=0}})
+ game=adventure({renderer,walkTo,scene,hero,body,arms,village,villageRoot,camera,sky,free,outfit,stop(){dest=null;path=[]},travel(id){spawn();yaw=id===2?0:.2;pitch=id===2?.38:.31;radius=id===2?13.5:10.4;if(id===2)pos.set(0,0,5.9);body.rotation.y=arms[1].rotation.z=0}})
  const mood=atmosphere(scene,hero,game,sun)
  const clock=new T.Clock()
  let lastFrame=0
@@ -203,6 +212,6 @@ function launch(){
  }
  tick()
  document.getElementById('error').hidden=true
- return {game,hero,scene,renderer,camera,free,move,save,keys,frame,body,arms,walkTo}
+ return {game,hero,scene,renderer,camera,free,move,save,keys,frame,body,arms,walkTo,boots,hips}
 }
 try{window.world3D=launch()}catch(e){document.getElementById('error').textContent='無法啟動 3D 場景，請確認瀏覽器可使用 WebGL。';throw e}
