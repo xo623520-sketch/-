@@ -2,16 +2,18 @@
 [CmdletBinding()]
 param([switch]$Preview)
 $ErrorActionPreference='Stop'
-$base=Join-Path (Split-Path $PSScriptRoot -Parent) '蒼藍幻想-最新進度包'
+$root=Split-Path $PSScriptRoot -Parent
+$base=Join-Path $root '01-蒼藍幻想'
 if(!(Test-Path -LiteralPath $base)){return}
 $current=Join-Path $base '新版'
-$archive=Join-Path $base '舊版'
-$inbox=Join-Path $current '00-更新放這裡'
-foreach($dir in $base,$current,$archive,$inbox){
+$history=Join-Path $root '04-歷史版本封存'
+$archive=Join-Path $history '進度包舊版'
+$inbox=Join-Path $root '02-奶茶更新放這裡'
+foreach($dir in $base,$current,$history,$archive,$inbox){
  $obj=Get-Item -LiteralPath $dir -Force
  if(!$obj.PSIsContainer -or $obj.LinkType -or $obj.FullName -cne $dir){throw "非正常資料夾 $dir"}
 }
-if(Get-ChildItem -LiteralPath $base -Force -Recurse -Attributes ReparsePoint){throw '進度包包含連結，請先確認路徑'}
+if(Get-ChildItem -LiteralPath $base,$inbox,$archive -Force -Recurse -Attributes ReparsePoint){throw '進度包包含連結，請先確認路徑'}
 $allowed='01-現行規格','02-拍板圖片','03-分類素材','04-參考資料','05-原始壓縮包'
 $live=@(foreach($dir in $allowed){Get-ChildItem -LiteralPath (Join-Path $current $dir) -Recurse -File})
 $queue=@(Get-ChildItem -LiteralPath $inbox -File -Recurse|Sort-Object LastWriteTimeUtc -Descending)
@@ -23,11 +25,11 @@ foreach($same in ($hash.GetEnumerator()|Group-Object Value|Where-Object Count -g
  Write-Output ('相同內容，分用途保留 '+($names -join '、'))
 }
 foreach($outside in Get-ChildItem -LiteralPath $base -Force){
- if($outside.Name -notin '新版','舊版','00-資料總覽.html'){Write-Warning ('外層新增資料待整理 '+$outside.Name)}
+ if($outside.Name -notin '新版','00-資料總覽.html','啟動遊戲.lnk','開發規格.lnk'){Write-Warning ('外層新增資料待整理 '+$outside.Name)}
 }
 function Move-ReviewedFile([string]$Source,[string]$Target){
  $full=[IO.Path]::GetFullPath($Target)
- if(!$Source.StartsWith($current+'\') -or (!$full.StartsWith($archive+'\') -and !$full.StartsWith($current+'\')) -or (Test-Path -LiteralPath $full)){throw "路徑有衝突 $full"}
+ if((!$Source.StartsWith($current+'\') -and !$Source.StartsWith($inbox+'\')) -or (!$full.StartsWith($archive+'\') -and !$full.StartsWith($current+'\')) -or (Test-Path -LiteralPath $full)){throw "路徑有衝突 $full"}
  if(!$Preview){
   [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($full))|Out-Null
   Move-Item -LiteralPath $Source -Destination $full -ErrorAction Stop

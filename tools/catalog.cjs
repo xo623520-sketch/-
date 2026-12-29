@@ -1,8 +1,8 @@
 'use strict'
 // 本機素材索引。僅在指定進度包建立導覽，不匯入遊戲，不修改原圖。
 const fs=require('node:fs'),path=require('node:path')
-const base=path.resolve(__dirname,'../蒼藍幻想-最新進度包')
-const paths=['01-現行規格','02-拍板圖片','03-分類素材','04-參考資料','05-原始壓縮包','舊版','00-更新放這裡'].map(p=>p==='舊版'?p:'新版/'+p)
+const base=path.resolve(__dirname,'../01-蒼藍幻想')
+const paths=['01-現行規格','02-拍板圖片','03-分類素材','04-參考資料','05-原始壓縮包','舊版','00-更新放這裡'].map(p=>p==='舊版'?'../04-歷史版本封存/進度包舊版':p==='00-更新放這裡'?'../02-奶茶更新放這裡':'新版/'+p)
 const list=p=>fs.readdirSync(path.join(base,p),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true})).flatMap(e=>{
  const q=p+'/'+e.name
  if(e.isSymbolicLink())throw Error('請檢查連結 '+q)
@@ -18,7 +18,7 @@ const card=p=>{
 }
 const grid=files=>'<div class="grid">'+files.map(card).join('')+'</div>'
 const labels=['現行規格','拍板圖片','分類素材','參考資料','原始壓縮包','舊版 · 歷史文件','更新放這裡']
-const hints=['規格有衝突時，優先看晚間統整版，再依後續拍板逐項更新。','已確認美術方向。是否已套用，請對照遊戲實際畫面。','依用途整理，含候選圖與初版特效。未確認的圖不直接進遊戲。','僅供構圖、操作與節奏參考。','原始交付留存。解壓後的舊指令不會取代現行規格。','僅供追溯，禁止套用。','更新請放入「新版／00-更新放這裡」。下次發布會比對相同項目，不會刪除不同項目的拍板資料。']
+const hints=['規格有衝突時，優先看晚間統整版，再依後續拍板逐項更新。','已確認美術方向。是否已套用，請對照遊戲實際畫面。','依用途整理，含候選圖與初版特效。未確認的圖不直接進遊戲。','僅供構圖、操作與節奏參考。','原始交付留存。解壓後的舊指令不會取代現行規格。','僅供追溯，禁止套用。','更新請放入「02-奶茶更新放這裡」。下次發布會比對相同項目，不會刪除不同項目的拍板資料。']
 const heading=i=>'<h2>'+labels[i]+' <small>'+groups[i].length+' 份</small></h2><p>'+hints[i]+'</p>'
 let html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>蒼藍幻想 · 資料總覽</title>
 <style>

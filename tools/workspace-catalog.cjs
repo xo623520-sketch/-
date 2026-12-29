@@ -1,9 +1,9 @@
 'use strict'
 // 只索引本機開發資料，不變更來源，不進入存檔、認證、瀏覽器設定或其他工程。
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto')
-const root=path.resolve(__dirname,'..'), pack='蒼藍幻想-最新進度包', out='00-遊戲創作總覽.html'
-const dirs=['03-美術素材','04-裝備與道具','05-技能與動作','06-地圖與建築','07-音樂與音效','08-企劃與數值','09-參考影片','90-舊版封存','91-測試資料','99-其他專案']
-const live=pack+'/新版', inbox=live+'/00-更新放這裡'
+const root=path.resolve(__dirname,'..'), pack='01-蒼藍幻想', out='00-遊戲創作總覽.html'
+const dirs=['03-美術與企劃資料','04-歷史版本封存','05-其他專案']
+const live=pack+'/新版', inbox='02-奶茶更新放這裡'
 const groups=new Map(), hashes=new Map(), names=new Map()
 const abs=p=>path.join(root,p)
 const entries=p=>fs.readdirSync(abs(p),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true}))
@@ -22,12 +22,13 @@ function walk(group,p){
   if(e.name.startsWith('.')||e.isSymbolicLink()||/^(saves?|node_modules|private|認證|存檔)$/i.test(e.name))continue
   const child=p+'/'+e.name
   if(e.isDirectory())walk(group,child)
-  else if(e.isFile()&&child!==pack+'/00-資料總覽.html')record(child.startsWith(inbox+'/')?'待整理':group,child)
+  else if(e.isFile())record(group===dirs[0]?child.split('/')[1]:group,child)
  }
 }
 const roots=entries(''),known=new Set(roots.filter(e=>e.isDirectory()).map(e=>e.name))
 if(!known.has(pack)||!known.has(dirs[0]))process.exit(0)
-for(const [title,p] of [['新版資料',live],['進度包舊版',pack+'/舊版'],...dirs.map(d=>[d,d]),...['首發圖片包','assets','data','css','tools','attack-frames','motion-frames','monster-frames'].map(d=>[d,d])]){
+if(fs.lstatSync(abs(pack)).isSymbolicLink())throw Error('請確認資料來源')
+for(const [title,p] of [['新版資料',live],['待整理',inbox],...dirs.map(d=>[d,d]),...['首發圖片包','assets','data','css','tools','attack-frames','motion-frames','monster-frames'].map(d=>[d,d])]){
  if(!known.has(p.split('/')[0])||!fs.existsSync(abs(p))||fs.lstatSync(abs(p)).isSymbolicLink())continue
  walk(title,p)
 }
