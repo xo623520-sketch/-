@@ -53,6 +53,7 @@ foreach($f in $Files){
  if($LASTEXITCODE -ne 1){throw "檔案被排除 $f"}
  if(Select-String -LiteralPath $f -Quiet -Pattern '-----BEGIN (?:\w+ )?PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{32,}|github_pat_[a-zA-Z0-9_]{40,}'){throw "可能包含密鑰 $f"}
 }
+if(!$CheckOnly){& "$PSScriptRoot/sync-catalog.ps1"}
 $before=@($Files|ForEach-Object {(Get-FileHash -LiteralPath $_).Hash}) -join ','
 Invoke-CheckedCommand node @('tools/check.cjs')
 & "$PSScriptRoot/edit-lock.ps1" Verify -Ticket $Ticket
@@ -76,5 +77,6 @@ $sha=git rev-parse HEAD
 $confirmed=Invoke-CheckedCommand git @('ls-remote','--heads','origin',$ref)
 if(($confirmed -split '\s+')[0] -ne $sha){throw '遠端提交未同步'}
 Write-Output "遠端已確認 $branch $sha"
+& "$PSScriptRoot/sync-catalog.ps1" -Preview
 Invoke-CheckedCommand $gh @('api',"repos/$repo",'--jq','{default_branch,has_pages}')
 Write-Output '推送已完成，網站發布結果須另行核對。'
