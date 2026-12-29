@@ -15,8 +15,18 @@ function azureMarket(ui){
  const fees=[[50,300,0],[150,950,50],[300,2000,200],[500,3500,500],[1000,7500,1500]]
  let section='精選禮包'
  function payment(label){
-  ui.clear();line('模擬付款 · '+label);line('此為試玩預覽，不會扣款，也不會發放付費商品。')
-  btn('取消付款',()=>show('商城'));btn('返回商城',()=>show('商城'))
+  ui.clear()
+  const ticket=box('checkout')
+  itemIcon(ticket,label.startsWith('首充')?'精選禮包':'魔力水晶')
+  const title=document.createElement('strong');title.textContent=label;ticket.append(title)
+  const note=document.createElement('p');ticket.append(note)
+  note.textContent='付款預覽 · 不會扣款或發放商品'
+  const approve=btn('確認試算',()=>{
+   approve.remove();cancel.remove()
+   note.textContent='試算完成 · 未扣款，未發放商品'
+   btn('返回商城',()=>show('商城'),ticket)
+  },ticket,true)
+  const cancel=btn('取消付款',()=>show('商城'),ticket)
  }
  function mall(){
   line('◆ '+d.diamonds.toLocaleString()+' 藍鑽')
@@ -50,7 +60,7 @@ function azureMarket(ui){
   }else if(section==='限時特惠'){
    card('精選禮包','櫻花狐 · 首充限定')
    line('首次儲值 · 櫻花狐與整套 +1 裝備，1 級可穿、10 級強度，不可強化或交易。')
-   btn('首充 $50 · 直接付款',()=>payment('首充 $50'))
+   btn('首充 $50 · 預覽付款',()=>payment('首充 $50'))
   }else{
    for(const k of section==='道具'?['加速藥水','喇叭']:['改名卡','背包擴充','倉庫擴充'])btn('尚未開放',()=>{},card(k)).disabled=true
   }

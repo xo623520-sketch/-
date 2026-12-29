@@ -75,7 +75,8 @@ module.exports=async({send,evaluate,snapshot})=>{
   tick(39);check(g.actors[1].every(a=>a.root.position.distanceTo(p)>=8)&&g.hp===212,'安全距離')
   press('strike');tick(13);check(g.actors[1][0].hp===80,'隔空傷害')
   p.set(0,0,-.5);g.manual();tick(1);press('skill');tick(14);press('strike');tick(10);check(!g.actors[1][0].root.visible,'重擊')
-  back();check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
+  check(el('combo').textContent.includes('連擊'),'命中回饋')
+  back();check(el('combo').hidden,'換圖結束連擊');check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
   g.api.gain(10000000);check(g.actors[2][0].max===65000&&g.actors[2][0].def===60,'首領能力');const earned=g.gold-45000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
   try{
    Date.prototype.getHours=()=>19;talk(4.4,2);choose(0);choose(0);check(g.zone===0&&g.gold===45000+earned,'非開放時間')

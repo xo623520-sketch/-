@@ -153,8 +153,9 @@ async function test(){
  const after=await evaluate('for(let i=0;i<18;i++)world3D.move(.03);world3D.hero.position.toArray()')
  assert.ok(Math.hypot(start[0]-after[0],start[2]-after[2])>.3,'點地移動')
  await send('Emulation.setTouchEmulationEnabled',{enabled:true})
+ const stick=await evaluate('(()=>{const b=document.getElementById("pad").getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,b.width*.35]})()')
  for(const type of ['touchStart','touchMove']){
-  await send('Input.dispatchTouchEvent',{type,touchPoints:[{x:type==='touchStart'?81:115,y:335}]})
+  await send('Input.dispatchTouchEvent',{type,touchPoints:[{x:stick[0]+(type==='touchStart'?0:stick[2]),y:stick[1]}]})
  }
  const saved=await evaluate('for(let i=0;i<12;i++)world3D.move(.03);world3D.save();world3D.hero.position.toArray()')
  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})

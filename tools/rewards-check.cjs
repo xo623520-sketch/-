@@ -13,9 +13,22 @@ module.exports=async({evaluate,snapshot})=>{
   const {d,need,catalog,rewardGear}=StarStore,{game:g}=world3D,ui=g.sys
   const $=s=>document.querySelector(s),btn=(s,i=0)=>[...document.querySelectorAll('#page button')].filter(b=>b.textContent===s)[i]
   const ok=(v,m)=>{if(!v)throw Error(m)}
+  if(ui.current()==='任務')$('#exit').click()
+  ok(!ui.current(),'關閉領獎面板')
+  const original=g.gold
+  d.gold=20000
   const before=g.gold
   $('#back').click();$('#actions button').click()
   ok(g.zone===0&&g.gold===before,'免費回村')
+  for(let j=0;j<2;j++){
+   g.tick(.05,0)
+   ok(!$('#use').hidden&&$('#use').textContent==='傳送師','回村後傳送師 '+[g.api.p.toArray(),$('#use').textContent,g.zone,ui.current()])
+   $('#use').click();$('#actions button').click();$('#actions button').click()
+   ok(g.zone===1&&g.gold===before-5000*(j+1),'回村後再次傳送')
+   $('#back').click();$('#actions button').click()
+  }
+  d.gold=original
+  ok(document.querySelectorAll('aside .azureIcon').length===7,'功能圖示')
   $('#menu').click()
   ok(!btn('寵物')&&$('#page .lootIcon'),'背包分類與圖示')
   ok(getComputedStyle($('#tabs')).display==='none','預設收合')
@@ -44,6 +57,8 @@ module.exports=async({evaluate,snapshot})=>{
   for(let i=0;i<10;i++){
    if(i){ui.show('村長');btn('願意').click()}
    const {n,type}=d.hunt
+   ui.hud(.3,0)
+   ok(!ui.current()&&$('#tracker').textContent.includes(type)&&$('#tracker').textContent.includes(g.api.names[d.hunt.id]),'接取自動追蹤')
    ui.count('深海海妖王');ok(!d.daily,'排除首領')
    for(let j=0;j<n-1;j++)ui.count(type)
    ui.show('任務');ok(btn('領取武器石').disabled,'不足不可領')
@@ -61,6 +76,10 @@ module.exports=async({evaluate,snapshot})=>{
   d.huntDate='昨天';ui.show('村長');ok(d.turns===0&&btn('願意'),'跨日重置')
   ui.show('商城');ok(btn('購買禮包'),'商城')
   btn('藍鑽充值').click();btn('$50　◆ 300').click();btn('取消付款').click()
+  const balance=d.diamonds
+  btn('$50　◆ 300').click();btn('確認試算').click()
+  ok($('#page').textContent.includes('未扣款')&&d.diamonds===balance,'試算不入帳')
+  btn('返回商城').click()
   ok(btn('$1000　◆ 7,500')&&d.diamonds===diamonds+20,'五檔與取消')
   btn('精選禮包').click();ok(btn('購買禮包').disabled&&!btn('確定'),'餘額不足禁止購買')
   ok(d.diamonds===diamonds+20,'餘額不足')
@@ -125,7 +144,7 @@ module.exports=async({evaluate,snapshot})=>{
   ;[...document.querySelectorAll('#page button')].find(b=>b.textContent==='建立並進入').click()
   return true
  })
- await wait("!!window.world3D&&StarStore.d.name==='逐風測試'&&StarStore.d.job===1")
+ await wait("!!window.world3D&&StarStore.d.name==='逐風測試'&&StarStore.d.job===1&&document.getElementById('heroLabel').textContent==='逐風測試'")
  await run(async()=>{
   if(StarStore.d.gold!==50000||StarStore.d.level!==5||StarStore.d.redeemed)throw Error('角色資料混用')
   world3D.game.sys.show('序號')

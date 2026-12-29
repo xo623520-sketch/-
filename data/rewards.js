@@ -57,7 +57,7 @@ function hunting(ui){
     if(!valid()||game.zone||game.p.distanceTo(game.actors[0][5].root.position)>3.65)return show('任務')
     const pool=game.groups.flatMap((group,id)=>id===2?[]:group.map((type,i)=>({type,id,n:Azure.monster(type,i)===300?25:50})))
     d.hunt=pool[Math.floor(Math.random()*pool.length)]
-    show('村長')
+    ui.close();say('已接取 · '+game.names[d.hunt.id]+'　'+d.hunt.type+' ×'+d.hunt.n)
    })
    btn('稍後再來',ui.close);return
   }

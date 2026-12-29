@@ -72,7 +72,11 @@ function journal(ui){
   while([d.moved,d.clicked,d.counts[1],d.collected,d.drank,d.skills.length>3,d.visits.length>1,d.pets.length][d.tutorial])d.tutorial++
   if(prev<8&&d.tutorial===8){give('紅藥水',5);say('教學完成 · 紅藥水 ×5')}
   hunt.reset()
-  tracker.textContent=d.hunt?d.hunt.type+' '+d.daily+'/'+d.hunt.n+(d.daily>=d.hunt.n?' · 領獎':''):steps[d.tutorial]||'每日 '+d.turns+'/10 次 · 藍鑽 '+(d.turns*2)+'/20'
+  const q=d.hunt
+  const label=q?(d.daily>=q.n?'可領獎':g.names[q.id])+' · '+q.type+'\n'+d.daily+' / '+q.n+' 隻　每日 '+d.turns+'/10':steps[d.tutorial]||'每日 '+d.turns+'/10 次 · 藍鑽 '+(d.turns*2)+'/20'
+  if(tracker.textContent!==label)tracker.textContent=label
+  tracker.classList.toggle('tracking',!!q)
+  tracker.classList.toggle('ready',!!q&&d.daily>=q.n)
  }
  function symbol(type){return type==='村長'&&d.turns<10?(d.hunt?' ？':' ！'):''}
  return {track,symbol,count:hunt.count,views:{村長:()=>hunt.daily(true),序號:hunt.code,任務:quests,簽到:calendar,成就:awards,寵物:pet,技能:skills}}

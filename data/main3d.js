@@ -144,8 +144,8 @@ function launch(){
  pad.onpointerdown=e=>{joy=e.pointerId;pad.setPointerCapture(joy);pad.onpointermove(e)}
  pad.onpointermove=e=>{
   if(joy!==e.pointerId)return
-  const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,l=Math.max(32,Math.hypot(x,z))
-  jx=x/l;jz=z/l;pad.firstChild.style.transform='translate('+jx*32+'px,'+jz*32+'px)'
+  const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,reach=b.width*.31,l=Math.max(reach,Math.hypot(x,z))
+  jx=x/l;jz=z/l;pad.firstChild.style.transform='translate('+jx*reach+'px,'+jz*reach+'px)'
  }
  pad.onlostpointercapture=()=>{joy=null;jx=jz=0;pad.firstChild.style.transform=''}
  onkeydown=e=>{if(!e.target.matches("input,textarea,select"))keys.add(e.code)};onkeyup=e=>keys.delete(e.code)

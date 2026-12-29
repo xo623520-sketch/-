@@ -153,7 +153,7 @@ function kingdomSystems(game){
   line('操作與顯示 · 繁體中文')
   for(const [k,t] of Object.entries({shadow:'即時陰影',fx:'技能光效',power:'省電模式',dots:'小地圖怪物',pick:'自動拾取',vibrate:'受擊震動'}))toggle(k,t)
   number(o,'scale','解析度 %',50,100);number(o,'limit','幀率上限',20,120)
-  number(o,'stick','搖桿尺寸',86,126);number(o,'button','技能鍵大小 %',94,125)
+  number(o,'stick','搖桿尺寸',86,152);number(o,'button','技能鍵大小 %',94,125)
   number(o,'red','掛機喝紅藥 %',0,100);number(o,'blue','掛機喝藍藥 %',0,100)
   line('快捷鍵 · F1–F8 可在背包或技能欄配置')
   for(const [k,t] of Object.entries(keys)){
@@ -200,12 +200,10 @@ function kingdomSystems(game){
  $('mall').onclick=()=>show('商城')
  for(const [i,b] of [...document.querySelectorAll('aside button')].entries()){
   const label=b.textContent;b.title=label;b.setAttribute('aria-label',label)
-  b.textContent=['▣','↻','⚔','♟','☷','♜','◆'][i]
-  if([0,2,4,5,6].includes(i)){
-   b.textContent=''
-   if(i===5)itemIcon(b,StarStore.gearId(d.job,3))
-   else azureIcon(b,[71,0,0,0,60,0,48][i])
-  }
+  b.textContent=''
+  b.dataset.label=label
+  if(i===5)itemIcon(b,StarStore.gearId(d.job,3))
+  else azureIcon(b,[71,55,30,d.job*12+10,60,0,48][i])
  }
  $('sections').onclick=()=>$('sections').setAttribute('aria-expanded',String(panel.classList.toggle('expanded')))
  $('tasks').onclick=()=>show('任務');$('exit').onclick=close;$('menu').onclick=()=>show('背包');$('radar').onclick=()=>show('地圖')

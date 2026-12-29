@@ -44,7 +44,7 @@ const StarStore=(()=>{
   pets:[],activePet:'',visits:[0],quests:[],done:[],kills:0,counts:Array(8).fill(0),badges:[],boss:0,title:'',
   auto:{radius:15,kind:'全部',min:1,max:50,spells:[2],full:'停止',death:'回村'},
   quick:['紅藥水','藍藥水',0,1,2,'背包','寵物','地圖'],bar:[0,1,2,3],
-  opts:{shadow:true,fx:true,red:45,blue:20,pick:true,scale:100,limit:60,power:false,stick:110,button:100,vibrate:false,dots:true,volume:50,sound:50,keys:{}},
+  opts:{shadow:true,fx:true,red:45,blue:20,pick:true,scale:100,limit:60,power:false,stick:130,button:100,vibrate:false,dots:true,volume:50,sound:50,keys:{}},
   sign:[],chain:0,today:day(),daily:0,claimed:false,mail:[{title:'歡迎來到蒼藍幻想',text:'試玩補給，存檔限目前瀏覽器。',item:'紅藥水',qty:5,gold:500,end:day()+30}],
   contacts:[],blocked:[],reports:[],tutorial:0
  })
