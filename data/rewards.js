@@ -1,6 +1,13 @@
 'use strict'
 // 正式活動由營運決定，公開網頁只適用本機體驗，不能保護付費序號。
-const eventCodes=new Map([['STAR20',{紅藥水:20}],['VIP666',Object.fromEntries(Azure.stones.map(k=>[k,5]))]])
+const eventCodes=new Map([
+ ['45384562b63827ec2d08317fe498eae47f0ad429dabcfc88d246695128f802af',{id:'supply',items:{紅藥水:20}}],
+ ['8ce9ccba49e7dbc76fead4996190c16cb501ce19f8b97db3be484506f8be03be',{id:'wolf',items:Object.fromEntries(Azure.stones.map(k=>[k,5]))}]
+])
+async function couponKey(value){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+}
 function hunting(ui){
  const {d,day,rewardGear,give}=StarStore
  const {game,btn,field,line,show,say,row}=ui
@@ -36,7 +43,8 @@ function hunting(ui){
   reset()
   const q=d.hunt,lv=d.level,turn=d.turns,key=d.huntDate
   const valid=()=>{reset();return key===d.huntDate&&turn===d.turns&&turn<10&&d.hunt===q}
-  line('每日狩獵　'+turn+' / 10　◆ '+(turn*2)+' / 20　清晨 5 點重置')
+  line('今日完成　'+turn+' / 10 次　｜　任務藍鑽　'+(turn*2)+' / 20 顆')
+  line('清晨 5 點重置　·　指定怪 50 隻，中型怪 25 隻')
   if(turn>=10)return line('今日委託已完成')
   if(!q){
    if(!elder){
@@ -55,7 +63,7 @@ function hunting(ui){
   }
   // TODO 25 級後暫用 2.5%。
   const xp=lv>=50?0:Math.round(StarStore.need(lv)*(lv<25?.05:.025))
-  line(game.names[q.id]+' · '+q.type+'　'+d.daily+' / '+q.n)
+  line(game.names[q.id]+' · '+q.type+'　擊殺 '+d.daily+' / '+q.n+' 隻')
   line('經驗 +'+xp+'　紅藥水 ×20　藍鑽 +2　強化石二選一')
   for(const k of ['武器石','防具石']){
    const b=btn('領取'+k,()=>{
@@ -67,22 +75,23 @@ function hunting(ui){
   }
  }
  function code(){
-  const claimed=k=>!!localStorage.getItem('azure.claim.'+k)||StarStore.list().some(a=>a.redeemed?.includes(k))
   line('同一瀏覽器共用試玩帳號，每組限領一次。')
-  for(const [k,text] of [['STAR20','紅藥水 20 瓶'],['VIP666','小霜狼、金幣 100,000、三種進階石各 5']])line(k+' · '+text+'　'+(claimed(k)?'已領取':'可領取'))
-  line('首充預覽 · 櫻花狐與櫻花 +1 套裝（10 等強度，不可強化）。尚未開放付款。')
-  const input=field('text','');input.placeholder='輸入活動序號';input.maxLength=64
+  const input=field('password','');input.autocomplete='off';input.spellcheck=false;input.placeholder='輸入活動序號';input.maxLength=64
   btn('兌換',async()=>{
-   const k=input.value.trim().toUpperCase(),items=eventCodes.get(k)
-   if(!items)return say('序號無效或活動尚未開放')
+   const raw=input.value.trim().toUpperCase()
+   if(!raw||!crypto.subtle)return say('請在安全連線下輸入序號')
+   const reward=eventCodes.get(await couponKey(raw))
+   input.value=''
+   if(!reward)return say('序號無效或活動尚未開放')
+   const {id:k,items}=reward
    if(!navigator.locks)return say('請使用支援安全鎖的 HTTPS 瀏覽器')
    try{await navigator.locks.request('azure.claim',()=>{
-    if(claimed(k))return say('此帳號已領取')
+    if([k,raw].some(x=>localStorage.getItem('azure.claim.'+x)||StarStore.list().some(a=>a.redeemed?.includes(x))))return say('此帳號已領取')
     const key='azure.claim.'+k
     localStorage.setItem(key,d.name)
     if(!grant(items,()=>{
      (d.redeemed??=[]).push(k);StarStore.bindItems(items)
-     if(k==='VIP666'){
+     if(k==='wolf'){
       d.gold+=100000
       if(!d.pets.some(x=>x.kind===0))d.pets.push(Azure.companion(0))
       if(game.wild[game.zone]?.kind===0)game.wild[game.zone].root.visible=false

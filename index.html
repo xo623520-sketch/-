@@ -16,11 +16,11 @@ body:after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 
 </style>
 <link rel="stylesheet" href="css/trial.css">
 <header><small>蒼藍幻想　／　戰鬥試煉</small><h1>新手村</h1><div id="status"></div><div class="meter"><i id="life"></i></div><div class="meter mana"><i id="energy"></i></div><div class="meter xp"><i id="xp"></i></div><div id="effects"></div></header>
-<section id="console" hidden><nav id="tabs"></nav><article><div id="heading"><h2 id="topic"></h2><button id="exit">關閉 ×</button></div><div id="page"></div></article></section>
+<section id="console" hidden><nav id="tabs"></nav><article><div id="heading"><button id="sections" aria-controls="tabs" aria-expanded="false">☰ 選單</button><h2 id="topic"></h2><button id="exit">關閉 ×</button></div><div id="page"></div></article></section>
 <button id="radar" aria-label="地圖"><canvas id="mini" width="220" height="220"></canvas></button>
 <div id="clock"></div><div id="quick"></div><div id="notice" hidden></div>
 <button id="tracker">任務</button><div id="party"></div>
-<aside><button id="menu">背包</button><button id="auto">掛機</button><button id="pvp">PVP</button><button id="job">角色</button><button id="tasks">任務</button><button id="gear">裝備</button><button id="mall">商城</button></aside><div id="heroName"></div>
+<aside><button id="menu">背包</button><button id="auto">掛機</button><button id="pvp">PVP</button><button id="job">角色</button><button id="tasks">任務</button><button id="gear">裝備</button><button id="mall">商城</button></aside><div id="heroName"><b id="heroTitle"></b><span id="heroLabel"></span></div>
 <div id="pad"><i></i></div><footer id="guide">點地移動　·　拖曳轉視角　·　搖桿或 WASD 行走</footer>
 <div id="hurt"></div><div id="enemy" hidden></div>
 <div id="hud"><button id="catch" hidden>捕捉</button><button id="defend">護盾</button><button id="use" hidden>交談</button><button id="back" hidden>回村</button><button id="skill" hidden>重擊斬</button><button id="strike" hidden>攻擊</button></div>

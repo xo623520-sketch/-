@@ -53,6 +53,17 @@ module.exports=async({send,evaluate,snapshot})=>{
    keys.clear();check(p.distanceTo(start)>.25,'無法行走')
   }
   p.set(0,0,6.2);tick(1)
+  for(const npc of g.actors[0]){
+   check(!free(npc.home.x,npc.home.z),'NPC 碰撞')
+   p.set(0,0,6.2);world3D.walkTo(npc.home.clone())
+   for(let j=0;j<200;j++){move(.03);check(free(p.x,p.z),'NPC 穿模')}
+   check(p.distanceTo(npc.home)<=3.65,'NPC 無法接近 '+npc.type)
+   g.manual()
+  }
+  p.set(0,0,6.2)
+  StarStore.d.title='測試稱號';tick(1)
+  check(el('heroTitle').textContent==='測試稱號'&&el('heroTitle').getBoundingClientRect().bottom<=el('heroLabel').getBoundingClientRect().top+2,'稱號排列')
+  StarStore.d.title=''
   const height=new THREE.Box3().setFromObject(body).expandByObject(world3D.hips).getSize(new THREE.Vector3()).y
   const npc=new THREE.Box3().setFromObject(g.actors[0][0].torso).getSize(new THREE.Vector3()).y
   check(height>1.45&&height<npc&&height<1.85,'人物比例 '+height+' '+npc)

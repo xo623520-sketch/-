@@ -2,7 +2,9 @@
 function azureIcon(el,n){
  const icon=document.createElement('i')
  icon.className='lootIcon azureIcon'
- icon.style.backgroundPosition=n%12*100/11+'% '+Math.floor(n/12)*25+'%'
+ const gear=n>=112
+ if(gear){icon.classList.add('gearIcon');n-=112}
+ icon.style.backgroundPosition=n%16*100/15+'% '+Math.floor(n/16)*100/(gear?11:6)+'%'
  icon.setAttribute('aria-hidden','true');el.prepend(icon)
  return icon
 }
@@ -17,7 +19,7 @@ function azureMarket(ui){
   btn('取消付款',()=>show('商城'));btn('返回商城',()=>show('商城'))
  }
  function mall(){
-  line('◆ '+d.diamonds.toLocaleString()+' 藍鑽　｜　試玩商店')
+  line('◆ '+d.diamonds.toLocaleString()+' 藍鑽')
   for(const s of ['精選禮包','道具','擴充','限時特惠','藍鑽充值'])btn(s,()=>{section=s;show('商城')},null,s===section)
   const grid=box('shelf')
   function card(k,label){
@@ -26,16 +28,19 @@ function azureMarket(ui){
   }
   if(section==='精選禮包'){
    const el=card('精選禮包','精選禮包 · 280 藍鑽')
-   btn('購買禮包',()=>ask('精選禮包','使用 280 藍鑽購買下列六種物品？'+Object.entries(pack).map(([k,v])=>k+' ×'+v).join('、'),()=>{
-    if(d.diamonds<280)return say('藍鑽不足')
+   const purchase=btn('購買禮包',()=>ask('精選禮包','使用 280 藍鑽購買下列六種物品？'+Object.entries(pack).map(([k,v])=>k+' ×'+v).join('、'),()=>{
+    if(!Number.isSafeInteger(d.diamonds)||d.diamonds<280)return say('藍鑽不足')
     const bag={...d.bag}
     for(const [k,n] of Object.entries(pack))if(!give(k,n,bag))return say('背包空間不足')
     const prev=d.bag;d.bag=bag;d.diamonds-=280
     if(!save()){d.bag=prev;d.diamonds+=280;return say('存檔失敗，未扣款')}
     show('商城');say('已放入背包')
    }),el)
+   if(!Number.isSafeInteger(d.diamonds)||d.diamonds<280){
+    purchase.disabled=true
+    const hint=document.createElement('span');hint.textContent='藍鑽不足 · 還差 '+(280-(d.diamonds||0))+' 顆';el.append(hint)
+   }
    for(const [k,n] of Object.entries(pack))card(k,k+' ×'+n)
-   line('禮包石頭保留通用名稱，具體種類待確認。')
   }else if(section==='藍鑽充值'){
    for(const [price,n,extra] of fees){
     const el=box('product',grid)
@@ -43,10 +48,11 @@ function azureMarket(ui){
     btn('$'+price+'　◆ '+n.toLocaleString(),()=>payment('$'+price+' / '+n+' 藍鑽'),el)
    }
   }else if(section==='限時特惠'){
+   card('精選禮包','櫻花狐 · 首充限定')
    line('首次儲值 · 櫻花狐與整套 +1 裝備，1 級可穿、10 級強度，不可強化或交易。')
    btn('首充 $50 · 直接付款',()=>payment('首充 $50'))
   }else{
-   for(const k of section==='道具'?['加速藥水','喇叭']:['改名卡','背包擴充','倉庫擴充'])btn('售價待定',()=>{},card(k)).disabled=true
+   for(const k of section==='道具'?['加速藥水','喇叭']:['改名卡','背包擴充','倉庫擴充'])btn('尚未開放',()=>{},card(k)).disabled=true
   }
  }
  // 同來源試玩。上架物先從背包保留，買家存檔的收據作為成交依據。

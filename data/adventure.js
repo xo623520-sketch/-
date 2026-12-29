@@ -276,7 +276,9 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    $(id).style.width=value*100/max+'%';$(id).parentNode.dataset.label=(id==='life'?'HP ':'MP ')+value+'/'+max
   }
   const tag=$('heroName'),head=p.clone().setY(2.1).project(camera)
-  tag.textContent=(d.stall?'擺攤 · '+d.stall.item+' $'+d.stall.price+'\n':'')+(d.title?d.title+'\n':'')+d.name
+  const caption=(d.stall?'擺攤 · '+d.stall.item+' $'+d.stall.price+'\n':'')+d.title
+  if($('heroTitle').textContent!==caption)$('heroTitle').textContent=caption
+  if($('heroLabel').textContent!==d.name)$('heroLabel').textContent=d.name
   tag.style.left=(head.x+1)*50+'%';tag.style.top=(1-head.y)*50+'%'
   sys.hud(dt,t)
   $('enemy').hidden=!target;ring.visible=!!target

@@ -48,10 +48,14 @@ function journal(ui){
  }
  function skills(){
   const names=trialSkills[d.job]
+  line('已學 '+names.filter((_,i)=>d.skills.includes(i)).length+' / '+names.length+' 招　高階技能書 ×'+(d.bag.高階技能書||0))
   line('技能書 ×'+(d.bag['技能書']||0)+'　·　選擇已學招式配置快捷鍵')
   names.forEach((name,i)=>{
    const known=d.skills.includes(i),pass=passives.includes(name),lv=levelFor(d.job,i)
    const r=row(name+'　Lv.'+lv+'　'+(pass?'被動':(buffs[name]|| (splash.includes(name)?'範圍':'單體'))+' MP '+(3+i)+' · '+Azure.skill(d.job,i).cd+' 秒'))
+   azureIcon(r,d.job*12+i)
+   r.classList.add('skillRow')
+   const state=document.createElement('b');state.textContent=known?'已學':'未學';state.className=known?'learned':'locked';r.append(state)
    if(!known){
     const b=btn(lv>=30?'用高階技能書學習':'用書學習',()=>{const book=Azure.skill(d.job,i).book;if(d.skills.includes(i)||lv>d.level||!give(book,-1))return say('需要 '+book);d.skills.push(i);show('技能')},r)
     b.disabled=d.level<lv
@@ -68,7 +72,7 @@ function journal(ui){
   while([d.moved,d.clicked,d.counts[1],d.collected,d.drank,d.skills.length>3,d.visits.length>1,d.pets.length][d.tutorial])d.tutorial++
   if(prev<8&&d.tutorial===8){give('紅藥水',5);say('教學完成 · 紅藥水 ×5')}
   hunt.reset()
-  tracker.textContent=d.hunt?d.hunt.type+' '+d.daily+'/'+d.hunt.n+(d.daily>=d.hunt.n?' · 領獎':''):steps[d.tutorial]||'每日狩獵 '+d.turns+'/10'
+  tracker.textContent=d.hunt?d.hunt.type+' '+d.daily+'/'+d.hunt.n+(d.daily>=d.hunt.n?' · 領獎':''):steps[d.tutorial]||'每日 '+d.turns+'/10 次 · 藍鑽 '+(d.turns*2)+'/20'
  }
  function symbol(type){return type==='村長'&&d.turns<10?(d.hunt?' ？':' ！'):''}
  return {track,symbol,count:hunt.count,views:{村長:()=>hunt.daily(true),序號:hunt.code,任務:quests,簽到:calendar,成就:awards,寵物:pet,技能:skills}}

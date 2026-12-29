@@ -96,7 +96,7 @@ function launch(){
  const outfit=dressKnight(body,arms,piece,silver,gold,red)
  let game
  const pos=hero.position,keys=new Set(),canvas=renderer.domElement
- const free=(x,z)=>(game?.zone===2?Math.hypot(x,z)<23:game?.zone?Math.hypot(x,z)<52:Math.abs(x)<49&&z> -18&&z<67)&&!(game?.solids||village.solids).some(b=>b.round?Math.hypot(x-b.x,z-b.z)<b.w+.42:Math.abs(x-b.x)<b.w+.42&&Math.abs(z-b.z)<b.d+.42)
+ const free=(x,z)=>(!game||game.zone||game.actors[0].every(a=>Math.hypot(x-a.home.x,z-a.home.z)>=1.08))&&(game?.zone===2?Math.hypot(x,z)<23:game?.zone?Math.hypot(x,z)<52:Math.abs(x)<49&&z> -18&&z<67)&&!(game?.solids||village.solids).some(b=>b.round?Math.hypot(x-b.x,z-b.z)<b.w+.42:Math.abs(x-b.x)<b.w+.42&&Math.abs(z-b.z)<b.d+.42)
  const spawn=()=>pos.set(0,0,6.2)
  spawn()
  const saveKey=StarStore.key==='sk2:旅人'?'star3d:walk:v1':StarStore.key+':pos'
@@ -110,7 +110,16 @@ function launch(){
   else trail.lerp(pos,1-Math.exp(-dt*16))
   orbitView(camera,trail,game?.solids||village.solids,yaw,pitch,radius);sky.position.copy(camera.position)
  }
- function walkTo(point){path=streetRoute(pos,point,free);dest=path.shift()}
+ function walkTo(point){
+  if(!game.zone&&game.actors[0].some(a=>a.home.distanceTo(point)<1.08)){
+   const angle=Math.atan2(pos.x-point.x,pos.z-point.z)
+   for(let n=0;n<16;n++){
+    const q=point.clone();q.x+=Math.sin(angle+n*.393)*1.65;q.z+=Math.cos(angle+n*.393)*1.65
+    if(free(q.x,q.z)){point=q;break}
+   }
+  }
+  path=streetRoute(pos,point,free);dest=path.shift()
+ }
  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  canvas.onpointerdown=e=>{if(drag)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw,pitch,moved:false}}
  canvas.onpointermove=e=>{
@@ -203,6 +212,7 @@ function launch(){
  const mood=atmosphere(scene,hero,game,sun)
  const clock=new T.Clock()
  let lastFrame=0
+ if(!game.zone&&!free(pos.x,pos.z))spawn()
  function tick(now=0){
   if(now&&now-lastFrame<1000/(StarStore.d.opts.power?30:StarStore.d.opts.limit)-1){requestAnimationFrame(tick);return}
   lastFrame=now

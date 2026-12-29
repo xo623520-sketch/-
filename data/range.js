@@ -50,6 +50,7 @@ function petStride(pet,dt){
 }
 function markerLayer(camera,hero){
  const v=new THREE.Vector3(),nodes=new Map(),rects=[]
+ let labelBox
  function label(a,text,active){
   let n=nodes.get(a)
   if(!n){n=document.createElement('span');n.className='worldtag';document.body.append(n);nodes.set(a,n)}
@@ -60,7 +61,8 @@ function markerLayer(camera,hero){
   n.textContent=text
   const x=(1+v.x)*innerWidth/2,w=text.length*6
   let y=(1-v.y)*innerHeight/2
-  while(rects.some(r=>Math.abs(x-r.x)<r.w+w&&Math.abs(y-r.y)<17))y-=17
+  const label=labelBox??=document.getElementById('heroName').getBoundingClientRect()
+  while((x+w>label.left-6&&x-w<label.right+6&&y>label.top-5&&y-19<label.bottom+5)||rects.some(r=>Math.abs(x-r.x)<r.w+w+4&&Math.abs(y-r.y)<21))y-=21
   if(y<45||y>innerHeight-90||x<160&&y<185||x>innerWidth-110&&y<190){n.hidden=true;return}
   rects.push({x,y,w});n.style.left=x+'px';n.style.top=y+'px'
   n.style.color=a.npc?'#ffe7a2':a.pet?'#a8f7d1':'#ffd3c8'
@@ -79,5 +81,5 @@ function markerLayer(camera,hero){
    if(x>=r.left-4&&x<=r.right+4&&y>=r.top-4&&y<=r.bottom+4)return actor
   }
  }
- return {label,popup,pickLabel,begin(){rects.length=0},reset(){for(const n of nodes.values())n.hidden=true}}
+ return {label,popup,pickLabel,begin(){rects.length=0;labelBox=null},reset(){for(const n of nodes.values())n.hidden=true}}
 }

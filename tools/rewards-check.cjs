@@ -18,8 +18,18 @@ module.exports=async({evaluate,snapshot})=>{
   ok(g.zone===0&&g.gold===before,'免費回村')
   $('#menu').click()
   ok(!btn('寵物')&&$('#page .lootIcon'),'背包分類與圖示')
-  const image=new Image();image.src=getComputedStyle($('#page .lootIcon:not(.azureIcon)')).backgroundImage.slice(5,-2)
-  await image.decode();ok(image.naturalWidth===1280&&image.naturalHeight===1200,'圖示載入')
+  ok(getComputedStyle($('#tabs')).display==='none','預設收合')
+  $('#sections').click();ok(getComputedStyle($('#tabs')).display!=='none','展開選單')
+  $('#sections').click()
+  ok(document.querySelectorAll('#quick .azureIcon').length===8,'全快捷欄圖片')
+  const image=new Image();image.src=getComputedStyle($('#page .lootIcon.azureIcon')).backgroundImage.slice(5,-2)
+  await image.decode();ok(image.naturalWidth===1536&&image.naturalHeight===672,'圖示載入')
+  ui.close()
+  ui.show('技能')
+  ok(document.querySelectorAll('#page .skillRow .azureIcon').length===11&&document.querySelectorAll('#page .learned').length===d.skills.length,'技能圖片與已學數')
+  const icons=new Set(),host=document.createElement('div')
+  for(let j=0;j<4;j++)trialSkills[j].forEach((_,i)=>icons.add(azureIcon(host,j*12+i).style.backgroundPosition))
+  ok(icons.size===44,'四職技能圖示')
   ui.close()
   $('#tasks').click()
   ok(ui.current()==='任務','主畫面任務')
@@ -52,17 +62,19 @@ module.exports=async({evaluate,snapshot})=>{
   ui.show('商城');ok(btn('購買禮包'),'商城')
   btn('藍鑽充值').click();btn('$50　◆ 300').click();btn('取消付款').click()
   ok(btn('$1000　◆ 7,500')&&d.diamonds===diamonds+20,'五檔與取消')
-  btn('精選禮包').click();btn('購買禮包').click();btn('確定').click()
+  btn('精選禮包').click();ok(btn('購買禮包').disabled&&!btn('確定'),'餘額不足禁止購買')
   ok(d.diamonds===diamonds+20,'餘額不足')
   d.diamonds=280;ui.show('商城');btn('購買禮包').click();btn('確定').click()
   ok(!d.diamonds&&d.bag.喇叭===1&&d.bag.進階石===1&&d.bag.加速藥水===2&&d.bag.強化石===2&&d.bag.藍藥水===blue+30&&pot()===qty+230,'禮包內容')
   ui.show('序號')
-  const code='STAR20',stock=pot()
-  for(const value of ['INVALID','STARTEST',' star20 ',code]){
+  const code='TEST-ONLY-A',stock=pot()
+  ok($('#page input').type==='password','遮蔽活動碼')
+  eventCodes.set(await couponKey(code),[...eventCodes.values()][0])
+  for(const value of ['INVALID','STARTEST',' test-only-a ',code]){
    $('#page input').value=value;await btn('兌換').onclick()
   }
   ok(pot()===stock+20&&d.bag.藍藥水===blue+30&&d.redeemed.length===1,'序號及重複兌換')
-  ok(d.redeemed[0]===code,'活動補給序號')
+  ok(d.redeemed[0]==='supply','活動補給序號')
   ui.show('裝備')
   ok($('#page .lootIcon')&&$('#page').textContent.includes('防禦'),'裝備圖示')
   const saved=Math.random
@@ -90,6 +102,10 @@ module.exports=async({evaluate,snapshot})=>{
   return true
  })
  await snapshot('shop')
+ for(const [tab,file] of [['技能','skills'],['商城','mall']]){
+  await evaluate("world3D.game.sys.show('"+tab+"');true")
+  await snapshot(file)
+ }
  await run(async()=>{world3D.game.sys.show('背包');return true})
  await snapshot('bag')
  await run(async()=>{world3D.game.sys.show('任務');return true})
@@ -113,7 +129,8 @@ module.exports=async({evaluate,snapshot})=>{
  await run(async()=>{
   if(StarStore.d.gold!==50000||StarStore.d.level!==5||StarStore.d.redeemed)throw Error('角色資料混用')
   world3D.game.sys.show('序號')
-  document.querySelector('#page input').value='STAR20'
+  eventCodes.set(await couponKey('TEST-ONLY-A'),[...eventCodes.values()][0])
+  document.querySelector('#page input').value='TEST-ONLY-A'
   await document.querySelector('#page button').onclick()
   if(StarStore.d.bag.紅藥水!==10||StarStore.d.bag.藍藥水!==6||StarStore.d.redeemed)throw Error('第二名角色重領')
   world3D.game.sys.logout()
@@ -124,7 +141,8 @@ module.exports=async({evaluate,snapshot})=>{
  await run(async()=>{
   const d=StarStore.d,red=d.bag.紅藥水
   world3D.game.sys.show('序號')
-  document.querySelector('#page input').value='STAR20'
+  eventCodes.set(await couponKey('TEST-ONLY-A'),[...eventCodes.values()][0])
+  document.querySelector('#page input').value='TEST-ONLY-A'
   await document.querySelector('#page button').onclick()
   if(red!==d.bag.紅藥水||d.redeemed.length!==1||!document.querySelector('#notice').textContent.includes('已領取'))throw Error('重新登入重領')
   world3D.game.sys.close()
@@ -135,9 +153,10 @@ module.exports=async({evaluate,snapshot})=>{
   const btn=s=>[...document.querySelectorAll('#page button')].find(b=>b.textContent===s)
   const gold=d.gold,stock=Azure.stones.map(k=>d.bag[k]||0)
   ui.show('序號')
-  document.querySelector('#page input').value='vip666'
+  eventCodes.set(await couponKey('TEST-ONLY-B'),[...eventCodes.values()][1])
+  document.querySelector('#page input').value='TEST-ONLY-B'
   await Promise.all([btn('兌換').onclick(),btn('兌換').onclick()])
-  if(d.gold!==gold+100000||d.pets.filter(p=>p.kind===0).length!==1||Azure.stones.some((k,i)=>d.bag[k]!==stock[i]+5))throw Error('VIP666 併發兌換')
+  if(d.gold!==gold+100000||d.pets.filter(p=>p.kind===0).length!==1||Azure.stones.some((k,i)=>d.bag[k]!==stock[i]+5))throw Error('霜狼獎勵 併發兌換')
   const random=Math.random
   try{
    d.worn[0]=gearId(0,0);ui.show('裝備')
@@ -186,6 +205,6 @@ module.exports=async({evaluate,snapshot})=>{
   }
   return true
  })
- console.log('VIP666 併發限領、升降品、四職數值與七段光圈通過')
- console.log('登出、建立妖精、讀回騎士及 STAR20 共用限領通過')
+ console.log('霜狼獎勵 併發限領、升降品、四職數值與七段光圈通過')
+ console.log('登出、建立妖精、讀回騎士及 補給品共用限領通過')
 }

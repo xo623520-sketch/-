@@ -1,17 +1,22 @@
 'use strict'
 function itemIcon(el,k){
  const a=StarStore.catalog[k]
- const idx=['精選禮包','進階石','加速藥水','強化石','紅藥水','藍藥水','喇叭','改名卡','背包擴充','倉庫擴充','武器石','防具石'].indexOf(k)
- if(idx>=0)return azureIcon(el,48+idx)
- const goods=['紅藥水','藍藥水','肉','胡蘿蔔','技能書','復活羽毛','武器石','防具石']
- const materials=[/兔/,/史萊姆/,/花|妖精/,/蜘蛛/,/毒|蠍/,/野牛|野豬/,/狼|獅/,/冰晶|水晶/,/骷髏/,/亡靈/,/石|巨人/,/鹿/,/精靈/,/魔/,/騎士/]
- const drops=[0,1,2,3,4,5,7,8,9,10,11,12,13,14,15]
- const i=a?(a.job*6+a.t)*9+a.i:goods.includes(k)?216+goods.indexOf(k):224+(drops[materials.findIndex(re=>re.test(k))]??13)
- const img=document.createElement('span')
- img.className='lootIcon';img.setAttribute('aria-hidden','true')
- img.style.backgroundPosition=(i%16*100/15)+'% '+(Math.floor(i/16)*100/14)+'%'
- if(a)el.style.color=Azure.colors[a.rank||0]
- el.prepend(img)
+ if(!a){
+  const icons={精選禮包:48,進階石:49,加速藥水:50,強化石:51,武器石:51,防具石:52,喇叭:69,改名卡:70,地圖:54,紅藥水:56,藍藥水:57,肉:58,胡蘿蔔:59,技能書:60,高階技能書:60,復活羽毛:61,回城卷軸:62,寵物:63,倉庫擴充:72,背包:71,背包擴充:71}
+  if(k.endsWith('素材')){
+   const mob=k.slice(0,-2),alias={荒原劍齒虎:'草原獅王',荒原巨牛:'草原野牛',冰原霜狼:'雪原雪狼',雪姬:'雪女'}
+   const index='亡靈法師 冰原巨熊 冰晶狐 哥布林酋長 森林蜘蛛 櫻樹精 櫻花史萊姆 櫻花花妖精 櫻花蜜蜂 死亡騎士 毒蘑菇怪 水晶蜥蜴 沙漠巨人 沙漠毒蠍 沙漠盜墓者 沙蟲 洞窟蝙蝠 翡翠鹿靈 草原獅王 草原野牛 雪原雪狼 雪女 魔族士兵 魔族小惡魔'.split(' ').indexOf(alias[mob]||mob)
+   if(index>=0)return azureIcon(el,280+index)
+  }
+  return azureIcon(el,Azure.stones.includes(k)?49:icons[k]??65)
+ }
+ const slot=StarStore.gear[a.job][a.i],rank=a.rank||0
+ const n=a.i<7?112+(a.job*6+a.t)*7+a.i:80+['項鍊','耳環','戒指','手鐲'].indexOf(slot)*5+Math.max(0,a.t-1)
+ const img=azureIcon(el,n)
+ const border=document.createElement('i')
+ border.className='grade';border.style.backgroundPosition=(100+rank)%16*100/15+'% 100%'
+ img.append(border);el.style.color=Azure.colors[rank]
+ return img
 }
 function ledger(ui){
  const {d,give,catalog,gearId,gear,prices,levels,tiers,stats,save}=StarStore

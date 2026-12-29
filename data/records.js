@@ -88,7 +88,8 @@ const StarStore=(()=>{
   sessionStorage.removeItem('star.picker');swapping=true;location.reload()
  }
  // 綁定品按可用總量計算，移至倉庫不解除限制。
- d.bound??={紅藥水:d.redeemed?.includes('STAR20')?20:0,...Object.fromEntries(Azure.stones.map(k=>[k,d.redeemed?.includes('VIP666')?5:0]))}
+ // 舊版已兌換角色原有的綁定紀錄優先。更早的存檔僅有補給活動。
+ d.bound??={紅藥水:d.redeemed?.length?20:0}
  function bindItems(items){for(const [k,n] of Object.entries(items))d.bound[k]=(d.bound[k]||0)+n}
  function tradeable(k){return !catalog[k]?.gift&&!d.lock.includes(k)&&(d.bag[k]||0)>(d.bound[k]||0)}
  function give(item,n=1,bag=d.bag){

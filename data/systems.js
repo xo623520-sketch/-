@@ -40,6 +40,8 @@ function kingdomSystems(game){
   g.sync();title=t;panel.hidden=false;clear();$('topic').textContent=t
   $('tabs').replaceChildren()
   const single=['村長','商店','選擇角色'].includes(t)
+  $('sections').hidden=single;$('sections').setAttribute('aria-expanded','false')
+  panel.classList.remove('expanded')
   panel.classList.toggle('single',single);panel.classList.toggle('picking',t==='選擇角色')
   $('exit').hidden=t==='選擇角色'
   if(!single)for(const k in views)if(!['村長','商店','選擇角色'].includes(k))btn(k,()=>show(k),$('tabs'),k===t)
@@ -104,7 +106,7 @@ function kingdomSystems(game){
  }
  function role(){
   const s=stats()
-  line(d.name+'　'+d.title+'　'+classes[d.job]+'　Lv.'+d.level+' / 50\n經驗 '+d.xp+' / '+StarStore.need(d.level)+'　攻擊 '+s.attack+'　防禦 '+s.def+'　戰力 '+s.power)
+  line((d.title?'【'+d.title+'】\n':'')+d.name+'　'+classes[d.job]+'　Lv.'+d.level+' / 50\n經驗 '+d.xp+' / '+StarStore.need(d.level)+'　攻擊 '+s.attack+'　防禦 '+s.def+'　戰力 '+s.power)
   line('生命 '+g.hp+'/'+Azure.hp(d.level)+'　魔力 '+g.mp+'/'+Azure.mp(d.level)+'　攻擊上限 '+s.high)
   btn('登出換角',logout)
  }
@@ -188,12 +190,10 @@ function kingdomSystems(game){
  function updateKeys(){
   $('quick').replaceChildren()
   d.quick.forEach((v,i)=>{
-   const b=node('button',$('quick'),'F'+(i+1)+'\n'+(typeof v==='number'?trialSkills[d.job][v]:v))
+   const b=node('button',$('quick'),'F'+(i+1))
    const label=typeof v==='number'?trialSkills[d.job][v]:v
    b.title=label;b.setAttribute('aria-label','F'+(i+1)+' '+label)
-   if(typeof v==='number'||d.bag[v]||StarStore.prices[v]){
-    b.textContent='F'+(i+1);if(typeof v==='number')azureIcon(b,d.job*12+v);else itemIcon(b,v)
-   }
+   if(typeof v==='number')azureIcon(b,d.job*12+v);else itemIcon(b,v)
    b.onclick=()=>shortcut(i)
   })
  }
@@ -204,9 +204,10 @@ function kingdomSystems(game){
   if([0,2,4,5,6].includes(i)){
    b.textContent=''
    if(i===5)itemIcon(b,StarStore.gearId(d.job,3))
-   else azureIcon(b,[55,0,0,0,56,0,48][i])
+   else azureIcon(b,[71,0,0,0,60,0,48][i])
   }
  }
+ $('sections').onclick=()=>$('sections').setAttribute('aria-expanded',String(panel.classList.toggle('expanded')))
  $('tasks').onclick=()=>show('任務');$('exit').onclick=close;$('menu').onclick=()=>show('背包');$('radar').onclick=()=>show('地圖')
  $('auto').onclick=g.toggle
  $('pvp').onclick=()=>{
