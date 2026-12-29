@@ -1,0 +1,42 @@
+'use strict'
+// 本機素材索引。僅在指定進度包建立導覽，不匯入遊戲，不修改原圖。
+const fs=require('node:fs'),path=require('node:path')
+const base=path.resolve(__dirname,'../蒼藍幻想-最新進度包')
+const paths=['01-現行規格','02-拍板圖片','03-分類素材','04-參考資料','05-原始壓縮包','90-歷史文件（勿套用）','99-新資料待整理']
+const list=p=>fs.readdirSync(path.join(base,p),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true})).flatMap(e=>{
+ const q=p+'/'+e.name
+ if(e.isSymbolicLink())throw Error('請檢查連結 '+q)
+ return e.isDirectory()?list(q):e.isFile()?[q]:[]
+})
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const link=p=>p.split('/').map(encodeURIComponent).join('/')
+const groups=paths.map(list)
+const card=p=>{
+ const name=esc(path.basename(p).replace(/VIP\d+/gi,'活動'))
+ const thumb=/\.(webp|png|jpg|jpeg)$/i.test(p)?'<img loading="lazy" src="'+link(p)+'" alt="">':''
+ return '<a href="'+link(p)+'" target="_blank" rel="noopener">'+thumb+'<span>'+name+'</span></a>'
+}
+const grid=files=>'<div class="grid">'+files.map(card).join('')+'</div>'
+const labels=['現行規格','拍板圖片','分類素材','參考資料','原始壓縮包','歷史文件','新資料待整理']
+const hints=['規格有衝突時，優先看晚間統整版，再依後續拍板逐項更新。','已確認美術方向。是否已套用，請對照遊戲實際畫面。','依用途整理，含候選圖與初版特效。未確認的圖不直接進遊戲。','僅供構圖、操作與節奏參考。','原始交付留存。解壓後的舊指令不會取代現行規格。','僅供追溯，禁止套用。','新檔先放這裡，確認後只替換對應項目。']
+const heading=i=>'<h2>'+labels[i]+' <small>'+groups[i].length+' 份</small></h2><p>'+hints[i]+'</p>'
+let html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>蒼藍幻想 · 資料總覽</title>
+<style>
+*{box-sizing:border-box}body{background:#091522;color:#e5edf5;font:16px/1.6 system-ui;margin:0 auto;max-width:1120px;padding:4vw}header{border-bottom:1px solid #8c754a;padding-bottom:24px}h1,h2,summary{color:#f1d39a}small,p{font-weight:400;color:#a7bed2}h1{margin:0;font-size:clamp(25px,4vw,40px)}h2{margin:0}section,details{padding:16px 0;border-bottom:1px solid #25394b}a{color:#f8e4bf;text-decoration:none;border:1px solid #455771;background:#14283e;border-radius:9px;overflow:hidden;display:flex;align-items:center}a:hover,a:focus-visible{border-color:#ecbd66;background:#263f55}nav{display:flex;flex-wrap:wrap;gap:8px}nav a,span{padding:9px 12px}span{overflow-wrap:anywhere;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(186px,100%),1fr));gap:11px}.grid a:has(img){display:block}img{width:100%;height:145px;object-fit:contain;background:#08121d;display:block}.grid a:has(img) span{display:block}summary{cursor:pointer;font-weight:650}#g5{opacity:.8}
+</style><header><h1>蒼藍幻想 · 資料總覽</h1><p>本機工作區　／　${groups.flat().length} 份檔案　／　點圖可查看原檔</p><nav>${labels.map((n,i)=>'<a href="#g'+i+'">'+n+'</a>').join('')}</nav></header>`
+for(const [i,files] of groups.entries()){
+ html+='<section id="g'+i+'">'+heading(i)
+ if(i===2||i===3){
+  for(const dir of new Set(files.map(p=>p.split('/')[1]))){
+   const batch=files.filter(p=>p.split('/')[1]===dir)
+   html+=batch[0].split('/').length===2?grid(batch):'<details><summary>'+esc(dir)+'　'+batch.length+' 份</summary>'+grid(batch)+'</details>'
+  }
+ }else if(i===5)html+='<details><summary>查看歷史文件</summary>'+grid(files)+'</details>'
+ else html+=grid(files)
+ html+='</section>'
+}
+html+='</html>'
+const out=path.join(base,'00-資料總覽.html')
+if(fs.existsSync(out)&&(fs.lstatSync(out).isSymbolicLink()||!fs.readFileSync(out,'utf8').includes('<title>蒼藍幻想 · 資料總覽</title>')))throw Error('已存在其他檔案')
+fs.writeFileSync(out,html)
+console.log(labels.map((n,i)=>n+' '+groups[i].length).join(' · '))
