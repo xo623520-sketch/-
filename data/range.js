@@ -1,12 +1,12 @@
 'use strict'
-function landExtent(id){return id===0?[-49,-18,98,85]:id===2?[-23,-23,46,46]:[-52,-52,104,104]}
+function landExtent(id){return id===0?[-147,-54,294,255]:id===2?[-69,-69,138,138]:[-156,-156,312,312]}
 function populateField(id,zone,types,actor){
  const homes=[]
- const usable=(x,z)=>Math.hypot(x,z)<49&&Math.hypot(x,z-6.2)>=8&&!zone.solids.some(b=>Math.abs(x-b.x)<b.w+1.2&&Math.abs(z-b.z)<b.d+1.2)&&homes.every(h=>Math.hypot(h.x-x,h.z-z)>9)
+ const usable=(x,z)=>Math.hypot(x,z)<151&&Math.hypot(x,z-6.2)>=8&&!zone.solids.some(b=>Math.abs(x-b.x)<b.w+1.2&&Math.abs(z-b.z)<b.d+1.2)&&homes.every(h=>Math.hypot(h.x-x,h.z-z)>9)
  for(let i=0;i<44;i++){
   let x,z
   for(let k=0;k<400;k++){
-   const angle=i*2.39996+k*.339+id*.29,r=k>80?10+(k*13%39):i<4?10+k*.17:Math.sqrt((i-2)/42)*46+Math.sin(k*2.7)*3
+   const angle=i*2.39996+k*.339+id*.29,r=k>80?15+(k*13%132):i<4?10+k*.17:Math.sqrt((i-3)/41)*146+Math.sin(k*2.7)*7
    x=i<4&&k===0?[0,-11,1,11][i]:Math.sin(angle)*r
    z=i<4&&k===0?[-2.4,6.2,16.4,-12][i]:Math.cos(angle)*r
    if(usable(x,z))break
@@ -57,13 +57,17 @@ function markerLayer(camera,hero){
   n.hidden=!active
   if(!active)return
   v.copy(a.root.position);v.y=a.pet?(a.kind===3?.64:1.3):a.npc?2.36:2.94;v.project(camera)
-  if(v.z>=1||v.z< -1||Math.abs(v.x)>.96||Math.abs(v.y)>.82){n.hidden=true;return}
+  if(v.z>=1||v.z< -1||Math.abs(v.x)>.96||Math.abs(v.y)>(a.npc?1:.82)){n.hidden=true;return}
   n.textContent=text
-  const x=(1+v.x)*innerWidth/2,w=text.length*6
+  n.classList.toggle('villager',a.npc===true)
+  const x=(1+v.x)*innerWidth/2,w=Math.max(...text.split('\n').map(t=>t.length))*6.5
   let y=(1-v.y)*innerHeight/2
   const label=labelBox??=document.getElementById('heroName').getBoundingClientRect()
-  while((x+w>label.left-6&&x-w<label.right+6&&y>label.top-5&&y-19<label.bottom+5)||rects.some(r=>Math.abs(x-r.x)<r.w+w+4&&Math.abs(y-r.y)<21))y-=21
-  if(y<45||y>innerHeight-90||x<160&&y<185||x>innerWidth-110&&y<190){n.hidden=true;return}
+  const anchor=y
+  if(a.npc)y=Math.max(y,36)
+  while((x+w>label.left-6&&x-w<label.right+6&&y>label.top-5&&y-19<label.bottom+5)||rects.some(r=>Math.abs(x-r.x)<r.w+w+4&&Math.abs(y-r.y)<(a.npc?38:21)))y-=a.npc?38:21
+  n.style.setProperty('--leader',(anchor-y)+'px')
+  if(y<(a.npc?33:45)||y>innerHeight-90||x<160&&y<150||x>innerWidth-110&&y<190){n.hidden=true;return}
   rects.push({x,y,w});n.style.left=x+'px';n.style.top=y+'px'
   n.style.color=a.npc?'#ffe7a2':a.pet?'#a8f7d1':'#ffd3c8'
  }

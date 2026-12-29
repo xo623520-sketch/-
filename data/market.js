@@ -29,7 +29,7 @@ function azureMarket(ui){
   const cancel=btn('取消付款',()=>show('商城'),ticket)
  }
  function mall(){
-  line('◆ '+d.diamonds.toLocaleString()+' 藍鑽')
+  line('金幣 '+d.gold.toLocaleString()+'　◆ '+d.diamonds.toLocaleString()+' 藍鑽')
   for(const s of ['精選禮包','道具','擴充','限時特惠','藍鑽充值'])btn(s,()=>{section=s;show('商城')},null,s===section)
   const grid=box('shelf')
   function card(k,label){
@@ -37,6 +37,7 @@ function azureMarket(ui){
    const title=document.createElement('strong');title.textContent=label||k;el.append(title);return el
   }
   if(section==='精選禮包'){
+   line('六種內容隨禮包發放，不單獨計價。')
    const el=card('精選禮包','精選禮包 · 280 藍鑽')
    const purchase=btn('購買禮包',()=>ask('精選禮包','使用 280 藍鑽購買下列六種物品？'+Object.entries(pack).map(([k,v])=>k+' ×'+v).join('、'),()=>{
     if(!Number.isSafeInteger(d.diamonds)||d.diamonds<280)return say('藍鑽不足')
@@ -62,7 +63,7 @@ function azureMarket(ui){
    line('首次儲值 · 櫻花狐與整套 +1 裝備，1 級可穿、10 級強度，不可強化或交易。')
    btn('首充 $50 · 預覽付款',()=>payment('首充 $50'))
   }else{
-   for(const k of section==='道具'?['加速藥水','喇叭']:['改名卡','背包擴充','倉庫擴充'])btn('尚未開放',()=>{},card(k)).disabled=true
+   for(const k of section==='道具'?['加速藥水','喇叭']:['改名卡','背包擴充','倉庫擴充'])btn('價格待定 · 未上架',()=>{},card(k)).disabled=true
   }
  }
  // 同來源試玩。上架物先從背包保留，買家存檔的收據作為成交依據。

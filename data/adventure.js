@@ -50,7 +50,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   return a
  }
  const npcs=['傳送師','武器商人','世界BOSS報名員','雜貨商人','守衛','村長']
- ;[[2.6,4.4],[-2.65,4.7],[4.4,1.7],[-4,1.9],[3.1,-4.1],[-3.2,-4.4]].forEach(([x,z],i)=>actor(0,npcs[i],x,z))
+ ;[[2.6,4.4],[-2.65,4.7],[5.8,.35],[-5.8,.35],[2.5,-4.35],[-2.5,-4.35]].forEach(([x,z],i)=>actor(0,npcs[i],x,z))
  zones.forEach(({zone},id)=>{
   if(!id)return
   zone.visible=false;scene.add(zone)
@@ -116,6 +116,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   $('back').hidden=$('strike').hidden=$('skill').hidden=$('defend').hidden=!area
   travel(id);d.zone=id;if(!d.visits.includes(id))d.visits.push(id);if(restore&&d.loc&&free(...d.loc))p.set(d.loc[0],0,d.loc[1]);hero.rotation.y=0;safe=id?2:0
   if(returning&&free(1.65,6.2))p.set(1.65,0,6.2)
+  refreshUse()
   if(!id){hp=maxHP();mp=maxMP();guard=0;sync();msg('回到村莊，生命與魔力已恢復');return}
   if(wild[id]){wild[id].hp=100;wild[id].root.visible=!d.pets.some(pet=>pet.name===wild[id].type);wild[id].root.position.copy(wild[id].home)}
   for(const a of actors[id]){
@@ -137,7 +138,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    }],['取消',close]])
  }
  function interact(a){
-  if(!a)return
+  if(!a||!dialog.hidden||sys.current())return
   if(a.pet&&a.hp<=weak){manual();target=a;if(p.distanceTo(a.root.position)>2.5)walkTo(a.root.position.clone());msg('已殘血，靠近按捕捉');return}
   if(!a.npc){manual();target=follow=a;nextWalk=0;msg(a.type+' · 追擊');return}
   manual()
@@ -159,7 +160,13 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  function near(npc){
   return actors[area].filter(a=>a.root.visible&&!!a.npc===npc).sort((a,b)=>p.distanceToSquared(a.root.position)-p.distanceToSquared(b.root.position))[0]
  }
- $('use').onclick=()=>interact(near(true))
+ function refreshUse(){
+  const n=near(true),ready=n&&p.distanceTo(n.root.position)<=3.65
+  $('use').hidden=!ready
+  $('use').textContent=ready?n.type:'交談'
+  return ready?n:null
+ }
+ $('use').onclick=()=>interact(refreshUse())
  function inRange(a,reach){
   return a.root.visible&&p.distanceTo(a.root.position)<=reach&&clearSegment(p,a.root.position,free)
  }
@@ -294,11 +301,10 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    }
   }
   if(hp<=0)death()
-  const n=near(true),closeBy=n&&p.distanceTo(n.root.position)<3.65
+  refreshUse()
   const gate=gateway()
   if(gate&&hp>0){enter(gate.userData.to);return}
-  $('use').hidden=!closeBy
-  if(closeBy)$('use').textContent=n.type
+
   if(notice<=0)banner.textContent=area?'點選怪物 · 空白鍵攻擊 · Q 技能':'左側商店 · 右側傳送 · E 交談'
   $('status').textContent=d.name+' · '+trialJobs[job]+' '+d.level+' ◈ '+d.gold.toLocaleString()
   for(const [id,value] of [['life',hp],['energy',mp]]){
@@ -306,7 +312,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    $(id).style.width=value*100/max+'%';$(id).parentNode.dataset.label=(id==='life'?'HP ':'MP ')+value+'/'+max
   }
   const tag=$('heroName'),head=p.clone().setY(2.1).project(camera)
-  const caption=(d.stall?'擺攤 · '+d.stall.item+' $'+d.stall.price+'\n':'')+d.title
+  const caption=(d.stall?'擺攤 · '+d.stall.item+' $'+d.stall.price+'\n':'')+(d.title||'冒險者')
   if($('heroTitle').textContent!==caption)$('heroTitle').textContent=caption
   if($('heroLabel').textContent!==d.name)$('heroLabel').textContent=d.name
   tag.style.left=(head.x+1)*50+'%';tag.style.top=(1-head.y)*50+'%'
@@ -520,7 +526,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    labels=.04
    for(const a of actors[area]){
     const visible=a.root.visible&&p.distanceToSquared(a.root.position)<225
-    if(visible||a.marked){marks.label(a,a.type+(a.npc?sys.symbol(a.type):' Lv.'+(a.lv||40)),visible);a.marked=visible}
+    if(visible||a.marked){marks.label(a,a.npc?['遠行','鍛造','深海','補給','巡防','委託'][npcs.indexOf(a.type)]+'\n'+a.type+sys.symbol(a.type):a.type+' Lv.'+(a.lv||40),visible);a.marked=visible}
    }
   }
   if(lastSync<=0){sync();lastSync=2}
@@ -551,7 +557,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    if(cd<=0)attack(false)
   }
  }
- const api={confirm,gates,p,hero,actors,zones,names,groups,wild,log,renderer,camera,walkTo,free,manual,sync,toggle,cast,capture,use,help,gain,pickup,cooldown,
+ const api={interact,confirm,gates,p,hero,actors,zones,names,groups,wild,log,renderer,camera,walkTo,free,manual,sync,toggle,cast,capture,use,help,gain,pickup,cooldown,
   get zone(){return area},get auto(){return auto},get hp(){return hp},get mp(){return mp},get effects(){return {護盾:guard,加速:haste,定身:rooted,保護:safe,隱匿:hidden}}}
  sys=kingdomSystems(api)
  outfit(job,female)

@@ -25,7 +25,7 @@ function launch(){
  const sun=new T.DirectionalLight(0xffd093,2.6)
  sun.position.set(-14,21,-10);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.2,far:75})
- sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.035;sun.shadow.bias=-.00035;scene.add(sun)
+ sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.035;sun.shadow.bias=-.00035;scene.add(sun,sun.target)
  const villageRoot=new T.Group();scene.add(villageRoot)
  const village=buildVillage(villageRoot),hero=new T.Group(),body=new T.Group()
  hero.scale.setScalar(.73);hero.add(body);scene.add(hero)
@@ -96,18 +96,39 @@ function launch(){
  const outfit=dressKnight(body,arms,piece,silver,gold,red)
  let game
  const pos=hero.position,keys=new Set(),canvas=renderer.domElement
- const free=(x,z)=>(!game||game.zone||game.actors[0].every(a=>Math.hypot(x-a.home.x,z-a.home.z)>=1.08))&&(game?.zone===2?Math.hypot(x,z)<23:game?.zone?Math.hypot(x,z)<52:Math.abs(x)<49&&z> -18&&z<67)&&!(game?.solids||village.solids).some(b=>b.round?Math.hypot(x-b.x,z-b.z)<b.w+.42:Math.abs(x-b.x)<b.w+.42&&Math.abs(z-b.z)<b.d+.42)
+ const spatial=new WeakMap()
+ function free(x,z){
+  const id=game?.zone||0
+  if(id?Math.hypot(x,z)>=(id===2?69:156):Math.abs(x)>=147||z<=-54||z>=201)return false
+  if(!id&&game?.actors[0].some(a=>Math.hypot(x-a.home.x,z-a.home.z)<1.08))return false
+  const walls=game?.solids||village.solids
+  let index=spatial.get(walls)
+  if(!index){
+   index=new Map();spatial.set(walls,index)
+   for(const b of walls){
+    for(let i=Math.floor((b.x-b.w-.5)/8);i<=Math.floor((b.x+b.w+.5)/8);i++)
+     for(let j=Math.floor((b.z-b.d-.5)/8);j<=Math.floor((b.z+b.d+.5)/8);j++){
+      const key=i*128+j
+      if(!index.has(key))index.set(key,[])
+      index.get(key).push(b)
+     }
+   }
+  }
+  return !index.get(Math.floor(x/8)*128+Math.floor(z/8))?.some(b=>b.round?Math.hypot(x-b.x,z-b.z)<b.w+.42:Math.abs(x-b.x)<b.w+.42&&Math.abs(z-b.z)<b.d+.42)
+ }
  const spawn=()=>pos.set(0,0,6.2)
  spawn()
  const saveKey=StarStore.key==='sk2:旅人'?'star3d:walk:v1':StarStore.key+':pos'
  try{const [x,z]=JSON.parse(localStorage.getItem(saveKey));if(Number.isFinite(x)&&Number.isFinite(z)&&free(x,z))pos.set(x,0,z)}catch{}
  function save(){if(game?.zone)return;try{localStorage.setItem(saveKey,JSON.stringify([pos.x,pos.z]))}catch{}}
  addEventListener('pagehide',save)
- let yaw=.34,pitch=.22,radius=8.3,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
+ let yaw=.28,pitch=.61,radius=10.6,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
  const trail=pos.clone()
  function frame(dt=.016){
   if(trail.distanceToSquared(pos)>1||game?.zone===2)trail.copy(pos)
   else trail.lerp(pos,1-Math.exp(-dt*16))
+  sun.target.position.set(Math.round(pos.x),0,Math.round(pos.z))
+  sun.position.set(sun.target.position.x-14,21,sun.target.position.z-10)
   orbitView(camera,trail,game?.solids||village.solids,yaw,pitch,radius);sky.position.copy(camera.position)
  }
  function walkTo(point){
@@ -121,7 +142,9 @@ function launch(){
   path=streetRoute(pos,point,free);dest=path.shift()
  }
  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
- canvas.onpointerdown=e=>{if(drag)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw,pitch,moved:false}}
+ canvas.onpointerdown=e=>{
+  if(e.pointerType==='touch'&&e.clientX<innerWidth*.39&&e.clientY>innerHeight*.53&&!game.paused)return startStick(e)
+  if(drag)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw,pitch,moved:false}}
  canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return
   const x=e.clientX-drag.x,y=e.clientY-drag.y
@@ -141,13 +164,23 @@ function launch(){
  }
  canvas.onpointercancel=()=>drag=null
  const pad=document.getElementById('pad')
- pad.onpointerdown=e=>{joy=e.pointerId;pad.setPointerCapture(joy);pad.onpointermove(e)}
+ let originX,originY
+ function startStick(e){
+  if(joy!==null)return
+  joy=e.pointerId;originX=e.clientX;originY=e.clientY
+  const r=pad.getBoundingClientRect().width/2
+  pad.style.left=Math.max(10,Math.min(innerWidth-2*r-10,originX-r))+'px'
+  pad.style.bottom=Math.max(10,Math.min(innerHeight-2*r-10,innerHeight-originY-r))+'px'
+  pad.classList.add('steering')
+  pad.setPointerCapture(joy);pad.onpointermove(e)
+ }
+ pad.onpointerdown=startStick
  pad.onpointermove=e=>{
   if(joy!==e.pointerId)return
-  const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,reach=b.width*.31,l=Math.max(reach,Math.hypot(x,z))
+  const b=pad.getBoundingClientRect(),x=e.clientX-originX,z=e.clientY-originY,reach=b.width*.31,len=Math.hypot(x,z),l=len<reach*.21?Infinity:Math.max(reach,len)
   jx=x/l;jz=z/l;pad.firstChild.style.transform='translate('+jx*reach+'px,'+jz*reach+'px)'
  }
- pad.onlostpointercapture=()=>{joy=null;jx=jz=0;pad.firstChild.style.transform=''}
+ pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=()=>{joy=null;jx=jz=0;pad.classList.remove('steering');pad.style.left=pad.style.bottom='';pad.firstChild.style.transform=''}
  onkeydown=e=>{if(!e.target.matches("input,textarea,select"))keys.add(e.code)};onkeyup=e=>keys.delete(e.code)
  window.onblur=()=>{keys.clear();drag=dest=null;pad.onlostpointercapture()}
  const zoom=n=>radius=T.MathUtils.clamp(radius+n,4,15)
@@ -208,7 +241,7 @@ function launch(){
   })
   bank*=Math.exp(-dt*6);drape(clockCloth,pace*.65+sprint*.35,bank)
  }
- game=adventure({renderer,walkTo,scene,hero,body,arms,village,villageRoot,camera,sky,free,outfit,stop(){dest=null;path=[]},travel(id){spawn();yaw=id===2?0:.2;pitch=id===2?.38:.31;radius=id===2?13.5:10.4;if(id===2)pos.set(0,0,5.9);body.rotation.y=arms[1].rotation.z=0}})
+ game=adventure({renderer,walkTo,scene,hero,body,arms,village,villageRoot,camera,sky,free,outfit,stop(){dest=null;path=[]},travel(id){spawn();yaw=0;pitch=id===2?.38:.59;radius=id===2?13.5:12.8;if(id===2)pos.set(0,0,5.9);body.rotation.y=arms[1].rotation.z=0}})
  const mood=atmosphere(scene,hero,game,sun)
  const clock=new T.Clock()
  let lastFrame=0

@@ -53,7 +53,7 @@ function orbitView(camera,p,solids,yaw,pitch,radius){
  const dx=Math.sin(yaw),dz=Math.cos(yaw),focus=1.18+.59*Math.min(1,Math.max(0,(9-radius)/3))
  let run=radius*Math.cos(pitch),rise=radius*Math.sin(pitch)
  for(let d=.12;d<=run+.12;d+=.12){
-  if(solids.some(b=>!b.low&&Math.abs(p.x+dx*d-b.x)<b.w+.24&&Math.abs(p.z+dz*d-b.z)<b.d+.24&&focus+d*rise/run<(b.high||8))){
+  if(solids.some(b=>!b.low&&Math.abs(p.x+dx*d-b.x)<b.w+.62&&Math.abs(p.z+dz*d-b.z)<b.d+.62&&focus+d*rise/run<Math.max(8,b.high||8))){
    run=Math.max(.03,d-.2)
    rise=Math.max(rise,Math.sqrt(Math.max(0,5.3**2-run**2)))
    break

@@ -7,7 +7,7 @@ function buildVillage(scene){
  const cube=new T.BoxGeometry(),gem=new T.IcosahedronGeometry(1,0),cylinders=new Map()
  function add(geo,c,x,y,z,w,h,d,ry=0,rz=0,rx=0,lit=false){
    const a=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),new T.Vector3(w,h,d))
-   const key=lit?'light':'stone'
+   const key=(lit?'light':'stone')+':'+Math.round(x/32)+':'+Math.round(z/32)
    if(!batches.has(key))batches.set(key,{pos:[],norm:[],rgb:[]})
    const b=batches.get(key),col=new T.Color(c),n=new T.Matrix3().getNormalMatrix(a),v=new T.Vector3()
    for(let j=0;j<(geo.index?.count||geo.attributes.position.count);j++){
@@ -30,7 +30,7 @@ function buildVillage(scene){
  }
  const wall=0xc2a18b,stone=0x858196,bronze=0xcc8d48,iron=0x323046,wood=0x542f32,shine=0xffcb69
  function rect(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
- box(0x546446,0,-.23,23,123,.4,115)
+ box(0x546446,0,-.23,73,320,.4,279)
  // 廣場石磚、步道與路緣
  for(let j=-27;j<=72;j++)for(let i=-39;i<=39;i++){
   const x=i*1.32+(j%2)*.65,z=j*.94
@@ -156,7 +156,7 @@ function buildVillage(scene){
  }
  // 城牆、尖塔與遠山
  for(let i=0;i<52;i++){
-  const a=i*2.4,r=107+rnd()*25
+  const a=i*2.4,r=282+rnd()*25
   tube(i%2?0x524968:0x676482,Math.sin(a)*r,0,Math.cos(a)*r,9+rnd()*11,17+rnd()*32,0,6)
  }
  for(const s of [-1,1]){
@@ -175,9 +175,9 @@ function buildVillage(scene){
  box(stone,0,7,-20,7,2,2);box(wood,0,3,-20,5.1,6,.5);rect(0,-20,6,2)
  for(let i=-3;i<=3;i++){
   const h=21-Math.abs(i)*3
-  tube(0x76758c,i*3.8,h/2,-34,2.75,h,2.6,8)
-  tube(0x293668,i*3.8,h+4,-34,3,8,.03,8)
-  for(let j=0;j<4;j++)box(shine,i*3.8,h-j*2-1,-31.51,.49,1,.1,0,0,0,true)
+  tube(0x76758c,i*3.8,h/2,-65,2.75,h,2.6,8)
+  tube(0x293668,i*3.8,h+4,-65,3,8,.03,8)
+  for(let j=0;j<4;j++)box(shine,i*3.8,h-j*2-1,-62.51,.49,1,.1,0,0,0,true)
  }
 
  function lamp(x,z){
@@ -246,6 +246,22 @@ function buildVillage(scene){
  const star=new T.Mesh(new T.OctahedronGeometry(.58),new T.MeshStandardMaterial({color:0x77eaff,emissive:0x148ab4,metalness:.42,roughness:.14}))
  star.position.set(0,3.7,0);star.scale.y=1.62;scene.add(star)
  const lampBlue=new T.PointLight(0x4acfff,17,6);lampBlue.position.set(0,3,0);scene.add(lampBlue)
+ // 外城街道繞開舊河道、城門和中央住宅。
+ for(const x of [-118,-72,0,72,118]){
+  const start=x===0?68:-54
+  box(stone,x,-.04,(start+201)/2,5,.1,201-start)
+  for(let z=start+10;z<197;z+=22){
+   if([83,127,171].some(row=>Math.abs(z-row)<7))continue
+   const sign=z%4?1:-1
+   house(x+sign*10,z,-sign*Math.PI/2,z%4?0x384e77:0x9b483b)
+   lamp(x-sign*4,z)
+   tree(x-sign*11,z+3,z%4===0,1.2)
+  }
+ }
+ for(const z of [-41,83,127,171]){
+  box(stone,0,-.039,z,294,.1,5)
+  for(const x of [-95,-48,-27,27,48,95])tree(x,z+6,true,1.2)
+ }
  const spray=new T.InstancedMesh(gem,new T.MeshBasicMaterial({color:0xa6f5ff}),100)
  const dot=new T.Object3D()
  scene.add(spray)
@@ -261,8 +277,8 @@ function buildVillage(scene){
  for(const [key,b] of batches){
   const g=new T.BufferGeometry()
   for(const [name,data] of [['position',b.pos],['normal',b.norm],['color',b.rgb]])g.setAttribute(name,new T.Float32BufferAttribute(data,3))
-  const m=new T.Mesh(g,key==='light'?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.84,side:T.FrontSide}))
-  m.castShadow=key!=='light';m.receiveShadow=true;group.add(m)
+  const m=new T.Mesh(g,key.startsWith('light:')?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.84,side:T.FrontSide}))
+  m.castShadow=!key.startsWith('light:');m.receiveShadow=true;group.add(m)
  }
  scene.add(group)
  return {solids,animate:t=>motions.forEach(f=>f(t))}

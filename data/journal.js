@@ -7,11 +7,44 @@ function journal(ui){
  const badges=[['初戰',()=>d.kills>=1],['旅者',()=>d.visits.length>=4],['馴獸師',()=>d.pets.length>0],['鍛造師',()=>d.enhanced],['海王剋星',()=>d.counts[2]],['成長',()=>d.level>=10]]
  const dateCheck=hunt.reset
  function reward(amount){d.gold+=amount;g.gain(30);say('獲得 '+amount+' 金幣與 30 經驗')}
- function quests(){
-  hunt.daily()
-  line('新手引導 · '+(steps[d.tutorial]||'已結束'))
-  if(d.tutorial<steps.length)btn('跳過引導',()=>{d.tutorial=8;show('任務')})
-  btn('每日簽到',()=>show('簽到'))
+ function quests(tab){
+  const q=d.hunt
+  tab=tab||(q?'每日':d.tutorial<8?'主線':'每日')
+  for(const k of ['主線','支線','每日'])btn(k,()=>show('任務',k),null,k===tab)
+  const main=tab==='主線',side=tab==='支線'
+  const current=main?steps[d.tutorial]||'引導完成':side?'探索成就':q?g.names[q.id]+' · '+q.type:'村長委託'
+  const done=main?Math.min(8,d.tutorial):side?badges.filter(([,ok])=>ok()).length:q?d.daily:d.turns
+  const max=main?8:side?badges.length:q?q.n:10
+  line(current+'　'+done+' / '+max).className='objective'
+  const bar=document.createElement('progress');bar.max=max;bar.value=done;bar.setAttribute('aria-label',current)
+  document.getElementById('page').append(bar)
+  if(main){
+   if(d.tutorial<8){
+    btn('追蹤',()=>{ui.close();say(steps[d.tutorial])})
+    btn('前往',()=>{
+     if([4,5].includes(d.tutorial))return show(d.tutorial===4?'背包':'技能')
+     if(d.tutorial===7)return show('寵物')
+     if([2,6].includes(d.tutorial))return show('地圖')
+     ui.close();say(steps[d.tutorial])
+    })
+    btn('跳過引導',()=>{d.tutorial=8;show('任務','主線')})
+   }
+  }else if(side){
+   for(const [k,ok] of badges)line(k+'　'+(ok()?'已達成':'進行中'))
+   btn('前往成就',()=>show('成就'))
+  }else{
+   if(q){
+    btn('前往',()=>{
+     if(g.zone!==q.id){ui.close();g.manual();g.confirm(q.id);return}
+     const foe=g.actors[q.id].filter(a=>a.type===q.type&&a.root.visible).sort((a,b)=>g.p.distanceTo(a.root.position)-g.p.distanceTo(b.root.position))[0]
+     if(!foe)return say('目標尚未重生')
+     ui.close();g.interact(foe)
+    })
+    btn('追蹤',()=>{ui.close();say(g.names[q.id]+' · '+q.type)})
+   }
+   hunt.daily()
+   btn('每日簽到',()=>show('簽到'))
+  }
  }
  function calendar(){
   dateCheck();const t=day(),now=new Date(),cur=now.getDate(),last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()
@@ -74,7 +107,8 @@ function journal(ui){
   hunt.reset()
   const q=d.hunt
   const label=q?(d.daily>=q.n?'可領獎':g.names[q.id])+' · '+q.type+'\n'+d.daily+' / '+q.n+' 隻　每日 '+d.turns+'/10':steps[d.tutorial]||'每日 '+d.turns+'/10 次 · 藍鑽 '+(d.turns*2)+'/20'
-  if(tracker.textContent!==label)tracker.textContent=label
+  const lines=q&&steps[d.tutorial]?steps[d.tutorial]+'\n'+label:label
+  if(tracker.textContent!==lines)tracker.textContent=lines
   tracker.classList.toggle('tracking',!!q)
   tracker.classList.toggle('ready',!!q&&d.daily>=q.n)
  }

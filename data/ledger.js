@@ -8,7 +8,12 @@ function itemIcon(el,k){
    const index='亡靈法師 冰原巨熊 冰晶狐 哥布林酋長 森林蜘蛛 櫻樹精 櫻花史萊姆 櫻花花妖精 櫻花蜜蜂 死亡騎士 毒蘑菇怪 水晶蜥蜴 沙漠巨人 沙漠毒蠍 沙漠盜墓者 沙蟲 洞窟蝙蝠 翡翠鹿靈 草原獅王 草原野牛 雪原雪狼 雪女 魔族士兵 魔族小惡魔'.split(' ').indexOf(alias[mob]||mob)
    if(index>=0)return azureIcon(el,280+index)
   }
-  return azureIcon(el,Azure.stones.includes(k)?49:icons[k]??65)
+  const index=Azure.stones.indexOf(k)
+  if(index<0)return azureIcon(el,icons[k]??65)
+  const icon=azureIcon(el,49)
+  icon.dataset.stone=['劍','盾','戒'][index]
+  icon.title=k
+  return icon
  }
  const slot=StarStore.gear[a.job][a.i],rank=a.rank||0
  const n=a.i<7?112+(a.job*6+a.t)*7+a.i:80+['項鍊','耳環','戒指','手鐲'].indexOf(slot)*5+Math.max(0,a.t-1)
@@ -150,6 +155,7 @@ function ledger(ui){
    for(const s of ['出售','回購'])btn(s,()=>{store=s;show('商店')},null,s===store)
    if(category==='道具'&&store===merchant)line('回城卷軸 · 金幣售價待確認')
   }
+  if(merchant==='武器商人')btn('鍛造與強化',()=>show('裝備'))
   if(store==='回購'){
    if(!d.buyback.length)line('沒有售出紀錄')
    d.buyback.forEach(({k,n,pay},i)=>itemIcon(btn(k+' ×'+n+' $'+pay,()=>{

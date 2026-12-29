@@ -49,7 +49,7 @@ function hunting(ui){
   if(!q){
    if(!elder){
     line('請向新手村村長接取指定怪物委託。')
-    if(!game.zone)btn('前往村長',()=>{ui.close();game.manual();game.walkTo(game.actors[0][5].root.position.clone())})
+    btn(game.zone?'免費回村':'前往村長',()=>{ui.close();game.manual();if(game.zone)game.confirm(0);else game.interact(game.actors[0][5])})
     return
    }
    line('村子遭受魔物的襲擊，希望有正義的勇士幫忙去消滅，你願意協助村子去消滅魔物嗎？')
@@ -57,14 +57,15 @@ function hunting(ui){
     if(!valid()||game.zone||game.p.distanceTo(game.actors[0][5].root.position)>3.65)return show('任務')
     const pool=game.groups.flatMap((group,id)=>id===2?[]:group.map((type,i)=>({type,id,n:Azure.monster(type,i)===300?25:50})))
     d.hunt=pool[Math.floor(Math.random()*pool.length)]
-    ui.close();say('已接取 · '+game.names[d.hunt.id]+'　'+d.hunt.type+' ×'+d.hunt.n)
+    ui.close();ui.game.manual();say('已接取 · '+game.names[d.hunt.id]+'　'+d.hunt.type+' ×'+d.hunt.n)
    })
    btn('稍後再來',ui.close);return
   }
   // TODO 25 級後暫用 2.5%。
   const xp=lv>=50?0:Math.round(StarStore.need(lv)*(lv<25?.05:.025))
   line(game.names[q.id]+' · '+q.type+'　擊殺 '+d.daily+' / '+q.n+' 隻')
-  line('經驗 +'+xp+'　紅藥水 ×20　藍鑽 +2　強化石二選一')
+  const reward=line('經驗 +'+xp+'　紅藥水 ×20　藍鑽 +2　強化石二選一')
+  reward.className='prize';itemIcon(reward,'紅藥水')
   for(const k of ['武器石','防具石']){
    const b=btn('領取'+k,()=>{
     if(!valid()||d.daily<q.n||d.level!==lv)return show('任務')

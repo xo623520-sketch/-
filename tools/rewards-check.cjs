@@ -31,6 +31,10 @@ module.exports=async({evaluate,snapshot})=>{
   ok(document.querySelectorAll('aside .azureIcon').length===7,'功能圖示')
   $('#menu').click()
   ok(!btn('寵物')&&$('#page .lootIcon'),'背包分類與圖示')
+  ok($('#page .item .azureIcon').getBoundingClientRect().width>=56&&document.querySelectorAll('#page .grid .item').length===40,'背包大圖及空格')
+  const stoneIcons=document.createElement('div')
+  for(const k of Azure.stones)itemIcon(stoneIcons,k)
+  ok(new Set([...stoneIcons.children].map(n=>n.dataset.stone)).size===3,'進階石標記')
   ok(getComputedStyle($('#tabs')).display==='none','預設收合')
   $('#sections').click();ok(getComputedStyle($('#tabs')).display!=='none','展開選單')
   $('#sections').click()
@@ -45,7 +49,9 @@ module.exports=async({evaluate,snapshot})=>{
   ok(icons.size===44,'四職技能圖示')
   ui.close()
   $('#tasks').click()
-  ok(ui.current()==='任務','主畫面任務')
+  ok(ui.current()==='任務'&&btn('主線')&&btn('支線')&&btn('每日')&&$('#page progress'),'主畫面任務')
+  btn('支線').click();ok(btn('前往成就'),'支線')
+  btn('主線').click();ok($('#page .objective'),'主線')
   d.hunt=null;d.daily=d.turns=0;ui.close()
   g.api.p.copy(g.actors[0][5].root.position);g.tick(.05,0);$('#use').click()
   ok(ui.current()==='村長'&&!$('#tabs').children.length&&btn('願意'),'村長對話')
@@ -74,7 +80,7 @@ module.exports=async({evaluate,snapshot})=>{
   }
   ok(!btn('願意')&&pot()===qty+200&&d.bag.武器石===stones[0]+5&&d.bag.防具石===stones[1]+5&&d.xp===10*Math.round(need(15)*.05),'十輪獎勵')
   d.huntDate='昨天';ui.show('村長');ok(d.turns===0&&btn('願意'),'跨日重置')
-  ui.show('商城');ok(btn('購買禮包'),'商城')
+  ui.show('商城');ok(btn('購買禮包')&&$('#page').textContent.includes('金幣 '+d.gold.toLocaleString()),'商城餘額')
   btn('藍鑽充值').click();btn('$50　◆ 300').click();btn('取消付款').click()
   const balance=d.diamonds
   btn('$50　◆ 300').click();btn('確認試算').click()
@@ -112,6 +118,8 @@ module.exports=async({evaluate,snapshot})=>{
   }finally{Math.random=saved}
   ui.show('地圖')
   ok(!/深海祭壇|報名員/.test($('#page').innerText),'不引導祭壇')
+  ok($('.chart').clientWidth>$('#page').clientWidth*.9,'地圖填滿面板')
+  ok($('#page .chart canvas')&&document.querySelectorAll('.atlasSide button').length>=8,'地圖側欄')
   ui.show('商店','武器商人')
   ok(!$('#tabs').children.length&&document.querySelectorAll('#page .lootIcon').length===7,'獨立商店')
   for(const el of document.querySelectorAll('#page .lootIcon')){
@@ -121,7 +129,7 @@ module.exports=async({evaluate,snapshot})=>{
   return true
  })
  await snapshot('shop')
- for(const [tab,file] of [['技能','skills'],['商城','mall']]){
+ for(const [tab,file] of [['技能','skills'],['商城','mall'],['地圖','region']]){
   await evaluate("world3D.game.sys.show('"+tab+"');true")
   await snapshot(file)
  }

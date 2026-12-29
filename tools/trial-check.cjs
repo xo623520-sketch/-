@@ -60,7 +60,24 @@ module.exports=async({send,evaluate,snapshot})=>{
    check(p.distanceTo(npc.home)<=3.65,'NPC 無法接近 '+npc.type)
    g.manual()
   }
+  for(const [i,a] of g.actors[0].entries()){
+   const q=a.root.position.clone()
+   q.z+=1.25
+   check(free(q.x,q.z),'NPC 落點 '+a.type)
+   p.copy(q);tick(1)
+   check(!el('use').hidden&&el('use').textContent===a.type,'互動錯位 '+a.type)
+   press('use')
+   if([0,2,4].includes(i)){
+    check(el('speaker').textContent===a.type,'對話 '+a.type);press('cancel')
+   }else{
+    check(el('topic').textContent===a.type,'開啟 '+a.type)
+    if(i===1)check(el('page').innerText.includes('鍛造'),'鍛造入口')
+    g.sys.close()
+   }
+  }
   p.set(0,0,6.2)
+  check(free(0,190)&&free(144,190)&&!free(148,0),'村莊擴展')
+  check(streetRoute(p,new THREE.Vector3(0,0,190),free).length>0,'長距離尋路')
   StarStore.d.title='測試稱號';tick(1)
   check(el('heroTitle').textContent==='測試稱號'&&el('heroTitle').getBoundingClientRect().bottom<=el('heroLabel').getBoundingClientRect().top+2,'稱號排列')
   StarStore.d.title=''
@@ -152,6 +169,9 @@ module.exports=async({send,evaluate,snapshot})=>{
     p.set(2,0,5);g.tick(.04,0);press('use');choose(i);choose(0)
     if(g.zone!==[1,3,4,5,6,7][i]||!free(p.x,p.z))throw Error('傳送落點')
     const monsters=g.actors[g.zone]
+    frame()
+    if(!free(0,152)||free(0,157)||!monsters.some(a=>a.home.length()>130))throw Error('野外分布')
+    if(p.distanceTo(world3D.camera.position)<9)throw Error('落地鏡頭 '+i)
     for(let n=0;n<39;n++)g.tick(.05,n*.05)
     if(g.hp!==212||monsters.length!==44||!monsters.every(a=>a.hp>0&&a.root.visible&&a.home.distanceTo(p)>=8&&a.root.position.equals(a.home)&&free(a.home.x,a.home.z)))throw Error('出生保護 '+i)
     frame()

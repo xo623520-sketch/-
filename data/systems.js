@@ -32,12 +32,12 @@ function kingdomSystems(game){
  }
  function close(){
   if(title==='選擇角色')return
-  title='';panel.hidden=true;clear();g.sync();updateKeys()
+  title='';panel.hidden=true;clear();g.sync();updateKeys();quests.track()
  }
  function show(t,arg){
   if(title==='選擇角色'&&t!==title)return
   if(!views[t]||!$('talk').hidden)return
-  g.sync();title=t;panel.hidden=false;clear();$('topic').textContent=t
+  g.sync();title=t;panel.dataset.view=t;panel.hidden=false;clear();$('topic').textContent=t
   $('tabs').replaceChildren()
   const single=['村長','商店','選擇角色'].includes(t)
   $('sections').hidden=single;$('sections').setAttribute('aria-expanded','false')
@@ -63,35 +63,110 @@ function kingdomSystems(game){
  }
  const ui={btn,row,line,field,list,box,game,close,show,current,say,ask,clear,bind,route}
  const hall=localHall(ui),quests=journal(ui)
- const mapArt=new Image();mapArt.src='assets/azure-map.webp'
+ function bounds(canvas){
+  const id=g.zone
+  if(canvas===mini)return [g.p.x-22,g.p.z-22,44,44]
+  if(canvas.dataset.local)return [-14,-11,28,32]
+  return landExtent(id)
+ }
  function draw(canvas){
-  const ctx=canvas.getContext('2d'),w=canvas.width,id=g.zone,[x,z,sx,sz]=landExtent(id)
-  const X=v=>(v-x)/sx*w,Y=v=>(v-z)/sz*w
-  ctx.fillStyle=['#244339','#354c39','#142d48','#465a39','#916c43','#466580','#3d334e','#422d3d'][id];ctx.fillRect(0,0,w,w)
-  if(mapArt.naturalWidth){ctx.globalAlpha=.68;ctx.drawImage(mapArt,id%4*256,Math.floor(id/4)*256,256,256,0,0,w,w);ctx.globalAlpha=1}
-  ctx.fillStyle='#b8ad8760'
-  if(!id){for(const i of [-29,0,29])ctx.fillRect(X(i-2),0,4*w/sx,w);for(const i of [0,32,57])ctx.fillRect(0,Y(i-2),w,4*w/sz)}
-  if(!mapArt.naturalWidth)for(const b of g.zones[id].solids){
-   ctx.fillStyle=b.low?'#46bce2':b.round?'#152d27':'#ac875d'
-   ctx.fillRect(X(b.x-b.w),Y(b.z-b.d),Math.max(2,2*b.w*w/sx),Math.max(2,2*b.d*w/sz))
+  const big=canvas!==mini
+  if(big){
+   canvas.width=Math.max(320,canvas.clientWidth*2)
+   canvas.height=Math.max(320,canvas.clientHeight*2)
   }
-  function dot(p,c,r){ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(p.x),Y(p.z),r*w/220,0,Math.PI*2);ctx.fill()}
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,id=g.zone,[x,z,sx,sz]=bounds(canvas)
+  const X=v=>(v-x)/sx*w,Y=v=>(v-z)/sz*h
+  ctx.fillStyle=['#244339','#354c39','#142d48','#465a39','#916c43','#466580','#3d334e','#422d3d'][id];ctx.fillRect(0,0,w,h)
+  const grad=ctx.createRadialGradient(w/2,w/2,0,w/2,w/2,w*.7)
+  grad.addColorStop(0,'#98c5a834');grad.addColorStop(1,'#00091aac')
+  ctx.fillStyle=grad;ctx.fillRect(0,0,w,h)
+  if(!id){
+   ctx.fillStyle='#ead8ac65'
+   for(const i of [-118,-72,-29,0,29,72,118])ctx.fillRect(X(i-2),0,4*w/sx,h)
+   for(const i of [-41,0,32,57,83,127,171])ctx.fillRect(0,Y(i-2),w,4*h/sz)
+  }else{
+   ctx.strokeStyle='#cef0fd70';ctx.beginPath();ctx.ellipse(X(0),Y(0),landExtent(id)[2]*.5*w/sx,landExtent(id)[3]*.5*h/sz,0,0,Math.PI*2);ctx.stroke()
+  }
+  function dot(p,c,r){
+   ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(p.x),Y(p.z),r*(canvas===mini?1:1.35),0,Math.PI*2);ctx.fill()
+   ctx.strokeStyle='#092332';ctx.lineWidth=1;ctx.stroke()
+  }
+  for(const b of g.zones[id].solids){
+   if(b.x+b.w<x||b.x-b.w>x+sx||b.z+b.d<z||b.z-b.d>z+sz)continue
+   if(!id&&b.round&&b.x===0&&b.z===0){
+    for(const [scale,color] of [[1,'#ddc196'],[.88,'#347995'],[.58,'#64b9bf'],[.25,'#f4db9e']])dot(b,color,scale*b.w*Math.min(w/sx,h/sz)/(big?1.35:1))
+    continue
+   }
+   if(b.round||b.w<1.6&&!b.low){
+    const size=Math.max(1,b.w*Math.min(w/sx,h/sz))
+    dot(b,b.high?'#477655':'#657565',size)
+    if(size>5)dot(b,b.high?'#83a970':'#a9a68a',size*.56)
+    continue
+   }
+   const left=X(b.x-b.w),top=Y(b.z-b.d),bw=2*b.w*w/sx,bh=2*b.d*h/sz
+   const roof=ctx.createLinearGradient(0,top,0,top+bh)
+   roof.addColorStop(0,'#754f46');roof.addColorStop(.5,'#d8a66b');roof.addColorStop(.51,'#875749');roof.addColorStop(1,'#523c3b')
+   ctx.fillStyle=b.low?'#388ea9':roof
+   ctx.beginPath();ctx.roundRect(left,top,bw,bh,3);ctx.fill()
+   ctx.strokeStyle='#382e29';ctx.stroke()
+   if(bw>48&&bh>48&&!b.low){
+    ctx.strokeStyle='#ffc98255'
+    for(let k=1;k<12;k++){ctx.beginPath();ctx.moveTo(left+k*bw/12,top);ctx.lineTo(left+k*bw/12,top+bh);ctx.stroke()}
+   }
+  }
   for(const gate of g.gates[id]){
    dot(gate.position,'#47ffee',7);dot(gate.position,'#073346',4)
-   if(canvas!==mini){ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.fillText(g.names[gate.userData.to],X(gate.position.x)+7,Y(gate.position.z)-10)}
+   if(big&&X(gate.position.x)>=0&&X(gate.position.x)<=w&&Y(gate.position.z)>=0&&Y(gate.position.z)<=h){
+    ctx.fillStyle='#befaff';ctx.font='bold 21px system-ui';ctx.fillText(g.names[gate.userData.to],Math.min(w-90,X(gate.position.x)+10),Math.max(25,Y(gate.position.z)-10))
+   }
   }
-  g.actors[id].forEach((a,i)=>{if(!(a.npc&&i===2)&&a.root.visible&&(a.npc||o.dots))dot(a.root.position,a.npc?['#69d7ff','#ffe76b','#ff916a','#ffdb39','#ddddff','#6df67e'][i]:'#f75d54',a.npc?4:3)})
+  g.actors[id].forEach((a,i)=>{
+   if(!a.root.visible||a.npc&&i===2||!a.npc&&!o.dots)return
+   const p=a.root.position
+   if(a.npc&&canvas!==mini&&!canvas.dataset.local){
+    if(!i){dot({x:0,z:0},'#ffd373',5);ctx.fillStyle='#fff';ctx.font='bold 19px system-ui';ctx.fillText('噴泉廣場',X(0)+12,Y(0)-12)}
+    return
+   }
+   dot(p,a.npc?['#69d7ff','#ffe76b','#ff916a','#ffdb39','#ddddff','#6df67e'][i]:'#f75d54',a.npc?6:3)
+   if(a.npc&&canvas.dataset.local){
+    ctx.font='bold '+Math.min(26,Math.max(14,w/27))+'px system-ui';ctx.textAlign=p.x<0?'right':'left'
+    ctx.lineWidth=4;ctx.strokeStyle='#071526';ctx.fillStyle='#fff3cf'
+    const coords=[a.type,X(p.x)+Math.sign(p.x)*13,Y(p.z)+7]
+    ctx.strokeText(...coords);ctx.fillText(...coords)
+    ctx.textAlign='left'
+   }
+  })
   if(g.wild[id]?.root.visible)dot(g.wild[id].root.position,'#67ffb6',5)
   for(const a of hall.online.values())if(hall.leader()&&a.leader===hall.leader()&&a.zone===id)dot(a,'#64a6ff',4)
-  ctx.save();ctx.translate(X(g.p.x),Y(g.p.z));ctx.scale(w/220,w/220);ctx.rotate(-g.hero.rotation.y)
+  ctx.save();ctx.translate(X(g.p.x),Y(g.p.z));ctx.scale(canvas===mini?.85:1.1,canvas===mini?.85:1.1);ctx.rotate(-g.hero.rotation.y)
   ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.fill();ctx.restore()
  }
  function map(){
-  line(g.names[g.zone]+'　點選地面尋路 · 黃商店、藍傳送、紅敵人、綠野生寵物')
-  const c=node('canvas');c.width=c.height=520;draw(c)
+  const chart=box('chart'),c=node('canvas',chart),side=box('atlasSide',chart)
+  c.width=c.height=720
+  node('strong',side,g.names[g.zone])
+  if(!g.zone){
+   if(Math.abs(g.p.x)<13&&g.p.z>-11&&g.p.z<15)c.dataset.local='1'
+   const toggle=btn('',()=>{if(c.dataset.local)delete c.dataset.local;else c.dataset.local='1';update()},side)
+   function update(){toggle.textContent=c.dataset.local?'檢視全村':'噴泉廣場';draw(c)}
+   update()
+   for(const [i,a] of g.actors[0].entries()){
+    if(i===2)continue // 報名員只在場景內互動
+    btn(a.type,()=>{close();g.interact(a)},side)
+   }
+   btn('前往鍛造',()=>{close();g.interact(g.actors[0][1]);say('武器商人提供鍛造與強化')},side)
+  }else node('p',side,'紅點　敵人　綠點　寵物')
+  btn('尋找自己',()=>{delete c.dataset.local;draw(c);const b=side.querySelector('button');if(!g.zone)b.textContent='噴泉廣場'},side)
+  draw(c)
   c.onclick=e=>{
-   const b=c.getBoundingClientRect(),[x,z,w,h]=landExtent(g.zone)
+   const b=c.getBoundingClientRect(),[x,z,w,h]=bounds(c)
    const q=new THREE.Vector3(x+(e.clientX-b.left)*w/b.width,0,z+(e.clientY-b.top)*h/b.height)
+   if(!g.zone){
+    if(!c.dataset.local&&Math.hypot(q.x,q.z)<7){side.querySelector('button').click();return}
+    const npc=g.actors[0].find((a,i)=>i!==2&&a.root.position.distanceTo(q)<1.25)
+    if(npc){close();g.interact(npc);return}
+   }
    if(!g.free(q.x,q.z))return say('無法通行')
    close();g.manual();g.walkTo(q)
   }
@@ -102,12 +177,14 @@ function kingdomSystems(game){
    const r=row(name+' Lv.'+maps[i]+'　'+(g.groups[i].join('、')||'安全區'))
    btn(i===g.zone?'區內尋路':i?'傳送 $5000':'免費回村',()=>{if(i===g.zone)return route(i);close();g.manual();g.confirm(i)},r)
   })
-  if(!g.zone)for(const a of g.actors[0])if(a!==g.actors[0][2])btn(a.type,()=>{close();g.manual();g.walkTo(a.root.position.clone())})
+
  }
  function role(){
   const s=stats()
   line((d.title?'【'+d.title+'】\n':'')+d.name+'　'+classes[d.job]+'　Lv.'+d.level+' / 50\n經驗 '+d.xp+' / '+StarStore.need(d.level)+'　攻擊 '+s.attack+'　防禦 '+s.def+'　戰力 '+s.power)
   line('生命 '+g.hp+'/'+Azure.hp(d.level)+'　魔力 '+g.mp+'/'+Azure.mp(d.level)+'　攻擊上限 '+s.high)
+  line('稱號　'+(d.title||'冒險者'))
+  btn('切換稱號',()=>show('成就'));btn('恢復冒險者',()=>{d.title='';show('角色')})
   btn('登出換角',logout)
  }
  function logout(){
@@ -231,7 +308,12 @@ function kingdomSystems(game){
   if(StarStore.failed)say('無法安全存檔，請保留目前分頁')
   $('clock').textContent=new Date().toTimeString().slice(0,5)+' · '+(g.auto?'掛機':'1 服')
   draw(mini);hall.heartbeat();quests.track()
-  for(let i=0;i<8;i++)$('quick').children[i].disabled=g.cooldown[d.quick[i]]>0
+  d.quick.forEach((v,i)=>{
+   const key=$('quick').children[i],cd=typeof v==='number'?g.cooldown[v]||0:0
+   key.disabled=cd>0
+   key.dataset.count=cd>0?Math.ceil(cd)+'s':typeof v==='string'&&!views[v]?d.bag[v]||0:''
+   key.dataset.short=typeof v==='number'?trialSkills[d.job][v]:v
+  })
  }
  updateKeys();apply()
  return {show,close,current,hud,hall,say,note:hall.note,symbol:quests.symbol,count:quests.count,logout}

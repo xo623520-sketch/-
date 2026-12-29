@@ -219,3 +219,50 @@ aside button.on{box-shadow:0 0 9px #ffd273;outline:2px solid #ffe8a0}
  #pad{width:min(var(--stick),29vh);height:min(var(--stick),29vh)}
  #tracker{top:148px}
 }
+
+/* 晚間版 · 地圖與追蹤 */
+#heroName b{font-size:11px}
+.worldtag.villager{white-space:pre;text-align:center;line-height:16px;background:#071932b8;border-radius:5px;padding:1px 4px}
+.villager:after{content:'';position:absolute;left:50%;top:100%;height:var(--leader);border-left:1px solid #f9d996}
+#pad.steering{pointer-events:none;z-index:4;border-color:#ebc97b}
+#pad.steering i{background:#ffd784;box-shadow:0 0 15px #ffc96195}
+#clock{background:#071727dd;padding:1px 5px;border-radius:4px;white-space:nowrap}
+#quick button{padding:0!important;display:grid;align-content:center;justify-items:center}
+#quick button:after{content:attr(data-short);position:absolute;left:0;right:0;bottom:11px;color:#fff8dc;background:#061731d9;line-height:13px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quick button:before{content:attr(data-count);position:absolute;right:2px;top:0;font-size:14px;line-height:17px;color:white;text-shadow:1px 1px 2px #000;background:#06152add;z-index:1}
+#quick button:disabled{opacity:1}
+#quick button:disabled:before{inset:0;display:grid;place-items:center;background:#05122ecd}
+#page .grid:has(.empty),#console[data-view="背包"] .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:7px;align-items:stretch}
+#console[data-view="背包"] #page .item{width:100%;height:auto;margin:0;padding:4px;font-size:12px;min-height:103px;line-height:1.25}
+#page .grid .item.empty{display:block;opacity:.78;border:1px solid #52627a;border-radius:8px;background:linear-gradient(145deg,#061025,#112640);box-shadow:inset 0 0 13px #010915aa}
+#console[data-view="背包"] .item .azureIcon,#console[data-view="任務"] #page .azureIcon{width:60px;height:60px;max-width:60px;margin:2px auto 5px}
+#page i[data-stone]{position:relative;isolation:isolate}
+#page i[data-stone]:before{content:'';position:absolute;inset:0;background:#ed5333;mix-blend-mode:color}
+#page i[data-stone="盾"]:before{background:#237bff}
+#page i[data-stone="戒"]:before{background:#cd5afe}
+#page i[data-stone]:after{content:attr(data-stone);position:absolute;bottom:0;right:0;background:#04142cea;padding:2px 4px;font:bold 14px system-ui;color:#ffe8a5;border-radius:4px}
+#console[data-view="任務"]{height:fit-content;max-height:90vh;margin:auto;width:min(680px,94vw);inset:0}
+#console[data-view="任務"] article{max-height:89vh}
+#page .objective{font-size:19px;color:#ffe1a6;font-weight:700;margin-bottom:5px}
+#page progress{width:100%;height:14px;display:block;accent-color:#ecc470;margin:0 0 14px}
+#page .prize{display:flex;align-items:center;gap:10px}
+#console[data-view="任務"] #page .prize .azureIcon{margin:0}
+#page .chart{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,24%);gap:12px;align-items:start}
+#page .chart canvas{width:100%;height:min(66vh,650px);object-fit:fill;background:#132435}
+.atlasSide{display:grid;gap:4px;text-align:center;align-content:start}
+#page .atlasSide button{margin:0;padding:2px;height:clamp(28px,6vh,48px);min-height:0;font-size:13px}
+#tracker.tracking{max-width:185px;font-size:12px}
+@media(max-height:520px){
+ #tracker.tracking{font-size:10px;line-height:13px;max-width:161px}
+ .atlasSide{gap:2px;grid-template-columns:1fr 1fr}
+ .atlasSide strong{grid-column:1/-1}
+ #page .chart{grid-template-columns:minmax(0,1fr) 212px}
+ #page .chart canvas{height:61vh}
+ #page .atlasSide button{font-size:12px;height:36px}
+ #party{display:none}
+}
+@media(max-width:580px){
+ #page .chart{grid-template-columns:minmax(0,1fr) 92px;gap:4px}
+ #page .chart canvas{height:min(85vw,52vh)}
+ #page .atlasSide button{font-size:11px;height:35px}
+}
