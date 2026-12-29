@@ -63,3 +63,8 @@ if(!$Preview){
  node (Join-Path $PSScriptRoot 'catalog.cjs')
  if($LASTEXITCODE -ne 0){throw '索引建立失敗'}
 }
+
+# 跨分類比對僅產出本機報告，不依同名自動取代不同用途的檔案。
+if($Preview){node "$PSScriptRoot/workspace-catalog.cjs" --preview}
+else{node "$PSScriptRoot/workspace-catalog.cjs"}
+if($LASTEXITCODE -ne 0){throw '工作目錄查重失敗'}
