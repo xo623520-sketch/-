@@ -126,9 +126,9 @@ async function test(){
   if(walked<.8||!free(p.x,p.z))throw Error('行走')
   const canvas=renderer.domElement,initial=camera.position.clone()
 
-  document.getElementById('plus').click();frame()
+  canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-1}));frame()
   if(camera.position.distanceTo(initial)<.3)throw Error('鏡頭')
-  document.getElementById('home').click()
+  canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:1}))
   p.set(0,0,3.2);keys.add('KeyW')
   for(let i=0;i<10;i++)move(.04)
   keys.clear()
@@ -142,7 +142,7 @@ async function test(){
  const angle=await evaluate('world3D.camera.position.x')
  await mouse('mousePressed',450,200);await mouse('mouseMoved',590,200);await mouse('mouseReleased',590,200)
  assert.ok(await evaluate('world3D.frame();Math.abs(world3D.camera.position.x-('+angle+'))>1'))
- await evaluate("document.getElementById('home').click();world3D.frame();true")
+ await evaluate("world3D.frame();true")
  if(!ref){
   const shot=await send('Page.captureScreenshot',{format:'png'})
   fs.writeFileSync('.music-source/star3d.png',Buffer.from(shot.data,'base64'))
@@ -185,7 +185,7 @@ async function test(){
 test().catch(e=>{console.error(e.message);process.exitCode=1}).finally(()=>{sessionId=undefined;send('Browser.close').catch(()=>{});})
 proc.on('exit',code=>{
  clearTimeout(timer)
- if(code||pending.size>1)process.exitCode=1
+ if(sessionId||pending.size>1||code)process.exitCode=1
  // 僅清理本次建立且未重新導向的測試目錄。
  const abs=fs.realpathSync(profile)
  if(path.dirname(abs)===root && abs===profile && path.basename(abs).startsWith('.qa-')){

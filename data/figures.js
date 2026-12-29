@@ -18,15 +18,18 @@ const Figures=(()=>{
   const npc=['傳送師','武器商人','雜貨商人','世界BOSS報名員','村長','守衛'].includes(type)
   const mage=type==='傳送師',smith=type==='武器商人'
   const robe=mage?0x1a407c:smith?0x723f29:0x8d3444
-  const beast=/鹿靈|野牛|獅王|雪狼|冰晶狐|蜥蜴/.test(type)
+  const beast=/鹿靈|巨牛|劍齒虎|霜狼|冰晶狐|蜥蜴/.test(type)
   const bug=/蜘蛛|毒蠍/.test(type)
   const bat=type==='洞窟蝙蝠'
   if(beast||bug||bat){
-   const color=({'翡翠鹿靈':0x52bda1,'草原野牛':0x694434,'草原獅王':0xd69b44,'雪原雪狼':0xc3e2ff,'冰晶狐':0x74b3e9,'水晶蜥蜴':0x7962bb,'森林蜘蛛':0x362943,'沙漠毒蠍':0x9f4525,'洞窟蝙蝠':0x584778})[type]
+   const color=({'翡翠鹿靈':0x52bda1,'荒原巨牛':0x694434,'荒原劍齒虎':0xd69b44,'冰原霜狼':0xc3e2ff,'冰晶狐':0x74b3e9,'水晶蜥蜴':0x7962bb,'森林蜘蛛':0x362943,'沙漠毒蠍':0x9f4525,'洞窟蝙蝠':0x584778})[type]
    const y=bug?.5:bat?0:.92
    part(torso,color,0,y,0,.54,.43,.89,rock)
    part(torso,color,0,y+.24,.71,.39,.39,.46,rock)
-   if(type==='草原獅王')part(torso,0x99441f,0,1.2,.48,.66,.63,.38,rock)
+   if(type==='荒原劍齒虎')for(const side of [-1,1]){
+    part(torso,0xffedc2,side*.17,y-.09,1.06,.068,.4,.08,spike,Math.PI)
+    for(let i=0;i<3;i++)part(torso,0x3e251f,side*.41,y+.14,.3-i*.31,.1,.26,.055,rock,.26)
+   }
    for(const sign of [-1,1]){
     part(torso,glow,sign*.186,y+.32,1.08,.052,.056,.068)
     if(bat){
@@ -39,7 +42,7 @@ const Figures=(()=>{
       part(l,color,bug?sign*.32:0,bug?-.14:-.39,0,.12,bug?.47:.49,.14,rock,bug?sign*.89:0)
      }
     }
-    if(!bug)part(torso,/鹿靈|野牛/.test(type)?gold:color,sign*.26,y+.66,.65,.137,/鹿靈|野牛/.test(type)?1.14:.54,.15,spike,-sign*.49)
+    if(!bug)part(torso,/鹿靈|巨牛/.test(type)?gold:color,sign*.26,y+.66,.65,.137,/鹿靈|巨牛/.test(type)?1.14:.54,.15,spike,-sign*.49)
    }
    if(type==='沙漠毒蠍')for(let i=0;i<6;i++)part(torso,i===5?gold:color,0,.6+i*.2,-.4-Math.sin(i*.65)*.68,.19,.22,.22,rock)
    if(type==='冰晶狐')part(torso,0xe9fbff,0,1.12,-.9,.34,.46,.72,rock)
@@ -48,7 +51,7 @@ const Figures=(()=>{
    for(let j=0;j<5;j++)part(torso,cap?0xd7c5af:0xb28641,0,.25+j*.29,cap?0:Math.cos(j)*.28,.5,.36,.48)
    part(torso,cap?0x9d448d:0x593124,0,1.55,0,cap?1:.55,.54,.83,cap?ball:rock)
    for(const side of [-1,1])part(torso,glow,side*.18,1,.48,.065,.082,.052)
-  }else if(npc||fairy||type==='雪女'||type==='亡靈法師'){
+  }else if(npc||fairy||type==='雪姬'||type==='亡靈法師'){
    part(torso,fairy?0xff8cb5:robe,0,.81,0,.5,1.58,.39,spike)
    part(torso,fairy?0x7ba863:robe,0,1.26,0,.36,.39,.27)
    part(torso,skin,0,1.72,0,.245,.29,.228)

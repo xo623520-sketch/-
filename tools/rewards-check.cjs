@@ -18,42 +18,50 @@ module.exports=async({evaluate,snapshot})=>{
   ok(g.zone===0&&g.gold===before,'免費回村')
   $('#menu').click()
   ok(!btn('寵物')&&$('#page .lootIcon'),'背包分類與圖示')
-  const image=new Image();image.src=getComputedStyle($('#page .lootIcon')).backgroundImage.slice(5,-2)
+  const image=new Image();image.src=getComputedStyle($('#page .lootIcon:not(.azureIcon)')).backgroundImage.slice(5,-2)
   await image.decode();ok(image.naturalWidth===1280&&image.naturalHeight===1200,'圖示載入')
   ui.close()
   $('#tasks').click()
   ok(ui.current()==='任務','主畫面任務')
-  d.level=15;d.xp=0;d.daily=0;d.turns=0;d.today=StarStore.day()
-  for(let i=0;i<49;i++)ui.count()
-  ui.show('任務')
-  ok(btn('選擇並領取').disabled,'第 49 隻')
-  ui.count();ui.show('任務')
-  ok(!btn('選擇並領取').disabled,'第 50 隻')
-  const old=d.bag
-  d.bag=Object.fromEntries(Array.from({length:40},(_,i)=>['測試'+i,1]))
-  btn('選擇並領取').click()
-  ok(d.daily===50&&!d.turns&&!d.xp,'滿格領獎不可部分入帳')
-  d.bag=old
-  const blue=d.bag.藍藥水,pot=()=>d.bag.紅藥水,qty=pot(),k=rewardGear(0,3,15),unused=rewardGear(0,0,15)
-  const stale=btn('選擇並領取')
-  btn('選擇並領取',1).click();stale.click()
-  ok(d.daily===0&&d.turns===1&&d.xp===Math.round(need(15)*.8)&&pot()===qty+20&&d.bag[k]===1&&!d.bag[unused]&&catalog[k].level===15,'二選一、經驗及重複提交')
-  d.level=10;d.xp=0
-  for(let i=0;i<1005;i++)ui.count()
-  ok(d.daily===950,'每日擊殺儲備上限')
-  for(let i=1;i<20;i++){
-   ui.show('任務');btn('選擇並領取').click()
+  d.hunt=null;d.daily=d.turns=0;ui.close()
+  g.api.p.copy(g.actors[0][5].root.position);g.tick(.05,0);$('#use').click()
+  ok(ui.current()==='村長'&&!$('#tabs').children.length&&btn('願意'),'村長對話')
+  btn('願意').click()
+  ok(d.hunt&&d.hunt.id!==2&&[25,50].includes(d.hunt.n),'每日委託')
+  d.level=15;d.xp=0
+  const old=d.bag,blue=old.藍藥水,pot=()=>d.bag.紅藥水,qty=pot(),unused=rewardGear(0,0,15)
+  const stones=[old.武器石,old.防具石],diamonds=d.diamonds
+  for(let i=0;i<10;i++){
+   if(i){ui.show('村長');btn('願意').click()}
+   const {n,type}=d.hunt
+   ui.count('深海海妖王');ok(!d.daily,'排除首領')
+   for(let j=0;j<n-1;j++)ui.count(type)
+   ui.show('任務');ok(btn('領取武器石').disabled,'不足不可領')
+   ui.count(type);ui.show('任務')
+   if(!i){
+    d.bag=Object.fromEntries(Array.from({length:40},(_,i)=>['測試'+i,1]))
+    btn('領取武器石').click()
+    ok(d.daily===n&&!d.turns&&!d.xp,'背包滿')
+    d.bag=old
+   }
+   const b=btn(i%2?'領取防具石':'領取武器石');b.click();b.click()
+   ok(d.turns===i+1&&d.diamonds===diamonds+2*(i+1)&&!d.hunt,'防重領')
   }
-  ok(d.turns===20&&d.daily===0&&pot()===qty+400&&d.bag.藍藥水===blue&&!btn('選擇並領取')&&d.bag[rewardGear(0,0,10)],'第 20 次及等級 10')
-  ui.count();ok(!d.daily,'不可第 21 次')
-  d.today--;ui.count();ok(d.daily===1&&d.turns===0,'跨日重算')
-  ok(need(25)-need(24)>need(24)-need(23),'25 級經驗')
+  ok(!btn('願意')&&pot()===qty+200&&d.bag.武器石===stones[0]+5&&d.bag.防具石===stones[1]+5&&d.xp===10*Math.round(need(15)*.05),'十輪獎勵')
+  d.huntDate='昨天';ui.show('村長');ok(d.turns===0&&btn('願意'),'跨日重置')
+  ui.show('商城');ok(btn('購買禮包'),'商城')
+  btn('藍鑽充值').click();btn('$50　◆ 300').click();btn('取消付款').click()
+  ok(btn('$1000　◆ 7,500')&&d.diamonds===diamonds+20,'五檔與取消')
+  btn('精選禮包').click();btn('購買禮包').click();btn('確定').click()
+  ok(d.diamonds===diamonds+20,'餘額不足')
+  d.diamonds=280;ui.show('商城');btn('購買禮包').click();btn('確定').click()
+  ok(!d.diamonds&&d.bag.喇叭===1&&d.bag.進階石===1&&d.bag.加速藥水===2&&d.bag.強化石===2&&d.bag.藍藥水===blue+30&&pot()===qty+230,'禮包內容')
   ui.show('序號')
   const code='STAR20',stock=pot()
   for(const value of ['INVALID','STARTEST',' star20 ',code]){
    $('#page input').value=value;await btn('兌換').onclick()
   }
-  ok(pot()===stock+20&&d.bag.藍藥水===blue&&d.redeemed.length===1,'序號及重複兌換')
+  ok(pot()===stock+20&&d.bag.藍藥水===blue+30&&d.redeemed.length===1,'序號及重複兌換')
   ok(d.redeemed[0]===code,'活動補給序號')
   ui.show('裝備')
   ok($('#page .lootIcon')&&$('#page').textContent.includes('防禦'),'裝備圖示')
@@ -86,7 +94,7 @@ module.exports=async({evaluate,snapshot})=>{
  await snapshot('bag')
  await run(async()=>{world3D.game.sys.show('任務');return true})
  await snapshot('daily')
- console.log('每日 50 隻 ×20、等級裝備、跨日、滿格、圖集、強化、活動序號與獨立商店通過')
+ console.log('村長指定怪 ×10、商城假付款、跨日、滿格、圖集、強化、活動序號與獨立商店通過')
  await run(async()=>{
   const ui=world3D.game.sys
   ui.show('角色')
@@ -153,14 +161,28 @@ module.exports=async({evaluate,snapshot})=>{
    })
   }
   ui.close()
+  g.api.p.set(0,0,13);ui.show('擺攤')
+  const own=d.bag.紅藥水
+  if(StarStore.tradeable('武器進階石'))throw Error('序號綁定')
+  const row=[...document.querySelectorAll('#page .row')].find(r=>r.textContent.includes('紅藥水'))
+  row.querySelector('input').value='321';await row.querySelector('button').onclick()
+  if(!d.stall||d.bag.紅藥水!==own-1)throw Error('開攤')
+  ui.show('擺攤');await btn('收攤').onclick()
+  if(d.stall||d.bag.紅藥水!==own)throw Error('收攤退貨')
+  const seller='逐風測試',other=JSON.parse(localStorage.getItem('sk2:'+seller))
+  other.stall={item:'肉',price:123,id:'fixture',x:0,z:13}
+  localStorage.setItem('sk2:'+seller,JSON.stringify(other));localStorage.setItem('azure.stall.'+seller,Date.now())
+  const money=d.gold,meat=d.bag.肉
+  ui.show('擺攤');btn('購買').click()
+  if(d.gold!==money)throw Error('提前扣款')
+  await btn('確定').onclick()
+  if(d.gold!==money-123||d.bag.肉!==meat+1||btn('購買'))throw Error('擺攤扣款')
+  ui.close()
   for(const to of [1,3,4,5,6,7,0]){
    const gate=g.api.gates[g.zone].find(e=>e.userData.to===to),before=d.gold
    if(!g.api.free(gate.position.x,gate.position.z)||gate.position.length()<3)throw Error('光圈落點 '+to)
    g.api.p.copy(gate.position).setY(0);g.tick(.05,1)
-   document.getElementById('use').click()
-   if(d.gold!==before)throw Error('提前扣款')
-   document.querySelector('#actions button').click()
-   if(g.zone!==to||d.gold!==before-(to?5000:0))throw Error('光圈通聯 '+[to,g.zone,d.gold,before,document.querySelector('#use').textContent])
+   if(g.zone!==to||d.gold!==before)throw Error('光圈通聯 '+[to,g.zone,d.gold,before,document.querySelector('#use').textContent])
   }
   return true
  })

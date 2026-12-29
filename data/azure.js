@@ -7,7 +7,12 @@ const Azure=(()=>{
  const ranks=['凡','靈','寶','仙','神','聖'],colors=['#fff','#88ed92','#6abaff','#d0a4ff','#ffd066','#ff8585']
  const promote=[45,25,7,4,1],enhance=[100,100,100,100,44,33,21,9,4,1]
  const stones=['武器進階石','防具進階石','飾品進階石']
- const interpolate=(l,lo,hi)=>Math.round(lo+(hi-lo)*Math.max(0,Math.min(45,l-5))/45)
+ const levels=[5,10,20,30,40,50]
+ const interpolate=(l,lo)=>{
+  const table=lo===2?[2,14,30,52,76,100]:lo===6?[6,20,38,62,88,112]:[9,17,29,44,64,88]
+  const i=levels.findIndex(x=>x>=l)
+  return i<1?table[0]:Math.round(table[i-1]+(table[i]-table[i-1])*(l-levels[i-1])/(levels[i]-levels[i-1]))
+ }
  function gear(a){
   if(!a)return {low:0,high:0,def:0}
   const level=a.gift?10:a.level,m=1+.05*(a.rank||0)

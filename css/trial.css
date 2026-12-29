@@ -135,3 +135,25 @@ body:has(#console:not([hidden])) :is(header,aside,#hud,#enemy,footer,#pad,#track
 #console.single article{grid-column:1}
 #console.picking{inset:0;max-width:none;width:100%;height:100%;border-radius:0;background:linear-gradient(120deg,#081226fa,#10203bef)}
 #console.picking article{width:min(740px,100%);margin:auto;max-height:98%}
+/* 蒼藍幻想 · 首發圖示與商城 */
+#heroName{position:fixed;z-index:2;white-space:pre;text-align:center;color:#ffe6a9;text-shadow:1px 1px 3px #000,0 0 3px #000;font:bold 13px system-ui;pointer-events:none;transform:translate(-50%,-100%)}
+body:has(#console:not([hidden])) #heroName{display:none}
+aside button{width:40px;min-width:0;height:40px;padding:0!important;border-radius:50%;font-size:20px}
+#hud #skill,#hud #defend{border-radius:50%;width:54px;height:54px;padding:0;overflow:hidden;background:radial-gradient(#305b83,#061027);border:2px solid #eac686}
+#hud #strike{background:radial-gradient(#b76a2d,#441c26);border:2px solid #fdda88;box-shadow:0 0 14px #ffac4240}
+#quick button{position:relative;border-color:#a18050;background:#091934dd}
+#quick .lootIcon{display:block;width:36px;height:36px;margin:auto;background:url(../assets/trial-icons.webp) 0 0/1600% 1500%;border-radius:6px}
+#quick button:has(i),#quick button:has(.lootIcon){font-size:10px;line-height:11px}
+#page .lootIcon.azureIcon,#quick .azureIcon,#hud .azureIcon{display:block;background-image:url(../assets/azure-icons.webp);background-size:1200% 500%;background-blend-mode:normal}
+#hud .azureIcon{width:100%;height:100%}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));width:100%;gap:10px}
+.product{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;padding:14px 6px;text-align:center;color:#ffe2a3;border:1px solid #a18853;border-radius:9px;background:radial-gradient(ellipse at top,#1e4770,#081327 80%)}
+#page .product .azureIcon{width:76px;height:76px;max-width:none;border-radius:10px}
+.product em{color:#ffdc81;font:600 13px system-ui}
+#page button:has(.azureIcon){display:flex;align-items:center;gap:6px;justify-content:center}
+@media(max-height:560px){#quick .lootIcon{height:30px;width:30px}#hud #skill,#hud #defend{width:46px;height:46px}}
+@media(max-width:580px){aside button{width:36px;min-width:36px;height:36px}#quick .lootIcon{width:29px;height:29px}}
+aside button{overflow:hidden}
+aside .lootIcon{display:block;width:100%;height:100%;background:#e6d7b6 url(../assets/trial-icons.webp) 0 0/1600% 1500%}
+aside .azureIcon{background-image:url(../assets/azure-icons.webp);background-size:1200% 500%}
+#page button.item:has(.azureIcon){display:block}

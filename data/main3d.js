@@ -142,9 +142,7 @@ function launch(){
  onkeydown=e=>{if(!e.target.matches("input,textarea,select"))keys.add(e.code)};onkeyup=e=>keys.delete(e.code)
  window.onblur=()=>{keys.clear();drag=dest=null;pad.onlostpointercapture()}
  const zoom=n=>radius=T.MathUtils.clamp(radius+n,4,15)
- document.getElementById('plus').onclick=()=>zoom(-1.4)
- document.getElementById('minus').onclick=()=>zoom(1.4)
- document.getElementById('home').onclick=()=>{yaw=game.zone===2?0:.34;pitch=game.zone===2?.38:.22;radius=game.zone===2?13.5:8.3}
+
  canvas.onwheel=e=>zoom(Math.sign(e.deltaY))
  function move(dt){
   if(!document.getElementById("talk").hidden)return
@@ -184,6 +182,7 @@ function launch(){
   const swing=Math.cos((phase-stance*.5+.25)*Math.PI*2)*pace
   const dip=Math.cos((phase-stance*.5)*4*Math.PI)
   hips.position.y=body.position.y=-.02-pace*(.083+.018*sprint-.058*dip)
+  if(StarStore.d.stall&&pace<.05){hips.position.y=body.position.y=-.44}
   body.rotation.x=-.042*pace-.095*sprint;body.rotation.z=.02*swing+bank*.11
   if(!game.locked)body.rotation.y=-.067*swing-bank*.42
   legs.forEach((leg,i)=>{

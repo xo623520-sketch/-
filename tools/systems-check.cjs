@@ -13,7 +13,7 @@ module.exports=async({evaluate,snapshot})=>{
   ui.show('倉庫');click('存款');assert(d.gold===49900&&d.bank===100,'存款')
   click('提款');assert(d.gold===50000&&d.bank===0,'提款')
   const qty=d.bag['紅藥水']
-  ui.show('商店');click('購買');assert(d.gold===49880&&d.bag['紅藥水']===qty+1,'商店')
+  ui.show('商店','雜貨商人');click('購買');assert(d.gold===49880&&d.bag['紅藥水']===qty+1,'商店')
   ui.show('簽到');click('簽到領取');assert(d.sign.length===1&&!document.querySelector('#page').innerText.includes('簽到領取'),'簽到')
   ui.show('郵件');click('一鍵領取');const after=d.gold;click('一鍵領取')
   assert(d.gold===after&&d.bag['紅藥水']===qty+6,'郵件')
@@ -75,7 +75,7 @@ module.exports=async({evaluate,snapshot})=>{
    el('actions').children[i].click();el('actions').firstChild.click();tick(41);frame()
   }
   back()
-  d.daily=48;d.turns=0;d.opts.red=85
+  d.hunt={type:'櫻花史萊姆',id:1,n:50};d.daily=49;d.turns=0;d.opts.red=85
   const total=d.kills,gold=d.gold
   go(1)
   const start=p.clone()
@@ -89,7 +89,7 @@ module.exports=async({evaluate,snapshot})=>{
   const ray=new THREE.Raycaster(foe.home.clone().setY(5),new THREE.Vector3(0,-1,0))
   if(!g.select(ray)||g.target!==foe)throw Error('未選中怪物')
   for(let i=0;i<410&&d.kills===total+1;i++)tick(1)
-  if(d.kills!==total+2||d.daily!==50)throw Error('跨區計數或點怪追擊 '+d.daily)
+  if(d.kills!==total+2||d.daily!==50)throw Error('指定怪計數或點怪追擊 '+d.daily)
   if(d.gold>=gold||d.gold<gold-10000)throw Error('野外傳送費用')
   if(pet.hp>=100)throw Error('寵物未助戰')
   const wild=g.api.wild[1]

@@ -2,10 +2,8 @@
 function journal(ui){
  const {d,day,give}=StarStore,{game:g,btn,line,show,box,field,ask,say,list,row}=ui
  const hunt=hunting(ui)
- const order=[1,6,3,4,5,7,2]
+
  const steps=['搖桿或 WASD 移動','點擊地面行走','找傳送師前往櫻花林，擊敗史萊姆','拾取戰利品','背包使用紅藥水','學習一本技能書','找傳送師出發','攻擊綠點野生寵物至殘血再捕捉']
- const tasks=order.map((id,i)=>({name:g.names[id]+' · '+(id===2?'討伐海妖':'狩獵委託'),id,n:id===2?1:3,count:()=>d.counts[id]}))
- tasks.push({name:'商人 · 收集掉落',id:1,n:5,count:()=>d.collected||0},{name:'守衛 · 拜訪村長',id:0,n:1,count:()=>+(d.talked==='村長')})
  const badges=[['初戰',()=>d.kills>=1],['旅者',()=>d.visits.length>=4],['馴獸師',()=>d.pets.length>0],['鍛造師',()=>d.enhanced],['海王剋星',()=>d.counts[2]],['成長',()=>d.level>=10]]
  const dateCheck=hunt.reset
  function reward(amount){d.gold+=amount;g.gain(30);say('獲得 '+amount+' 金幣與 30 經驗')}
@@ -13,16 +11,6 @@ function journal(ui){
   hunt.daily()
   line('新手引導 · '+(steps[d.tutorial]||'已結束'))
   if(d.tutorial<steps.length)btn('跳過引導',()=>{d.tutorial=8;show('任務')})
-  tasks.forEach((q,i)=>{
-   if(q.id===2)return
-   if(i>0&&i<7&&!d.done.includes(i-1))return
-   const started=d.quests.includes(i),done=d.done.includes(i),count=Math.min(q.n,q.count())
-   const r=row(q.name+'　'+count+'/'+q.n+'　'+(done?'已完成':'獎勵 $3000 ＋30 經驗'))
-   if(done)return
-   if(!started)btn('接取',()=>{d.quests.push(i);show('任務')},r)
-   else if(count>=q.n)btn('領獎',()=>{if(!d.done.includes(i)){d.done.push(i);reward(3000)}show('任務')},r)
-   else btn('尋路',()=>ui.route(q.id),r)
-  })
   btn('每日簽到',()=>show('簽到'))
  }
  function calendar(){
@@ -80,9 +68,8 @@ function journal(ui){
   while([d.moved,d.clicked,d.counts[1],d.collected,d.drank,d.skills.length>3,d.visits.length>1,d.pets.length][d.tutorial])d.tutorial++
   if(prev<8&&d.tutorial===8){give('紅藥水',5);say('教學完成 · 紅藥水 ×5')}
   hunt.reset()
-  const q=tasks[d.quests.find(i=>tasks[i]?.id!==2&&!d.done.includes(i))]
-  tracker.textContent=d.daily>=50?'每日狩獵 · 可領 '+Math.floor(d.daily/50)+' 次':steps[d.tutorial]?'› '+steps[d.tutorial]:q?q.name+' '+Math.min(q.n,q.count())+'/'+q.n:'狩獵 '+d.daily+'/50 · '+d.turns+'/20'
+  tracker.textContent=d.hunt?d.hunt.type+' '+d.daily+'/'+d.hunt.n+(d.daily>=d.hunt.n?' · 領獎':''):steps[d.tutorial]||'每日狩獵 '+d.turns+'/10'
  }
- function symbol(type){return type==='村長'||type==='守衛'||type==='雜貨商人'?(d.quests.some(i=>tasks[i]&&tasks[i].id!==2&&!d.done.includes(i)&&tasks[i].count()>=tasks[i].n)?' ？':' ！'):''}
- return {track,symbol,count:hunt.count,views:{序號:hunt.code,任務:quests,簽到:calendar,成就:awards,寵物:pet,技能:skills}}
+ function symbol(type){return type==='村長'&&d.turns<10?(d.hunt?' ？':' ！'):''}
+ return {track,symbol,count:hunt.count,views:{村長:()=>hunt.daily(true),序號:hunt.code,任務:quests,簽到:calendar,成就:awards,寵物:pet,技能:skills}}
 }

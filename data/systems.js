@@ -39,10 +39,10 @@ function kingdomSystems(game){
   if(!views[t]||!$('talk').hidden)return
   g.sync();title=t;panel.hidden=false;clear();$('topic').textContent=t
   $('tabs').replaceChildren()
-  const single=['商店','選擇角色'].includes(t)
+  const single=['村長','商店','選擇角色'].includes(t)
   panel.classList.toggle('single',single);panel.classList.toggle('picking',t==='選擇角色')
   $('exit').hidden=t==='選擇角色'
-  if(!single)for(const k in views)if(!['商店','選擇角色'].includes(k))btn(k,()=>show(k),$('tabs'),k===t)
+  if(!single)for(const k in views)if(!['村長','商店','選擇角色'].includes(k))btn(k,()=>show(k),$('tabs'),k===t)
   page.parentNode.scrollTop=0
   views[t](arg)
  }
@@ -61,18 +61,23 @@ function kingdomSystems(game){
  }
  const ui={btn,row,line,field,list,box,game,close,show,current,say,ask,clear,bind,route}
  const hall=localHall(ui),quests=journal(ui)
+ const mapArt=new Image();mapArt.src='assets/azure-map.webp'
  function draw(canvas){
   const ctx=canvas.getContext('2d'),w=canvas.width,id=g.zone,[x,z,sx,sz]=landExtent(id)
   const X=v=>(v-x)/sx*w,Y=v=>(v-z)/sz*w
   ctx.fillStyle=['#244339','#354c39','#142d48','#465a39','#916c43','#466580','#3d334e','#422d3d'][id];ctx.fillRect(0,0,w,w)
+  if(mapArt.naturalWidth){ctx.globalAlpha=.68;ctx.drawImage(mapArt,id%4*256,Math.floor(id/4)*256,256,256,0,0,w,w);ctx.globalAlpha=1}
   ctx.fillStyle='#b8ad8760'
   if(!id){for(const i of [-29,0,29])ctx.fillRect(X(i-2),0,4*w/sx,w);for(const i of [0,32,57])ctx.fillRect(0,Y(i-2),w,4*w/sz)}
-  for(const b of g.zones[id].solids){
+  if(!mapArt.naturalWidth)for(const b of g.zones[id].solids){
    ctx.fillStyle=b.low?'#46bce2':b.round?'#152d27':'#ac875d'
    ctx.fillRect(X(b.x-b.w),Y(b.z-b.d),Math.max(2,2*b.w*w/sx),Math.max(2,2*b.d*w/sz))
   }
   function dot(p,c,r){ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(p.x),Y(p.z),r*w/220,0,Math.PI*2);ctx.fill()}
-  for(const gate of g.gates[id])dot(gate.position,'#47ffee',5)
+  for(const gate of g.gates[id]){
+   dot(gate.position,'#47ffee',7);dot(gate.position,'#073346',4)
+   if(canvas!==mini){ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.fillText(g.names[gate.userData.to],X(gate.position.x)+7,Y(gate.position.z)-10)}
+  }
   g.actors[id].forEach((a,i)=>{if(!(a.npc&&i===2)&&a.root.visible&&(a.npc||o.dots))dot(a.root.position,a.npc?['#69d7ff','#ffe76b','#ff916a','#ffdb39','#ddddff','#6df67e'][i]:'#f75d54',a.npc?4:3)})
   if(g.wild[id]?.root.visible)dot(g.wild[id].root.position,'#67ffb6',5)
   for(const a of hall.online.values())if(hall.leader()&&a.leader===hall.leader()&&a.zone===id)dot(a,'#64a6ff',4)
@@ -88,11 +93,12 @@ function kingdomSystems(game){
    if(!g.free(q.x,q.z))return say('無法通行')
    close();g.manual();g.walkTo(q)
   }
-  line('區域一覽 · 回村免費，前往野外每次 $5000')
+  line('青色光圈 · 步行免費　｜　傳送師 · 野外 $5000，回村免費')
+  for(const gate of g.gates[g.zone])btn('走向光圈 · '+g.names[gate.userData.to],()=>{close();g.manual();g.walkTo(gate.position.clone().setY(0))})
   g.names.forEach((name,i)=>{
    if(i===2)return
    const r=row(name+' Lv.'+maps[i]+'　'+(g.groups[i].join('、')||'安全區'))
-   btn(i===g.zone?'區內尋路':g.zone?'回村說明':'找傳送師',()=>route(i),r)
+   btn(i===g.zone?'區內尋路':i?'傳送 $5000':'免費回村',()=>{if(i===g.zone)return route(i);close();g.manual();g.confirm(i)},r)
   })
   if(!g.zone)for(const a of g.actors[0])if(a!==g.actors[0][2])btn(a.type,()=>{close();g.manual();g.walkTo(a.root.position.clone())})
  }
@@ -171,7 +177,7 @@ function kingdomSystems(game){
   for(const [k,text,opts] of [['full','背包滿',['停止','回村']],['death','死亡',['回村','羽毛']]])list(opts,opts.indexOf(a[k]),i=>{a[k]=opts[i]},row(text+(k==='full'?' · 免費回村':'')))
   btn('指定掛機技能',()=>show('技能'));btn('喝水設定',()=>show('設置'))
  }
- const views={選擇角色:picker,背包:null,角色:role,裝備:null,技能:null,寵物:null,地圖:map,任務:null,掛機:bot,商店:null,倉庫:null,簽到:null,成就:null,好友:null,組隊:null,聊天:null,排行:null,郵件:null,設置:settings,公告:null,...ledger(ui),...hall.views,...quests.views}
+ const views={選擇角色:picker,背包:null,角色:role,裝備:null,技能:null,寵物:null,地圖:map,任務:null,掛機:bot,商店:null,倉庫:null,簽到:null,成就:null,好友:null,組隊:null,聊天:null,排行:null,郵件:null,設置:settings,公告:null,...azureMarket(ui),...ledger(ui),...hall.views,...quests.views}
  function shortcut(i){
   if(title||!$('talk').hidden)return
   const v=d.quick[i]
@@ -183,8 +189,23 @@ function kingdomSystems(game){
   $('quick').replaceChildren()
   d.quick.forEach((v,i)=>{
    const b=node('button',$('quick'),'F'+(i+1)+'\n'+(typeof v==='number'?trialSkills[d.job][v]:v))
+   const label=typeof v==='number'?trialSkills[d.job][v]:v
+   b.title=label;b.setAttribute('aria-label','F'+(i+1)+' '+label)
+   if(typeof v==='number'||d.bag[v]||StarStore.prices[v]){
+    b.textContent='F'+(i+1);if(typeof v==='number')azureIcon(b,d.job*12+v);else itemIcon(b,v)
+   }
    b.onclick=()=>shortcut(i)
   })
+ }
+ $('mall').onclick=()=>show('商城')
+ for(const [i,b] of [...document.querySelectorAll('aside button')].entries()){
+  const label=b.textContent;b.title=label;b.setAttribute('aria-label',label)
+  b.textContent=['▣','↻','⚔','♟','☷','♜','◆'][i]
+  if([0,2,4,5,6].includes(i)){
+   b.textContent=''
+   if(i===5)itemIcon(b,StarStore.gearId(d.job,3))
+   else azureIcon(b,[55,0,0,0,56,0,48][i])
+  }
  }
  $('tasks').onclick=()=>show('任務');$('exit').onclick=close;$('menu').onclick=()=>show('背包');$('radar').onclick=()=>show('地圖')
  $('auto').onclick=g.toggle
@@ -202,6 +223,7 @@ function kingdomSystems(game){
  let time=0
  function hud(dt,t){
   if(!g.zone)pvp=false
+  if(!$('skill').getAttribute('aria-label'))$('skill').setAttribute('aria-label',trialSkills[d.job][2])
   $('pvp').classList.toggle('on',pvp);$('auto').classList.toggle('on',g.auto)
   $('xp').style.width=(d.level===50?100:100*d.xp/StarStore.need(d.level))+'%'
   $('xp').parentNode.dataset.label='EXP '+Math.floor(d.level===50?100:d.xp*100/StarStore.need(d.level))+'%'

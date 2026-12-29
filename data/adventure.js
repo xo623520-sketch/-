@@ -5,8 +5,8 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  const T=THREE,$=id=>document.getElementById(id),p=hero.position
  const names=['新手村','櫻花林','深海祭壇','草原','沙漠','雪原','洞窟','魔王城']
  const groups=[[],['櫻花史萊姆','櫻花花妖精','櫻樹精','櫻花蜜蜂'],['深海海妖王'],
-  ['翡翠鹿靈','草原野牛','草原獅王','哥布林酋長'],['沙漠毒蠍','沙蟲','沙漠巨人','沙漠盜墓者'],
-  ['雪原雪狼','雪女','冰原巨熊','冰晶狐'],['森林蜘蛛','毒蘑菇怪','洞窟蝙蝠','水晶蜥蜴'],
+  ['翡翠鹿靈','荒原巨牛','荒原劍齒虎','哥布林酋長'],['沙漠毒蠍','沙蟲','沙漠巨人','沙漠盜墓者'],
+  ['冰原霜狼','雪姬','冰原巨熊','冰晶狐'],['森林蜘蛛','毒蘑菇怪','洞窟蝙蝠','水晶蜥蜴'],
   ['魔族小惡魔','魔族士兵','亡靈法師','死亡騎士']]
  const zones=names.map((n,i)=>i?wildZone(i):{zone:villageRoot,solids:village.solids})
  const maxHP=()=>Azure.hp(d.level),maxMP=()=>Azure.mp(d.level)
@@ -46,7 +46,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   const a={root,pet:true,hp:100,max:100,kind,type:StarStore.pets[kind],home:root.position.clone()}
   root.userData.actor=a;wild[id]=a
  }
- // 光圈依地圖環路接通，祭壇僅允許離場。共用傳送確認與扣款。
+ // 免費步行光圈，祭壇僅允許離場。
  const loop=[0,1,3,4,5,6,7]
  const gates=zones.map(({zone,solids},id)=>{
   const j=loop.indexOf(id),placed=[]
@@ -127,17 +127,17 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    case 2:panel(a.type,'深海海妖王 · 每晚 20:00 開放，費用 $25000。',[['報名 $25000',()=>confirm(2)]]);break
    case 3:sys.show('商店','雜貨商人');break
    case 4:panel(a.type,'面朝噴泉，右側為傳送師，回村免費。');break
-   case 5:sys.show('任務')
+   case 5:sys.show('村長')
   }
  }
- function help(){panel('冒險指南','回到村莊，生命與魔力已恢復。野外不自動補滿。免費回村，野外傳送每次 $5000，世界 BOSS 報名 $25000。鍵盤 E 交談、空白鍵攻擊、Q 技能、R 護盾。')}
+ function help(){panel('冒險指南','回到村莊，生命與魔力已恢復。野外不自動補滿。免費回村，野外傳送每次 $5000，世界 BOSS 報名 $25000。走入青色光圈免費換圖。鍵盤 E 交談、空白鍵攻擊、Q 技能、R 護盾。')}
  $('job').onclick=()=>sys.show('角色')
  $('gear').onclick=()=>sys.show('裝備')
  $('back').onclick=()=>confirm(0)
  function near(npc){
   return actors[area].filter(a=>a.root.visible&&!!a.npc===npc).sort((a,b)=>p.distanceToSquared(a.root.position)-p.distanceToSquared(b.root.position))[0]
  }
- $('use').onclick=()=>{const g=gateway();if(g)confirm(g.userData.to);else interact(near(true))}
+ $('use').onclick=()=>interact(near(true))
  function inRange(a,reach){
   return a.root.visible&&p.distanceTo(a.root.position)<=reach&&clearSegment(p,a.root.position,free)
  }
@@ -210,7 +210,9 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   assist(dt,t)
   cd-=dt;skillCD-=dt;notice-=dt;guard-=dt;guardCD-=dt;safe-=dt;rooted-=dt
   $('hurt').style.opacity=Math.max(0,Number($('hurt').style.opacity)-dt*2)
-  $('skill').textContent=skillCD>0?skillCD.toFixed(1):trialSkills[job][2]
+  $('skill').title=trialSkills[job][2]
+  if(skillCD>0)$('skill').textContent=skillCD.toFixed(1)
+  else if(!$('skill').firstElementChild){$('skill').textContent='';azureIcon($('skill'),job*12+2)}
   $('defend').textContent=guardCD>0?guardCD.toFixed(1):'護盾'
   $('defend').disabled=guardCD>0;$('strike').disabled=false;$('strike').textContent=follow?'追擊中':'攻擊';$('skill').disabled=skillCD>0||cd>0
   shield(guard>0,t)
@@ -264,15 +266,18 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   if(hp<=0)death()
   const n=near(true),closeBy=n&&p.distanceTo(n.root.position)<3.65
   const gate=gateway()
-  $('use').hidden=!closeBy&&!gate
-  if(gate)$('use').textContent='通往'+names[gate.userData.to]
-  else if(closeBy)$('use').textContent=n.type
+  if(gate&&hp>0){enter(gate.userData.to);return}
+  $('use').hidden=!closeBy
+  if(closeBy)$('use').textContent=n.type
   if(notice<=0)banner.textContent=area?'點選怪物 · 空白鍵攻擊 · Q 技能':'左側商店 · 右側傳送 · E 交談'
   $('status').textContent=d.name+' · '+trialJobs[job]+' '+d.level+' ◈ '+d.gold.toLocaleString()
   for(const [id,value] of [['life',hp],['energy',mp]]){
    const max=id==='life'?maxHP():maxMP()
    $(id).style.width=value*100/max+'%';$(id).parentNode.dataset.label=(id==='life'?'HP ':'MP ')+value+'/'+max
   }
+  const tag=$('heroName'),head=p.clone().setY(2.1).project(camera)
+  tag.textContent=(d.stall?'擺攤 · '+d.stall.item+' $'+d.stall.price+'\n':'')+(d.title?d.title+'\n':'')+d.name
+  tag.style.left=(head.x+1)*50+'%';tag.style.top=(1-head.y)*50+'%'
   sys.hud(dt,t)
   $('enemy').hidden=!target;ring.visible=!!target
   if(target){
@@ -324,13 +329,13 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   a.hp=Math.max(0,a.hp-amount);a.hit=.25
   marks.popup(a.root,(crit?'暴擊 ':'')+amount,crit?'#ffe074':'white')
   if(a.hp)return
-  a.root.visible=false;a.respawn=36
+  a.root.visible=false;a.respawn=a.max>=900?30:10
   if(target===a)target=null
   if(follow===a)follow=null
   if(a.titan){warning.visible=false;timer=0}
   // TODO 暫減純擊殺經驗，不連動金幣或寵物成長。
   const base=a.titan?100:12+(a.lv||1),coins=base*24,xp=a.titan?10:1
-  d.kills++;sys.count();d.counts[area]++;d.gold+=coins;gain(xp)
+  d.kills++;sys.count(a.type);d.counts[area]++;d.gold+=coins;gain(xp)
   if(auto){log.kills++;log.xp+=xp;log.gold+=coins}
   const pet=d.pets.find(x=>x.name===d.activePet&&x.hp)
   if(pet&&pet.level<30){pet.xp+=base;if(pet.xp>=pet.level*40){pet.xp-=pet.level*40;pet.hp+=Azure.petHP(pet.level+1)-Azure.petHP(pet.level);pet.level++}}
@@ -341,7 +346,10 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   // TODO 暫用擊殺計數輪替掉落，強怪獨立計數。
   if(a.max>=900)d.elites=(d.elites||0)+1
   const slot=7+Math.floor(d.kills/10)%2,tier=Math.max(0,StarStore.levels.findLastIndex(l=>l<=(a.lv||40)))
-  const name=a.titan||a.max>=900&&d.elites%3===0?'高階技能書':d.kills%10===0?StarStore.gearId(job,slot,tier):d.kills%7===0?Azure.stones[Math.floor(d.kills/7)%3]:d.kills%6===0?'技能書':a.type+'素材'
+  const roll=Math.random(),strong=a.max>=900
+  const stone=a.type==='死亡騎士'?.01:strong?.005:.002
+  const book=[.05,.05,.03,.03][groups[area].indexOf(a.type)]
+  const name=roll<stone?Azure.stones[Math.floor(Math.random()*3)]:strong&&roll<stone+book?'高階技能書':d.kills%10===0?StarStore.gearId(job,slot,tier):d.kills%6===0?'技能書':a.type+'素材'
   loot.push({root,name,life:90})
   if(!a.titan)pickup(auto||d.opts.pick?8:1.6)
   sync()
@@ -381,6 +389,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   for(const b of buttons.children){const fn=b.onclick;b.onclick=()=>{$('cancel').onclick=close;fn()}}
  }
  function use(k){
+  if(k==='回城卷軸'){if(!area)return sys.say('已在村莊');if(give(k,-1)){sys.close();enter(0)}return}
   const red=k==='紅藥水'
   if(!red&&k!=='藍藥水')return msg('復活羽毛在倒下時使用')
   const max=red?maxHP():maxMP()
@@ -510,7 +519,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    if(cd<=0)attack(false)
   }
  }
- const api={gates,p,hero,actors,zones,names,groups,wild,log,renderer,camera,walkTo,free,manual,sync,toggle,cast,capture,use,help,gain,pickup,cooldown,
+ const api={confirm,gates,p,hero,actors,zones,names,groups,wild,log,renderer,camera,walkTo,free,manual,sync,toggle,cast,capture,use,help,gain,pickup,cooldown,
   get zone(){return area},get auto(){return auto},get hp(){return hp},get mp(){return mp},get effects(){return {護盾:guard,加速:haste,定身:rooted,保護:safe,隱匿:hidden}}}
  sys=kingdomSystems(api)
  outfit(job,female)

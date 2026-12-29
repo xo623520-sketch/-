@@ -5,13 +5,21 @@ function hunting(ui){
  const {d,day,rewardGear,give}=StarStore
  const {game,btn,field,line,show,say,row}=ui
  function reset(){
-  if(d.today!==day()){d.today=day();d.daily=0;d.turns=0}
-  if(!Number.isInteger(d.turns))d.turns=0
-  d.daily=Math.min(d.daily,1000-d.turns*50)
+  const now=new Date()
+  now.setHours(now.getHours()-5)
+  const key=now.toDateString()
+  d.diamonds??=0
+  if(d.huntDate!==key){
+   if(!d.huntDate)d.previousHunt={daily:d.daily,turns:d.turns,today:d.today}
+   d.huntDate=key;d.turns=0;d.daily=0;d.hunt=null
+  }
  }
- function count(){
+ function count(type){
   reset()
-  if(d.turns*50+d.daily<1000)d.daily++
+  if(d.hunt&&d.hunt.type===type&&d.daily<d.hunt.n){
+   d.daily++
+   if(d.daily===d.hunt.n)setTimeout(()=>{if(d.hunt&&d.daily===d.hunt.n&&!ui.current()&&game.hp>0)show('任務')},0)
+  }
  }
  function grant(items,update){
   const next={...d.bag}
@@ -24,26 +32,38 @@ function hunting(ui){
   }
   return true
  }
- function daily(){
+ function daily(elder=false){
   reset()
-  const lv=d.level,today=d.today,turn=d.turns
-  // TODO 單次經驗暫採本級基礎需求的八成，25 級之後不隨額外需求增加。
-  const xp=lv===50?0:Math.round(StarStore.need(lv)*(lv<25?.8:.4))
-  line('每日狩獵　已完成 '+turn+' / 20　累積擊殺 '+(turn*50+d.daily)+' / 1000')
-  if(turn===20)return line('今日已完成，午夜重置')
-  line('任意地圖合計 50 隻 · '+Math.min(d.daily,50)+' / 50　可領 '+Math.floor(d.daily/50)+' 次')
-  line('經驗 +'+xp+'　紅藥水 20 瓶　Lv.'+lv+' 裝備二選一')
-  for(const slot of [0,3]){
-   const k=rewardGear(d.job,slot,lv)
-   const r=row(k);itemIcon(r,k)
-   const b=btn('選擇並領取',()=>{
-    reset()
-    if(today!==d.today||turn!==d.turns||d.daily<50||lv!==d.level||d.turns>=20)return show('任務')
-    if(grant({[k]:1,紅藥水:20},()=>{d.daily-=50;d.turns++;game.gain(xp)})){
-     show('任務');say('已領取 '+k+'、紅藥水 20 瓶、經驗 +'+xp)
+  const q=d.hunt,lv=d.level,turn=d.turns,key=d.huntDate
+  const valid=()=>{reset();return key===d.huntDate&&turn===d.turns&&turn<10&&d.hunt===q}
+  line('每日狩獵　'+turn+' / 10　◆ '+(turn*2)+' / 20　清晨 5 點重置')
+  if(turn>=10)return line('今日委託已完成')
+  if(!q){
+   if(!elder){
+    line('請向新手村村長接取指定怪物委託。')
+    if(!game.zone)btn('前往村長',()=>{ui.close();game.manual();game.walkTo(game.actors[0][5].root.position.clone())})
+    return
+   }
+   line('村子遭受魔物的襲擊，希望有正義的勇士幫忙去消滅，你願意協助村子去消滅魔物嗎？')
+   btn('願意',()=>{
+    if(!valid()||game.zone||game.p.distanceTo(game.actors[0][5].root.position)>3.65)return show('任務')
+    const pool=game.groups.flatMap((group,id)=>id===2?[]:group.map((type,i)=>({type,id,n:Azure.monster(type,i)===300?25:50})))
+    d.hunt=pool[Math.floor(Math.random()*pool.length)]
+    show('村長')
+   })
+   btn('稍後再來',ui.close);return
+  }
+  // TODO 25 級後暫用 2.5%。
+  const xp=lv>=50?0:Math.round(StarStore.need(lv)*(lv<25?.05:.025))
+  line(game.names[q.id]+' · '+q.type+'　'+d.daily+' / '+q.n)
+  line('經驗 +'+xp+'　紅藥水 ×20　藍鑽 +2　強化石二選一')
+  for(const k of ['武器石','防具石']){
+   const b=btn('領取'+k,()=>{
+    if(!valid()||d.daily<q.n||d.level!==lv)return show('任務')
+    if(grant({[k]:1,紅藥水:20},()=>{d.daily=0;d.hunt=null;d.turns++;d.diamonds+=2;game.gain(xp)})){
+     show(elder?'村長':'任務');say(k+' ×1　紅藥水 ×20　經驗 +'+xp+'　藍鑽 +2')
     }
-   },r)
-   b.disabled=d.daily<50
+   });itemIcon(b,k);b.disabled=d.daily<q.n
   }
  }
  function code(){
@@ -61,7 +81,7 @@ function hunting(ui){
     const key='azure.claim.'+k
     localStorage.setItem(key,d.name)
     if(!grant(items,()=>{
-     (d.redeemed??=[]).push(k)
+     (d.redeemed??=[]).push(k);StarStore.bindItems(items)
      if(k==='VIP666'){
       d.gold+=100000
       if(!d.pets.some(x=>x.kind===0))d.pets.push(Azure.companion(0))

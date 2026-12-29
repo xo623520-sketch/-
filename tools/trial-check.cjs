@@ -39,7 +39,7 @@ module.exports=async({send,evaluate,snapshot})=>{
   const talk=(x,z)=>{p.set(x,0,z);tick(1);press('use')}
   const back=()=>{press('back');choose(0)}
   const visit=i=>{talk(2,5);choose(i);choose(0)}
-  press('home')
+  check(!el('home')&&!el('plus')&&!el('minus'),'移除鏡頭按鈕')
   for(const [x,z,r] of [[6,5.7,1.2],[0,0,3]]){
    check(!free(x,z),'障礙物中心')
    const start=new THREE.Vector3(x,0,z+r),end=new THREE.Vector3(x,0,z-r)

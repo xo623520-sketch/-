@@ -5,7 +5,7 @@ const StarStore=(()=>{
  const classes=['騎士','妖精','刺客','法師'],tiers=['新手','晨曦','月影','曜金','蒼銀','星辰'],levels=[5,10,20,30,40,50]
  const gear=[['長劍','長矛','頭盔','盔甲','護腿','盾牌','披風','項鍊','戒指'],['長弓','短劍','頭冠','輕甲','護腿','箭筒','披風','耳環','戒指'],['匕首','雙刀','頭盔','皮甲','護腿','手套','腰甲','項鍊','戒指'],['月杖','魔杖','法帽','法袍','護腿','魔法書','披風','項鍊','戒指']]
  const pets=['小霜狼','暗影貓','小獵犬','兔子','杜賓狗']
- const prices={'紅藥水':120,'藍藥水':150,'肉':80,'胡蘿蔔':60,'武器石':750,'防具石':600,'復活羽毛':3500,'技能書':500}
+ const prices={'紅藥水':120,'藍藥水':150,'肉':80,'胡蘿蔔':60,'武器石':8000,'防具石':5000,'復活羽毛':3500,'技能書':500}
  const maps=[1,2,40,15,20,24,10,36]
  const valid=n=>/^[\p{L}\p{N}_]{1,12}$/u.test(n)&&!/(管理員|系統|admin|^gm$)/i.test(n)
  const day=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
@@ -65,7 +65,7 @@ const StarStore=(()=>{
   for(const m of d.mail)if(m.title==='歡迎來到星辰王國')m.title='歡迎來到蒼藍幻想'
   d.azureV=1
  }
- for(const k of [...d.worn,...Object.keys(d.bag),...Object.keys(d.vault),...d.buyback.map(v=>v.k)]){
+ for(const k of [...d.worn,d.stall?.item,...Object.keys(d.returns||{}),...Object.keys(d.bag),...Object.keys(d.vault),...d.buyback.map(v=>v.k)]){
   if(k&&Azure.ranks.indexOf(k[0])>0&&catalog[k.slice(2)])graded(k.slice(2),Azure.ranks.indexOf(k[0]))
  }
  function save(){
@@ -87,6 +87,10 @@ const StarStore=(()=>{
   if(remember)localStorage.setItem(active,n);else localStorage.removeItem(active)
   sessionStorage.removeItem('star.picker');swapping=true;location.reload()
  }
+ // 綁定品按可用總量計算，移至倉庫不解除限制。
+ d.bound??={紅藥水:d.redeemed?.includes('STAR20')?20:0,...Object.fromEntries(Azure.stones.map(k=>[k,d.redeemed?.includes('VIP666')?5:0]))}
+ function bindItems(items){for(const [k,n] of Object.entries(items))d.bound[k]=(d.bound[k]||0)+n}
+ function tradeable(k){return !catalog[k]?.gift&&!d.lock.includes(k)&&(d.bag[k]||0)>(d.bound[k]||0)}
  function give(item,n=1,bag=d.bag){
   if(!item||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=40))return false
   bag[item]=(bag[item]||0)+n
@@ -99,5 +103,5 @@ const StarStore=(()=>{
   const base=28+Math.max(0,d.level-5)
   return {attack:base+weapon.low,high:base+weapon.high,def,power:d.level*12+weapon.low+def}
  }
- return {d,day,graded,firstPack,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
+ return {d,bindItems,tradeable,day,graded,firstPack,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
 })()
