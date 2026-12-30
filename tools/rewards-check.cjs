@@ -33,6 +33,7 @@ module.exports=async({evaluate,snapshot})=>{
   ok(!btn('寵物')&&$('#page .lootIcon'),'背包分類與圖示')
   ok($('#page .item .decIcon').getBoundingClientRect().width>=56&&document.querySelectorAll('#page .grid .item').length===40,'背包大圖及空格')
   ok(!$('#page').textContent.includes('技能書')&&$('#page').textContent.includes('盾擊'),'技能書僅顯示招式')
+  ok(getComputedStyle($('#page .decIcon')).backgroundBlendMode==='normal','道具不得與底色相乘變黑')
   const stoneIcons=document.createElement('div')
   for(const k of Azure.stones)itemIcon(stoneIcons,k)
   ok(new Set([...stoneIcons.children].map(n=>n.dataset.stone)).size===3,'進階石標記')
