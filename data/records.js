@@ -3,22 +3,28 @@
 const StarStore=(()=>{
  const prefix='sk2:',active='star.active.v2',fallback='旅人'
  const classes=['騎士','妖精','刺客','法師'],tiers=['新手','晨曦','月影','曜金','蒼銀','星辰'],levels=[5,10,20,30,40,50]
- const gear=[['長劍','長矛','頭盔','盔甲','護腿','盾牌','披風','項鍊','戒指'],['長弓','短劍','頭冠','輕甲','護腿','箭筒','披風','耳環','戒指'],['匕首','雙刀','頭盔','皮甲','護腿','手套','腰甲','項鍊','戒指'],['月杖','魔杖','法帽','法袍','護腿','魔法書','披風','項鍊','戒指']]
+ const former=[['長劍','長矛','頭盔','盔甲','護腿','盾牌','披風','項鍊','戒指'],['長弓','短劍','頭冠','輕甲','護腿','箭筒','披風','耳環','戒指'],['匕首','雙刀','頭盔','皮甲','護腿','手套','腰甲','項鍊','戒指'],['月杖','魔杖','法帽','法袍','護腿','魔法書','披風','項鍊','戒指']]
  const pets=['小霜狼','暗影貓','小獵犬','兔子','杜賓狗']
- const prices={'紅藥水':120,'藍藥水':150,'肉':80,'胡蘿蔔':60,'武器石':8000,'防具石':5000,'復活羽毛':3500,'技能書':500}
+ const gear=former.map(([weapon])=>[weapon,'頭套','盔甲','手套','靴子','披風','項鍊','戒指','耳環','手鐲'])
+ const prices={武器石:8000,防具石:5000}
  const maps=[1,2,40,15,20,24,10,36]
  const valid=n=>/^[\p{L}\p{N}_]{1,12}$/u.test(n)&&!/(管理員|系統|admin|^gm$)/i.test(n)
  const day=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
- const gearId=(job,i,t=0,n=0)=>classes[job]+'·'+tiers[t]+gear[job][i]+' +'+n
+ const gearId=(job,i,t=0,n=0)=>(!t&&i?'共用':classes[job])+'·'+tiers[t]+gear[job][i]+' +'+n
  const catalog={}
- for(let j=0;j<4;j++)for(let t=0;t<6;t++)for(let i=0;i<9;i++)for(let n=0;n<=10;n++)
-  catalog[gearId(j,i,t,n)]={job:j,t,i,n,level:levels[t]}
+ for(let j=0;j<4;j++)for(let t=0;t<6;t++)for(let i=0;i<10;i++)for(let n=0;n<=10;n++){
+  if(t!==1)catalog[gearId(j,i,t,n)]={job:!t&&i?-1:j,t,i,n,level:levels[t]}
+  if(i>=9)continue
+  const legacy=classes[j]+'·'+tiers[t]+former[j][i]+' +'+n
+  const slot=[0,0,1,2,3,4,5,j===1?8:6,7][i]
+  catalog[legacy]??={job:j,t,i:slot,n,level:levels[t],legacy:true}
+ }
  // 委託裝備保留實際等級。外觀沿用最近一階的圖示，強化不會重設等級。
  function rewardGear(job,i,lv,n=0){
   const t=Math.max(0,levels.findLastIndex(v=>v<=lv))
-  return lv===levels[t]?gearId(job,i,t,n):classes[job]+'·Lv.'+lv+' 基礎'+gear[job][i]+' +'+n
+  return t!==1&&lv===levels[t]?gearId(job,i,t,n):classes[job]+'·Lv.'+lv+' 基礎'+gear[job][i]+' +'+n
  }
- for(let j=0;j<4;j++)for(let lv=1;lv<=50;lv++)for(const i of [0,3])for(let n=0;n<=10;n++){
+ for(let j=0;j<4;j++)for(let lv=1;lv<=50;lv++)for(const i of [0,2])for(let n=0;n<=10;n++){
   const k=rewardGear(j,i,lv,n)
   catalog[k]??={job:j,i,n,t:Math.max(0,levels.findLastIndex(x=>x<=lv)),level:lv}
  }
@@ -30,8 +36,13 @@ const StarStore=(()=>{
   catalog[name]={...catalog[base],base,rank}
   return name
  }
+ // 兼容舊版各職業基礎衣甲的實際等級與名稱。
+ for(let j=0;j<4;j++)for(let level=1;level<=50;level++)for(let n=0;n<=10;n++){
+  const k=classes[j]+'·Lv.'+level+' 基礎'+former[j][3]+' +'+n
+  catalog[k]??={job:j,i:2,n,level,t:Math.max(0,levels.findLastIndex(x=>x<=level)),legacy:true}
+ }
  // 僅定義首充內容，無前端付款或自行核發入口。
- const packs=gear.map((slots,job)=>slots.slice(0,7).map((slot,i)=>{
+ const packs=gear.map((slots,job)=>slots.map((slot,i)=>{
   const k=classes[job]+'·櫻花'+slot+' +1'
   catalog[k]={job,i,t:1,n:1,level:1,gift:true}
   return k
@@ -39,8 +50,8 @@ const StarStore=(()=>{
  const firstPack=job=>({items:packs[job].slice(),pet:Azure.companion(5)})
  const fresh=(name,job=0,female=false)=>({
   version:2,name,job,female,level:5,xp:0,gold:50000,azureV:1,hp:Azure.hp(5),mp:Azure.mp(5),bank:0,zone:0,loc:null,
-  bag:{'紅藥水':10,'藍藥水':6,'肉':6,'胡蘿蔔':5,'武器石':6,'防具石':5,'技能書':1,'復活羽毛':1},
-  vault:{},lock:[],buyback:[],worn:gear[job].map((_,i)=>i<7?gearId(job,i):null),enchants:[],skills:[0,1,2],
+  bag:{'紅藥水':10,'藍藥水':6,'武器石':6,'防具石':5,[ ['盾擊','毒箭','毒刃','閃電鏈'][job]+'技能書' ]:1,'復活羽毛':1},
+  vault:{},lock:[],buyback:[],dec30:true,worn:gear[job].map((_,i)=>i<6?gearId(job,i):null),enchants:[],skills:[0,1,2],
   pets:[],activePet:'',visits:[0],quests:[],done:[],kills:0,counts:Array(8).fill(0),badges:[],boss:0,title:'',
   auto:{radius:15,kind:'全部',min:1,max:50,spells:[2],full:'停止',death:'回村'},
   quick:['紅藥水','藍藥水',0,1,2,'背包','寵物','地圖'],bar:[0,1,2,3],
@@ -68,6 +79,22 @@ const StarStore=(()=>{
  for(const k of [...d.worn,d.stall?.item,...Object.keys(d.returns||{}),...Object.keys(d.bag),...Object.keys(d.vault),...d.buyback.map(v=>v.k)]){
   if(k&&Azure.ranks.indexOf(k[0])>0&&catalog[k.slice(2)])graded(k.slice(2),Azure.ranks.indexOf(k[0]))
  }
+ if(!d.dec30){
+  const archive=d.legacy30={worn:d.worn.slice(),items:[],hunt:d.hunt}
+  d.worn=Array(10).fill(null)
+  for(const k of archive.worn){
+   if(!k)continue
+   const a=catalog[k]
+   if(a&&!d.worn[a.i])d.worn[a.i]=k
+   else if(!give(k)&&!give(k,1,d.vault))archive.items.push(k)
+  }
+  for(const key of ['bag','vault'])for(const food of ['肉','胡蘿蔔']){
+   if(d[key][food]){archive[key+food]=d[key][food];delete d[key][food]}
+  }
+  archive.buyback=d.buyback.filter(v=>['肉','胡蘿蔔'].includes(v.k))
+  d.buyback=d.buyback.filter(v=>!archive.buyback.includes(v))
+  d.dec30=true
+ }
  function save(){
   if(swapping||failed)return false
   try{
@@ -93,14 +120,14 @@ const StarStore=(()=>{
  function bindItems(items){for(const [k,n] of Object.entries(items))d.bound[k]=(d.bound[k]||0)+n}
  function tradeable(k){return !catalog[k]?.gift&&!d.lock.includes(k)&&(d.bag[k]||0)>(d.bound[k]||0)}
  function give(item,n=1,bag=d.bag){
-  if(!item||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=40))return false
+  if(!item||['肉','胡蘿蔔'].includes(item)||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=40))return false
   bag[item]=(bag[item]||0)+n
   if(!bag[item])delete bag[item]
   return true
  }
  function stats(){
-  const weapon=Azure.gear(catalog[d.worn[0]||d.worn[1]])
-  const def=d.worn.slice(2,7).reduce((sum,k)=>sum+Azure.gear(catalog[k]).def,0)
+  const weapon=Azure.gear(catalog[d.worn[0]])
+  const def=d.worn.slice(1,6).reduce((sum,k)=>sum+Azure.gear(catalog[k]).def,0)
   const base=28+Math.max(0,d.level-5)
   return {attack:base+weapon.low,high:base+weapon.high,def,power:d.level*12+weapon.low+def}
  }

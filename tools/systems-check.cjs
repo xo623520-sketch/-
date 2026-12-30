@@ -13,10 +13,10 @@ module.exports=async({evaluate,snapshot})=>{
   ui.show('倉庫');click('存款');assert(d.gold===49900&&d.bank===100,'存款')
   click('提款');assert(d.gold===50000&&d.bank===0,'提款')
   const qty=d.bag['紅藥水']
-  ui.show('商店','雜貨商人');click('購買');assert(d.gold===49880&&d.bag['紅藥水']===qty+1,'商店')
+  ui.show('商店','雜貨商人');click('石頭');click('購買');assert(d.gold===42000&&d.bag.武器石===7,'商店')
   ui.show('簽到');click('簽到領取');assert(d.sign.length===1&&!document.querySelector('#page').innerText.includes('簽到領取'),'簽到')
   ui.show('郵件');click('一鍵領取');const after=d.gold;click('一鍵領取')
-  assert(d.gold===after&&d.bag['紅藥水']===qty+6,'郵件')
+  assert(d.gold===after&&d.bag['紅藥水']===qty+5,'郵件')
   ui.close()
   assert(!free(10,34)&&free(0,34)&&free(-29,34)&&free(29,34),'水道')
   p.set(0,0,6);walkTo(new THREE.Vector3(0,0,55))
@@ -39,16 +39,19 @@ module.exports=async({evaluate,snapshot})=>{
   for(let i=0;i<2;i++)document.getElementById('actions').firstChild.click()
   if(g.zone!==1)throw Error('捕寵地點')
   tick(42)
-  const pet=g.api.wild[1],food=d.bag['胡蘿蔔']
+  const pet=g.api.wild[1],food=d.bag['寵物項圈']
   p.copy(pet.home);p.x+=1.25
   g.api.capture()
-  if(d.pets.length||d.bag['胡蘿蔔']!==food)throw Error('滿血禁止捕捉')
+  if(d.pets.length||d.bag['寵物項圈']!==food)throw Error('滿血禁止捕捉')
   pet.root.updateMatrixWorld(true)
   if(!g.select(new THREE.Raycaster(pet.home.clone().setY(3),new THREE.Vector3(0,-1,0))))throw Error('未選中兔子')
   tick(67)
   if(pet.hp>25||pet.hp<1||g.hp>=212)throw Error('殘血反擊 '+pet.hp+' '+g.hp)
   const random=Math.random
   try{
+   if(food||d.bag.肉||d.bag.胡蘿蔔)throw Error('新角未移除舊食物或發放項圈')
+   g.api.capture();if(d.pets.length)throw Error('無項圈捕捉')
+   d.bag.寵物項圈=2
    Math.random=()=>.9;g.api.capture()
    if(g.hp>=212||d.pets.length)throw Error('捕寵反擊')
    tick(43);Math.random=()=>.1;g.api.capture()
@@ -75,7 +78,7 @@ module.exports=async({evaluate,snapshot})=>{
    el('actions').children[i].click();el('actions').firstChild.click();tick(41);frame()
   }
   back()
-  d.hunt={type:'櫻花史萊姆',id:1,n:50};d.daily=49;d.turns=0;d.opts.red=85
+  d.hunt={type:'櫻花史萊姆',id:1,n:50,targets:[{name:'櫻花史萊姆',kills:24},{name:'櫻花蜜蜂',kills:25}]};d.daily=49;d.turns=0;d.opts.red=85
   const total=d.kills,gold=d.gold
   go(1)
   const start=p.clone()

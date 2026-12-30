@@ -76,7 +76,7 @@ module.exports=async({send,evaluate,snapshot})=>{
    }
   }
   p.set(0,0,6.2)
-  check(free(0,190)&&free(144,190)&&!free(148,0),'村莊擴展')
+  check(free(0,190)&&free(144,190)&&free(430,6)&&!free(441,0),'村莊擴展')
   check(streetRoute(p,new THREE.Vector3(0,0,190),free).length>0,'長距離尋路')
   StarStore.d.title='測試稱號';tick(1)
   check(el('heroTitle').textContent==='測試稱號'&&el('heroTitle').getBoundingClientRect().bottom<=el('heroLabel').getBoundingClientRect().top+2,'稱號排列')
@@ -105,7 +105,8 @@ module.exports=async({send,evaluate,snapshot})=>{
   check(visible(p)&&visible(p.clone().setY(2.33))&&visible(g.target.root.position.clone().setY(5.35)),'首領構圖')
   const spawn=p.clone()
   for(const b of g.solids){
-   check(!free(b.x,b.z),'柱體')
+   check(!free(b.x,b.z),'障礙物')
+   if(Math.hypot(b.x,b.z)>20)continue // 外圍為岩石，祭壇石柱逐一繞行
    for(let i=0;i<24;i++){
     p.set(b.x+Math.cos(i*Math.PI/12)*2.31,0,b.z+Math.sin(i*Math.PI/12)*2.31)
     frame();check(free(p.x,p.z)&&visible(p)&&visible(p.clone().setY(2.35)),'繞柱失焦')
@@ -121,7 +122,7 @@ module.exports=async({send,evaluate,snapshot})=>{
  for(const [width,height] of [[915,412],[667,375],[390,844],[1280,720]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true})
   await run(()=>{
-   const boxes=[...document.querySelectorAll('header,aside,#enemy,#hud,#pad,footer,#quick,#tracker,#radar,#clock')].map(e=>[e.id||e.tagName,e.getBoundingClientRect()])
+   const boxes=[...document.querySelectorAll('header,aside,#enemy,#hud,#pad,#wheel button,#quick,#tracker,#radar,#openChat')].filter(e=>e.offsetWidth).map((e,i)=>[e.id||e.tagName+i,e.getBoundingClientRect()])
    for(const [name,b] of boxes){
     if(b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight)throw Error('超出畫面 '+innerWidth+' '+name+' '+JSON.stringify(b))
     for(const [id,r] of boxes)if(name!==id&&b.left<r.right&&r.left<b.right&&b.top<r.bottom&&r.top<b.bottom)throw Error('HUD 重疊 '+innerWidth+' '+name+' '+id)
@@ -170,7 +171,7 @@ module.exports=async({send,evaluate,snapshot})=>{
     if(g.zone!==[1,3,4,5,6,7][i]||!free(p.x,p.z))throw Error('傳送落點')
     const monsters=g.actors[g.zone]
     frame()
-    if(!free(0,152)||free(0,157)||!monsters.some(a=>a.home.length()>130))throw Error('野外分布')
+    if(!free(0,460)||free(0,469)||!monsters.some(a=>a.home.length()>410))throw Error('野外分布')
     if(p.distanceTo(world3D.camera.position)<9)throw Error('落地鏡頭 '+i)
     for(let n=0;n<39;n++)g.tick(.05,n*.05)
     if(g.hp!==212||monsters.length!==44||!monsters.every(a=>a.hp>0&&a.root.visible&&a.home.distanceTo(p)>=8&&a.root.position.equals(a.home)&&free(a.home.x,a.home.z)))throw Error('出生保護 '+i)

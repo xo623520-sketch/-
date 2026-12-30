@@ -28,30 +28,33 @@ module.exports=async({evaluate,snapshot})=>{
    $('#back').click();$('#actions button').click()
   }
   d.gold=original
-  ok(document.querySelectorAll('aside .azureIcon').length===7,'功能圖示')
+  ok(document.querySelectorAll('aside button[data-label]').length===7,'功能圖示')
   $('#menu').click()
   ok(!btn('寵物')&&$('#page .lootIcon'),'背包分類與圖示')
-  ok($('#page .item .azureIcon').getBoundingClientRect().width>=56&&document.querySelectorAll('#page .grid .item').length===40,'背包大圖及空格')
+  ok($('#page .item .decIcon').getBoundingClientRect().width>=56&&document.querySelectorAll('#page .grid .item').length===40,'背包大圖及空格')
+  ok(!$('#page').textContent.includes('技能書')&&$('#page').textContent.includes('盾擊'),'技能書僅顯示招式')
   const stoneIcons=document.createElement('div')
   for(const k of Azure.stones)itemIcon(stoneIcons,k)
   ok(new Set([...stoneIcons.children].map(n=>n.dataset.stone)).size===3,'進階石標記')
   ok(getComputedStyle($('#tabs')).display==='none','預設收合')
   $('#sections').click();ok(getComputedStyle($('#tabs')).display!=='none','展開選單')
   $('#sections').click()
-  ok(document.querySelectorAll('#quick .azureIcon').length===8,'全快捷欄圖片')
-  const image=new Image();image.src=getComputedStyle($('#page .lootIcon.azureIcon')).backgroundImage.slice(5,-2)
-  await image.decode();ok(image.naturalWidth===1536&&image.naturalHeight===672,'圖示載入')
+  ok(document.querySelectorAll('#wheel button').length===5&&document.querySelectorAll('#quick .decIcon').length>=2,'五鍵與藥水')
+  const image=new Image();image.src=getComputedStyle($('#page .lootIcon.decIcon')).backgroundImage.slice(5,-2)
+  await image.decode();ok(image.naturalWidth===640&&image.naturalHeight===640,'圖示載入')
   ui.close()
   ui.show('技能')
-  ok(document.querySelectorAll('#page .skillRow .azureIcon').length===11&&document.querySelectorAll('#page .learned').length===d.skills.length,'技能圖片與已學數')
-  const icons=new Set(),host=document.createElement('div')
-  for(let j=0;j<4;j++)trialSkills[j].forEach((_,i)=>icons.add(azureIcon(host,j*12+i).style.backgroundPosition))
-  ok(icons.size===44,'四職技能圖示')
+  ok(document.querySelectorAll('#page .skillRow').length===11&&document.querySelectorAll('#page .learned').length===d.skills.length,'技能圖片與已學數')
+  ok(!$('#page .skillRow .decIcon')&&$('#page').textContent.includes('Lv.50 · 保留'),'未定技能使用文字')
   ui.close()
   $('#tasks').click()
   ok(ui.current()==='任務'&&btn('主線')&&btn('支線')&&btn('每日')&&$('#page progress'),'主畫面任務')
   btn('支線').click();ok(btn('前往成就'),'支線')
   btn('主線').click();ok($('#page .objective'),'主線')
+  const known=d.skills.slice()
+  ui.show('技能');btn('配置').click();btn('技能位 4').click();ui.close()
+  ok(d.bar[3]===known[0]&&$('#wheel').children[3].textContent==='騎士斬','技能鍵配置')
+  $('#openChat').click();ok(ui.current()==='聊天'&&getComputedStyle($('#console')).resize==='both','聊天開啟與縮放');ui.close()
   d.hunt=null;d.daily=d.turns=0;ui.close()
   g.api.p.copy(g.actors[0][5].root.position);g.tick(.05,0);$('#use').click()
   ok(ui.current()==='村長'&&!$('#tabs').children.length&&btn('願意'),'村長對話')
@@ -60,33 +63,42 @@ module.exports=async({evaluate,snapshot})=>{
   d.level=15;d.xp=0
   const old=d.bag,blue=old.藍藥水,pot=()=>d.bag.紅藥水,qty=pot(),unused=rewardGear(0,0,15)
   const stones=[old.武器石,old.防具石],diamonds=d.diamonds
-  for(let i=0;i<10;i++){
+  for(let i=0;i<20;i++){
    if(i){ui.show('村長');btn('願意').click()}
-   const {n,type}=d.hunt
+   const {n,id,targets}=d.hunt
+   ok(id&&id!==2&&StarStore.maps[id]<=d.level&&n===targets.length*25,'任務地圖與等級')
+   const group=g.api.groups[id]
+   ok(targets.every((t,j)=>Azure.monster(t.name,group.indexOf(t.name))===(j===targets.length-1?300:80)),'排除強怪')
    ui.hud(.3,0)
-   ok(!ui.current()&&$('#tracker').textContent.includes(type)&&$('#tracker').textContent.includes(g.api.names[d.hunt.id]),'接取自動追蹤')
+   ok(!ui.current()&&targets.every(t=>$('#tracker').textContent.includes(t.name)),'接取追蹤')
+   ui.count(targets[0].name);ok(!d.daily,'村莊不計')
+   g.api.confirm(id);d.gold+=5000;$('#actions button').click()
+   ok(g.zone===id,'進入指定地圖')
    ui.count('深海海妖王');ok(!d.daily,'排除首領')
-   for(let j=0;j<n-1;j++)ui.count(type)
-   ui.show('任務');ok(btn('領取武器石').disabled,'不足不可領')
-   ui.count(type);ui.show('任務')
+   for(const t of targets)for(let j=0;j<24;j++)ui.count(t.name)
+   if(n===50){ui.count(targets[0].name);ui.count(targets[0].name)}
+   const label=i%2?(i%4===1?'領取防具石':'領取武器石'):'領取獎勵'
+   ui.show('任務');ok(btn(label).disabled&&d.daily===n-1,'不足不可領')
+   ui.count(targets.at(-1).name);ui.close()
+   g.api.confirm(0);$('#actions button').click()
+   g.api.p.copy(g.actors[0][5].root.position);ui.show('村長')
    if(!i){
     d.bag=Object.fromEntries(Array.from({length:40},(_,i)=>['測試'+i,1]))
-    btn('領取武器石').click()
+    btn(label).click()
     ok(d.daily===n&&!d.turns&&!d.xp,'背包滿')
     d.bag=old
    }
-   const b=btn(i%2?'領取防具石':'領取武器石');b.click();b.click()
-   ok(d.turns===i+1&&d.diamonds===diamonds+2*(i+1)&&!d.hunt,'防重領')
+   const b=btn(label);b.click();b.click()
+   ok(d.turns===i+1&&d.diamonds===diamonds+i+1&&!d.hunt,'防重領')
   }
-  ok(!btn('願意')&&pot()===qty+200&&d.bag.武器石===stones[0]+5&&d.bag.防具石===stones[1]+5&&d.xp===10*Math.round(need(15)*.05),'十輪獎勵')
+  ok(!btn('願意')&&pot()===qty+200&&d.bag.武器石===stones[0]+5&&d.bag.防具石===stones[1]+5&&d.xp===20*Math.round(need(15)*.025),'二十輪獎勵')
   d.huntDate='昨天';ui.show('村長');ok(d.turns===0&&btn('願意'),'跨日重置')
   ui.show('商城');ok(btn('購買禮包')&&$('#page').textContent.includes('金幣 '+d.gold.toLocaleString()),'商城餘額')
-  btn('藍鑽充值').click();btn('$50　◆ 300').click();btn('取消付款').click()
-  const balance=d.diamonds
-  btn('$50　◆ 300').click();btn('確認試算').click()
-  ok($('#page').textContent.includes('未扣款')&&d.diamonds===balance,'試算不入帳')
+  btn('藍鑽充值').click();ok(!btn('$50　◆ 300'),'未定充值方案')
+  btn('限時特惠').click();btn('首充 $50 · 預覽付款').click();btn('取消付款').click()
+  btn('首充 $50 · 預覽付款').click();btn('確認試算').click()
+  ok($('#page').textContent.includes('未扣款')&&d.diamonds===diamonds+20,'試算不入帳')
   btn('返回商城').click()
-  ok(btn('$1000　◆ 7,500')&&d.diamonds===diamonds+20,'五檔與取消')
   btn('精選禮包').click();ok(btn('購買禮包').disabled&&!btn('確定'),'餘額不足禁止購買')
   ok(d.diamonds===diamonds+20,'餘額不足')
   d.diamonds=280;ui.show('商城');btn('購買禮包').click();btn('確定').click()
@@ -101,7 +113,12 @@ module.exports=async({evaluate,snapshot})=>{
   ok(pot()===stock+20&&d.bag.藍藥水===blue+30&&d.redeemed.length===1,'序號及重複兌換')
   ok(d.redeemed[0]==='supply','活動補給序號')
   ui.show('裝備')
-  ok($('#page .lootIcon')&&$('#page').textContent.includes('防禦'),'裝備圖示')
+  ok(d.worn.length===10&&$('#page').textContent.includes('防禦'),'十格裝備')
+  const equipped=d.worn[0]
+  btn('卸下').click();world3D.frame()
+  ok(!d.worn[0]&&!world3D.arms[1].children[5].visible,'卸下武器外觀')
+  btn('一鍵穿戴').click();world3D.frame()
+  ok(d.worn[0]===equipped&&world3D.arms[1].children[5].visible,'穿回武器外觀')
   const saved=Math.random
   d.bag.武器石=20;d.worn[0]=unused
   try{
@@ -121,7 +138,8 @@ module.exports=async({evaluate,snapshot})=>{
   ok($('.chart').clientWidth>$('#page').clientWidth*.9,'地圖填滿面板')
   ok($('#page .chart canvas')&&document.querySelectorAll('.atlasSide button').length>=8,'地圖側欄')
   ui.show('商店','武器商人')
-  ok(!$('#tabs').children.length&&document.querySelectorAll('#page .lootIcon').length===7,'獨立商店')
+  ok(!$('#tabs').children.length&&!btn('購買')&&$('#page').textContent.includes('售價待定'),'獨立商店')
+  ui.show('商店','雜貨商人');btn('石頭').click();ok(document.querySelectorAll('#page .decIcon').length===2,'兩種石頭')
   for(const el of document.querySelectorAll('#page .lootIcon')){
    const r=el.getBoundingClientRect()
    ok(r.width===r.height&&r.width>32,'商店圖示比例')
@@ -137,7 +155,7 @@ module.exports=async({evaluate,snapshot})=>{
  await snapshot('bag')
  await run(async()=>{world3D.game.sys.show('任務');return true})
  await snapshot('daily')
- console.log('村長指定怪 ×10、商城假付款、跨日、滿格、圖集、強化、活動序號與獨立商店通過')
+ console.log('討伐魔獸 ×20、商城假付款、跨日、滿格、圖集、強化、活動序號與獨立商店通過')
  await run(async()=>{
   const ui=world3D.game.sys
   ui.show('角色')
@@ -200,6 +218,10 @@ module.exports=async({evaluate,snapshot})=>{
     const set=StarStore.gear[j].map((_,i)=>Azure.gear(catalog[gearId(j,i,t)]))
     if(set[0].low!==lo||set[0].high!==hi||set.reduce((n,x)=>n+x.def,0)!==def)throw Error('裝備端點')
    }
+   for(const tier of [0,2,3,4,5]){
+    const slots=StarStore.gear[j].map((_,i)=>catalog[gearId(j,i,tier)])
+    if(slots.length!==10||slots.some((a,i)=>!a||a.i!==i||a.legacy))throw Error('套裝十件 '+j+'/'+tier)
+   }
    if(StarStore.firstPack(j).items.some(k=>!catalog[k].gift)||trialSkills[j].length!==11)throw Error('職業資料')
    trialSkills[j].forEach((name,i)=>{
     const skill=Azure.skill(j,i)
@@ -216,17 +238,17 @@ module.exports=async({evaluate,snapshot})=>{
   ui.show('擺攤');await btn('收攤').onclick()
   if(d.stall||d.bag.紅藥水!==own)throw Error('收攤退貨')
   const seller='逐風測試',other=JSON.parse(localStorage.getItem('sk2:'+seller))
-  other.stall={item:'肉',price:123,id:'fixture',x:0,z:13}
+  other.stall={item:'藍藥水',price:123,id:'fixture',x:0,z:13}
   localStorage.setItem('sk2:'+seller,JSON.stringify(other));localStorage.setItem('azure.stall.'+seller,Date.now())
-  const money=d.gold,meat=d.bag.肉
+  const money=d.gold,meat=d.bag.藍藥水
   ui.show('擺攤');btn('購買').click()
   if(d.gold!==money)throw Error('提前扣款')
   await btn('確定').onclick()
-  if(d.gold!==money-123||d.bag.肉!==meat+1||btn('購買'))throw Error('擺攤扣款')
+  if(d.gold!==money-123||d.bag.藍藥水!==meat+1||btn('購買'))throw Error('擺攤扣款')
   ui.close()
   for(const to of [1,3,4,5,6,7,0]){
    const gate=g.api.gates[g.zone].find(e=>e.userData.to===to),before=d.gold
-   if(!g.api.free(gate.position.x,gate.position.z)||gate.position.length()<3)throw Error('光圈落點 '+to)
+   if(!g.api.free(gate.position.x,gate.position.z)||gate.position.length()<430||!streetRoute(g.api.p,gate.position.clone().setY(0),g.api.free).length)throw Error('光圈落點 '+to)
    g.api.p.copy(gate.position).setY(0);g.tick(.05,1)
    if(g.zone!==to||d.gold!==before)throw Error('光圈通聯 '+[to,g.zone,d.gold,before,document.querySelector('#use').textContent])
   }

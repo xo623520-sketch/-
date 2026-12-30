@@ -74,6 +74,12 @@ async function test(){
    if(await evaluate(preview?"!!window.vista":"document.readyState==='complete'&&!!window.world3D")){ready=true;break}
  }
  if(!ready)throw Error('蒼藍幻想入口未載入')
+ if(!ref&&process.argv.includes('--rewards-only')){
+  await evaluate("world3D.game.api.confirm(1);document.querySelector('#actions button').click();true")
+  await require('./rewards-check.cjs')({evaluate,snapshot:async()=>{}})
+  if(errors.length)throw Error(errors.join('\n'))
+  return
+ }
  if(preview){
   const assert=require('node:assert/strict')
   const sleep=ms=>new Promise(r=>setTimeout(r,ms))
@@ -153,15 +159,17 @@ async function test(){
  const after=await evaluate('for(let i=0;i<18;i++)world3D.move(.03);world3D.hero.position.toArray()')
  assert.ok(Math.hypot(start[0]-after[0],start[2]-after[2])>.3,'點地移動')
  await send('Emulation.setTouchEmulationEnabled',{enabled:true})
+ const stick=await evaluate('(()=>{const b=document.getElementById("pad").getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,b.width*.35]})()')
+ assert.ok(stick[0]>await evaluate('innerWidth/2'),"右側搖桿")
  const driftTouch=await evaluate('world3D.game.manual();world3D.hero.position.toArray()')
- await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:236,y:261}]})
- await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:238,y:262}]})
- assert.ok(await evaluate("document.getElementById('pad').classList.contains('steering')"),'浮動搖桿')
+ await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:stick[0],y:stick[1]}]})
+ await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:stick[0]+2,y:stick[1]+1}]})
+ assert.ok(await evaluate("document.getElementById('pad').classList.contains('steering')"),'固定右搖桿')
  const still=await evaluate('for(let i=0;i<10;i++)world3D.move(.03);world3D.hero.position.toArray()')
  assert.ok(Math.hypot(still[0]-driftTouch[0],still[2]-driftTouch[2])<.01,'搖桿死區')
  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
  assert.ok(await evaluate("!document.getElementById('pad').classList.contains('steering')"),'放開回中')
- const stick=await evaluate('(()=>{const b=document.getElementById("pad").getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,b.width*.35]})()')
+
  for(const type of ['touchStart','touchMove']){
   await send('Input.dispatchTouchEvent',{type,touchPoints:[{x:stick[0]+(type==='touchStart'?0:stick[2]),y:stick[1]}]})
  }

@@ -39,7 +39,7 @@ function streetRoute(a,b,free){
   }
   for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){
    if(!x&&!z)continue
-   const key=item.key+x*1024+z,g=item.g+.6*Math.hypot(x,z)
+   const key=item.key+x*4096+z,g=item.g+.6*Math.hypot(x,z)
    if((cost.get(key)??Infinity)<=g+.0001)continue
    const q=new THREE.Vector3(p.x+x*.6,0,p.z+z*.6)
    if(!free(q.x,q.z)||!clearSegment(p,q,free))continue

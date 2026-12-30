@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>蒼藍幻想 · 新手村｜3D 場景測試</title>
+<title>蒼藍幻想 · 初見村｜3D 場景測試</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#111528;color:#fff4d4;font:15px system-ui;user-select:none;touch-action:none}canvas{display:block;touch-action:none}header,footer,aside,#pad{position:fixed;z-index:2}header,button,footer{background:linear-gradient(120deg,#0a152aed,#172039cd);border:1px solid #d9b46e88;box-shadow:0 3px 20px #12162c44;color:inherit;border-radius:9px}header{top:16px;left:16px;padding:10px 18px;pointer-events:none}small{color:#e8c881;font:11px system-ui;letter-spacing:.16em}h1{font:600 22px serif;letter-spacing:.14em;margin:4px 0 0}aside{top:16px;right:16px;display:flex;gap:6px}button{cursor:pointer;font:600 16px system-ui;height:45px;min-width:45px}button:active{background:#886530}footer{bottom:20px;left:50%;transform:translateX(-50%);padding:8px 14px;font-size:13px;white-space:nowrap;pointer-events:none}#pad{bottom:22px;left:26px;width:110px;height:110px;border-radius:100%;border:1px solid #ffdfa177;background:#10152e55;display:grid;place-items:center}#pad i{border:1px solid #f0d290;background:#ffda9577;border-radius:100%;width:46px;height:46px}#error{position:fixed;inset:40% 8%;text-align:center} @media(max-width:600px){footer{bottom:150px;font-size:12px}header{left:8px}aside{right:8px}}
 
@@ -15,13 +15,14 @@ body:after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 
 #hud button{font-size:14px;padding:0 10px}#enemy{font-size:14px}footer{font-size:12px;max-width:54vw;white-space:normal;text-align:center} @media(max-width:950px){#hud{bottom:44px}footer{bottom:5px}}
 </style>
 <link rel="stylesheet" href="css/trial.css">
-<header><small>蒼藍幻想　／　戰鬥試煉</small><h1>新手村</h1><div id="status"></div><div class="meter"><i id="life"></i></div><div class="meter mana"><i id="energy"></i></div><div class="meter xp"><i id="xp"></i></div><div id="effects"></div></header>
+<link rel="stylesheet" href="css/launch.css">
+<header><small>蒼藍幻想　／　戰鬥試煉</small><h1>初見村</h1><div id="status"></div><div class="meter"><i id="life"></i></div><div class="meter mana"><i id="energy"></i></div><div class="meter xp"><i id="xp"></i></div><div id="effects"></div></header>
 <section id="console" hidden><nav id="tabs"></nav><article><div id="heading"><button id="sections" aria-controls="tabs" aria-expanded="false">☰ 選單</button><h2 id="topic"></h2><button id="exit">關閉 ×</button></div><div id="page"></div></article></section>
 <button id="radar" aria-label="地圖"><canvas id="mini" width="220" height="220"></canvas></button>
 <div id="clock"></div><div id="quick"></div><div id="notice" hidden></div>
 <button id="tracker">任務</button><div id="party"></div>
 <aside><button id="menu">背包</button><button id="auto">掛機</button><button id="pvp">PVP</button><button id="job">角色</button><button id="tasks">任務</button><button id="gear">裝備</button><button id="mall">商城</button></aside><div id="heroName"><b id="heroTitle"></b><span id="heroLabel"></span></div>
-<div id="pad"><i></i></div><footer id="guide">點地移動　·　拖曳轉視角　·　搖桿或 WASD 行走</footer>
+<button id="openChat">聊天</button><div id="wheel"></div><div id="pad"><i></i></div><footer id="guide">點地移動　·　拖曳轉視角　·　搖桿或 WASD 行走</footer>
 <output id="combo" hidden></output><div id="hurt"></div><div id="enemy" hidden></div>
 <div id="hud"><button id="catch" hidden>捕捉</button><button id="defend">護盾</button><button id="use" hidden>交談</button><button id="back" hidden>回村</button><button id="skill" hidden>重擊斬</button><button id="strike" hidden>攻擊</button></div>
 <section id="talk" hidden><button id="cancel">關閉</button><h2 id="speaker"></h2><p id="line"></p><div id="actions"></div></section>

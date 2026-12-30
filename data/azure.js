@@ -19,9 +19,9 @@ const Azure=(()=>{
   const round=n=>Math.round(n*m)
   // TODO 普通強化暫以每級 +1 試算，首充 +1 按 10 級基礎強度，不額外疊加。
   const n=a.gift?0:a.n
-  if(a.i<2)return {low:round(interpolate(level,2,100)+n),high:round(interpolate(level,6,112)+n),def:0}
+  if(a.i===0)return {low:round(interpolate(level,2,100)+n),high:round(interpolate(level,6,112)+n),def:0}
   const total=interpolate(level,9,88)
-  return {low:0,high:0,def:a.i>=7?0:round(Math.floor(total/5)+(a.i-2<total%5?1:0)+n)}
+  return {low:0,high:0,def:a.i>=6?0:round(Math.floor(total/5)+(a.i-1<total%5?1:0)+n)}
  }
  function skill(job,i){
   const lv=levelFor(job,i),name=trialSkills[job][i]

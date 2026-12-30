@@ -99,7 +99,7 @@ function launch(){
  const spatial=new WeakMap()
  function free(x,z){
   const id=game?.zone||0
-  if(id?Math.hypot(x,z)>=(id===2?69:156):Math.abs(x)>=147||z<=-54||z>=201)return false
+  if(id?Math.hypot(x,z)>=(id===2?207:468):Math.abs(x)>=441||z<=-162||z>=603)return false
   if(!id&&game?.actors[0].some(a=>Math.hypot(x-a.home.x,z-a.home.z)<1.08))return false
   const walls=game?.solids||village.solids
   let index=spatial.get(walls)
@@ -125,6 +125,7 @@ function launch(){
  let yaw=.28,pitch=.61,radius=10.6,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
  const trail=pos.clone()
  function frame(dt=.016){
+  body.userData.wear(StarStore.d.job)
   if(trail.distanceToSquared(pos)>1||game?.zone===2)trail.copy(pos)
   else trail.lerp(pos,1-Math.exp(-dt*16))
   sun.target.position.set(Math.round(pos.x),0,Math.round(pos.z))
@@ -143,7 +144,6 @@ function launch(){
  }
  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  canvas.onpointerdown=e=>{
-  if(e.pointerType==='touch'&&e.clientX<innerWidth*.39&&e.clientY>innerHeight*.53&&!game.paused)return startStick(e)
   if(drag)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw,pitch,moved:false}}
  canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return
@@ -167,10 +167,8 @@ function launch(){
  let originX,originY
  function startStick(e){
   if(joy!==null)return
-  joy=e.pointerId;originX=e.clientX;originY=e.clientY
-  const r=pad.getBoundingClientRect().width/2
-  pad.style.left=Math.max(10,Math.min(innerWidth-2*r-10,originX-r))+'px'
-  pad.style.bottom=Math.max(10,Math.min(innerHeight-2*r-10,innerHeight-originY-r))+'px'
+  const b=pad.getBoundingClientRect()
+  joy=e.pointerId;originX=b.left+b.width/2;originY=b.top+b.height/2
   pad.classList.add('steering')
   pad.setPointerCapture(joy);pad.onpointermove(e)
  }

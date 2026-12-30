@@ -30,7 +30,7 @@ function buildVillage(scene){
  }
  const wall=0xc2a18b,stone=0x858196,bronze=0xcc8d48,iron=0x323046,wood=0x542f32,shine=0xffcb69
  function rect(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
- box(0x546446,0,-.23,73,320,.4,279)
+ box(0x546446,0,-.23,220,960,.4,837)
  // 廣場石磚、步道與路緣
  for(let j=-27;j<=72;j++)for(let i=-39;i<=39;i++){
   const x=i*1.32+(j%2)*.65,z=j*.94
@@ -261,6 +261,23 @@ function buildVillage(scene){
  for(const z of [-41,83,127,171]){
   box(stone,0,-.039,z,294,.1,5)
   for(const x of [-95,-48,-27,27,48,95])tree(x,z+6,true,1.2)
+ }
+ for(const x of [-366,-235,-118,0,118,235,366]){
+  const start=Math.abs(x)<=118?201:-162
+  box(stone,x,-.04,(start+603)/2,5,.1,603-start)
+  for(let z=start+17;z<600;z+=36){
+   tree(x-8,z,true,1.2);tree(x+9,z+4,true,1.1)
+   if(z%3===0)lamp(x-4,z+8)
+  }
+ }
+ for(const z of [-120,6,241,356,471,575]){
+  if(z===6){
+   for(const side of [-1,1])box(stone,side*294,-.04,z,294,.1,5)
+  }else box(stone,0,-.039,z,882,.1,5)
+  for(let x=-419;x<=419;x+=45){
+   if(z===6&&Math.abs(x)<155)continue
+   tree(x,z+8,true,1.2)
+  }
  }
  const spray=new T.InstancedMesh(gem,new T.MeshBasicMaterial({color:0xa6f5ff}),100)
  const dot=new T.Object3D()

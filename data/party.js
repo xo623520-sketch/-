@@ -14,10 +14,19 @@ function dressKnight(body,arms,piece,silver,gold,red){
   const c=m.material.color.getHex()
   if(c===silver||c===red)details.push([m,c===red?palette:armor])
  })
+ const equipment=initial.flat(),cloth=body.children.find(m=>m.geometry?.type==='PlaneGeometry')
+ function wear(job){
+  const worn=StarStore.d.worn
+  equipment.forEach(m=>m.visible=!job&&!!worn[0])
+  for(const g of extra)g.visible=!!worn[0]
+  if(cloth)cloth.visible=!!worn[5]
+  for(const arm of arms)arm.children[3].visible=!!worn[3]
+ }
+ body.userData.wear=wear
  return (job,female)=>{
   body.scale.x=female?.92:1;hair.visible=!!female
   for(const [m,colors] of details)m.material.color.setHex(colors[job])
-  initial.flat().forEach(m=>m.visible=!job)
+  wear(job)
   for(const g of extra){for(const m of [...g.children]){m.geometry.dispose();m.material.dispose()}g.clear()}
   if(job===1){
    const bow=piece(extra[0],gold,0,-.54,-.26,1,1,1,new THREE.TorusGeometry(.88,.04,6,22,2.6))

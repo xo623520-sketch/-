@@ -9,7 +9,7 @@ function wildZone(id){
   if(!batch.has(kind))batch.set(kind,[])
   batch.get(kind).push({c,x,y,z,w,h,d,ry,rz})
  }
- put('box',base,0,-.24,0,340,.45,340)
+ put('box',base,0,-.24,0,1020,.45,1020)
  for(let i=0;i<2600;i++){
   const a=rand()*6.283,r=rand()*54,x=Math.cos(a)*r,z=Math.sin(a)*r
   if(boss||cave||r<3||Math.abs(x)<2)continue
@@ -17,7 +17,7 @@ function wildZone(id){
  }
  for(let i=0;i<48;i++){
   const a=i*Math.PI/24,x=Math.sin(a),z=Math.cos(a),r=14+rand()*35
-  put('rock',boss?0x474662:0x58717a,(boss?78:167)*x,-.2,(boss?78:167)*z,4,4+rand()*10,5,a)
+  put('rock',boss?0x474662:0x58717a,(boss?216:480)*x,-.2,(boss?216:480)*z,4,4+rand()*10,5,a)
   if(!boss&&Math.abs(x*r)<5&&z*r>7)continue
   if(boss){
    put('box',0x70627b,x*9.6,.11,z*9.6,1.4,.26,1.5,a)
@@ -88,12 +88,12 @@ function wildZone(id){
    put('rock',i%2?base:0xa8a09a,x,-.055,z,.4+rand(),.08,.37+rand(),i)
   }
  }
- if(!boss){
-  for(let i=0;i<310;i++){
-   const a=i*2.4,r=18+rand()*133,x=Math.sin(a)*r,z=Math.cos(a)*r
+ {
+  for(let i=0;i<(boss?190:940);i++){
+   const a=i*2.4,r=boss?27+rand()*174:18+rand()*437,x=Math.sin(a)*r,z=Math.cos(a)*r
    if(Math.min(Math.abs(x),Math.abs(z))<3||solids.some(o=>Math.hypot(o.x-x,o.z-z)<4))continue
    const h=2+rand()*4
-   if(cave||id===4||id===5){
+   if(boss||cave||id===4||id===5){
     put('rock',cave?0x73578c:id===4?0xb56540:0x99cbd9,x,h*.33,z,1,h*.8,1,a)
     put('rock',cave?0xb997dc:0xeeeecc,x+.6,.65,z,.6,1.3,.58)
    }else{

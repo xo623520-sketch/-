@@ -1,0 +1,45 @@
+:root{--unit:clamp(40px,min(11vh,11vw),58px);--navy:linear-gradient(#173451,#061326);--gold:#e4bd71}
+body aside{position:fixed;inset:8px auto auto min(37vw,245px);width:auto;display:flex;flex-wrap:nowrap;gap:4px}
+body aside button,#openChat,#wheel button{border-radius:50%;border:1px solid var(--gold);background:var(--navy);color:#ffe8ac;font:600 12px system-ui;display:grid;place-content:center;padding:0;width:var(--unit);height:var(--unit);grid-template-rows:auto;box-shadow:inset 0 0 0 3px #08162c, inset 0 0 0 4px #9f814f88,0 2px 6px #0007}
+body aside button:after,#auto,#pvp,#guide,#clock,#hud #skill,#hud #defend,#quick button:nth-child(n+3){display:none}
+body #radar{inset:7px 9px auto auto;width:min(22vh,110px);height:min(22vh,110px);border-radius:50%;overflow:hidden}
+body #tracker,body #tracker.tracking{inset:min(26vh,124px) 9px auto auto;max-width:169px;line-height:15px;font-size:11px;padding:4px}
+body #enemy{inset:calc(var(--unit) + 16px) auto auto 53%;width:max-content;max-width:34vw;font-size:12px;padding:5px}
+#openChat{position:fixed;bottom:12px;left:12px;z-index:4}
+body #console[data-view="聊天"]{inset:auto auto 12px 12px;resize:both;overflow:auto;width:min(450px,93vw);height:min(350px,92vh);min-width:min(305px,90vw);min-height:175px;max-width:96vw;max-height:95vh}
+body #console[data-view="聊天"] article{max-height:100%;overflow:auto}
+body #pad{inset:auto calc(.7 * var(--unit)) calc(.65 * var(--unit)) auto;width:min(var(--stick),var(--unit)*2.1);height:min(var(--stick),var(--unit)*2.1);touch-action:none}
+#wheel{position:fixed;inset:auto 0 0 auto;width:calc(4.6 * var(--unit));height:calc(4.6 * var(--unit));pointer-events:none;z-index:4}
+#wheel button{position:absolute;max-width:var(--key);max-height:var(--key);pointer-events:auto;line-height:14px;word-break:break-all;padding:5px;font-size:11px}
+#wheel button:nth-child(1){right:3%;bottom:72%}
+#wheel button:nth-child(2){right:28%;bottom:78%}
+#wheel button:nth-child(3){right:52%;bottom:72%}
+#wheel button:nth-child(4){right:75%;bottom:49%}
+#wheel button:nth-child(5){right:77%;bottom:25%}
+#wheel button:disabled:after{position:absolute;inset:0;display:grid;place-content:center;background:#05122eed;content:attr(data-delay);border-radius:50%}
+body #hud{inset:auto calc(4.8 * var(--unit)) 9px auto;display:flex;flex-wrap:wrap-reverse;max-width:28vw;justify-content:flex-end;transform:none}
+body #hud button,body #hud #strike{font-size:12px;height:var(--unit);padding:0 6px;min-width:40px}
+body #hud #strike{width:var(--unit);padding:0}
+body #quick{position:fixed;inset:auto calc(7.9 * var(--unit) + 48px) 9px auto;transform:none;display:flex;width:max-content}
+body #quick button{height:var(--unit);width:var(--unit);font-size:0!important}
+body #quick button:after{bottom:1px}
+#page .lootIcon.decIcon,#quick .decIcon{display:block;background:#061326 url(../assets/dec30.webp) no-repeat;background-size:400% 400%;width:56px;max-width:56px;height:56px;flex:none;margin:auto}
+#quick .decIcon{width:85%;height:auto;aspect-ratio:1}
+#console[data-view="裝備"] .gearSlot{border:1px solid #846539;background:#071831;min-height:56px;padding:8px}
+#console[data-view="裝備"] .emptySlot{width:56px;display:inline-block;margin-right:8px;border:1px solid #7a603b;border-radius:6px}
+#console[data-view="裝備"] .emptySlot span{display:none}
+#console[data-view="聊天"]{box-sizing:border-box}
+#notice{top:29%;font-size:13px;max-width:48vw}
+body #heroTitle{font-size:11px}
+@media(max-width:600px){
+ body aside{left:8px;top:143px;max-width:53vw;flex-wrap:wrap}
+ body #tracker,body #tracker.tracking{top:200px}
+ body #enemy{top:260px;left:50%;max-width:85vw}
+ body #quick{left:65px;right:auto}
+ body #hud{right:10px;bottom:calc(var(--unit)*4.8);max-width:90vw}
+ body #radar{width:21vw;height:21vw}
+}
+@media(max-height:450px){
+ body #tracker,body #tracker.tracking{top:24vh;max-width:145px;line-height:13px}
+ body #enemy{left:54%;max-width:26vw}
+}

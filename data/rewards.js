@@ -18,15 +18,39 @@ function hunting(ui){
   d.diamonds??=0
   if(d.huntDate!==key){
    if(!d.huntDate)d.previousHunt={daily:d.daily,turns:d.turns,today:d.today}
-   d.huntDate=key;d.turns=0;d.daily=0;d.hunt=null
+   d.huntDate=key;d.turns=0;d.huntGems=0;d.daily=0;d.hunt=null
   }
+  d.huntGems??=Math.min(20,d.turns*2)
+  if(d.hunt&&!d.hunt.targets){
+   const old=d.hunt
+   d.previousHunt={...old,daily:d.daily}
+   d.hunt=null;d.daily=0
+   if(game.groups[old.id]?.includes(old.type)&&old.id!==2&&StarStore.maps[old.id]<=d.level){
+    if(Azure.monster(old.type,game.groups[old.id].indexOf(old.type))>=900)return
+    const next=assign(old.id,old.type)
+    const target=next.targets.find(t=>t.name===old.type)
+    if(target){d.hunt=next;target.kills=d.daily=Math.min(25,d.previousHunt.daily)}
+   }
+  }
+ }
+ function assign(id,legacy){
+  const group=game.groups[id]
+  const medium=group.filter((name,i)=>Azure.monster(name,i)===300)
+  // 沿用既有按怪種抽取，直接排除強怪，不另設任務權重。
+  const low=group.find((name,i)=>Azure.monster(name,i)===80)
+  const pool=[low,...medium]
+  const chosen=legacy||pool[Math.floor(Math.random()*pool.length)]
+  const names=chosen===low?[low,medium[Math.floor(Math.random()*medium.length)]]:[chosen]
+  return {id,type:names.join('、'),n:names.length*25,targets:names.map(name=>({name,kills:0}))}
  }
  function count(type){
   reset()
-  if(d.hunt&&d.hunt.type===type&&d.daily<d.hunt.n){
-   d.daily++
-   if(d.daily===d.hunt.n)setTimeout(()=>{if(d.hunt&&d.daily===d.hunt.n&&!ui.current()&&game.hp>0)show('任務')},0)
-  }
+  const q=d.hunt
+  if(!q||game.zone!==q.id)return
+  const target=q.targets.find(t=>t.name===type)
+  if(!target||target.kills>=25)return
+  target.kills++;d.daily++
+  if(d.daily===q.n)setTimeout(()=>{if(d.hunt===q&&!ui.current()&&game.hp>0)show('任務')},0)
  }
  function grant(items,update){
   const next={...d.bag}
@@ -42,37 +66,41 @@ function hunting(ui){
  function daily(elder=false){
   reset()
   const q=d.hunt,lv=d.level,turn=d.turns,key=d.huntDate
-  const valid=()=>{reset();return key===d.huntDate&&turn===d.turns&&turn<10&&d.hunt===q}
-  line('今日完成　'+turn+' / 10 次　｜　任務藍鑽　'+(turn*2)+' / 20 顆')
-  line('清晨 5 點重置　·　指定怪 50 隻，中型怪 25 隻')
-  if(turn>=10)return line('今日委託已完成')
+  const valid=()=>{reset();return key===d.huntDate&&turn===d.turns&&turn<20&&d.hunt===q}
+  line('討伐魔獸　'+turn+' / 20 次　｜　任務藍鑽　'+d.huntGems+' / 20 顆')
+  line('清晨 5 點重置　·　中怪 25 隻或普通兩種各 25 隻')
+  if(turn>=20)return line('今日委託已完成')
   if(!q){
    if(!elder){
-    line('請向新手村村長接取指定怪物委託。')
+    line('請向初見村村長接取指定怪物委託。')
     btn(game.zone?'免費回村':'前往村長',()=>{ui.close();game.manual();if(game.zone)game.confirm(0);else game.interact(game.actors[0][5])})
     return
    }
    line('村子遭受魔物的襲擊，希望有正義的勇士幫忙去消滅，你願意協助村子去消滅魔物嗎？')
    btn('願意',()=>{
     if(!valid()||game.zone||game.p.distanceTo(game.actors[0][5].root.position)>3.65)return show('任務')
-    const pool=game.groups.flatMap((group,id)=>id===2?[]:group.map((type,i)=>({type,id,n:Azure.monster(type,i)===300?25:50})))
-    d.hunt=pool[Math.floor(Math.random()*pool.length)]
-    ui.close();ui.game.manual();say('已接取 · '+game.names[d.hunt.id]+'　'+d.hunt.type+' ×'+d.hunt.n)
+    const pool=StarStore.maps.map((_,id)=>id).filter(id=>id!==0&&id!==2&&StarStore.maps[id]<=d.level)
+    if(!pool.length)return say('等級不足')
+    d.hunt=assign(pool[Math.floor(Math.random()*pool.length)])
+    d.daily=0;game.sync()
+    ui.close();ui.game.manual();say('已接取 · '+game.names[d.hunt.id]+'　'+d.hunt.targets.map(t=>t.name+' ×25').join('、'))
    })
    btn('稍後再來',ui.close);return
   }
-  // TODO 25 級後暫用 2.5%。
-  const xp=lv>=50?0:Math.round(StarStore.need(lv)*(lv<25?.05:.025))
-  line(game.names[q.id]+' · '+q.type+'　擊殺 '+d.daily+' / '+q.n+' 隻')
-  const reward=line('經驗 +'+xp+'　紅藥水 ×20　藍鑽 +2　強化石二選一')
+  const xp=lv>=50?0:Math.round(StarStore.need(lv)*.025)
+  const gem=Number(d.huntGems<20),even=turn%2===1
+  line(game.names[q.id]+' · '+q.targets.map(t=>t.name+' '+t.kills+'/25').join('　'))
+  const reward=line('經驗 +'+xp+'　紅藥水 ×10　藍鑽 +'+gem+(even?'　強化石二選一':''))
   reward.className='prize';itemIcon(reward,'紅藥水')
-  for(const k of ['武器石','防具石']){
-   const b=btn('領取'+k,()=>{
-    if(!valid()||d.daily<q.n||d.level!==lv)return show('任務')
-    if(grant({[k]:1,紅藥水:20},()=>{d.daily=0;d.hunt=null;d.turns++;d.diamonds+=2;game.gain(xp)})){
-     show(elder?'村長':'任務');say(k+' ×1　紅藥水 ×20　經驗 +'+xp+'　藍鑽 +2')
+  for(const k of even?['武器石','防具石']:['']){
+   const b=btn('領取'+(k||'獎勵'),()=>{
+    if(!valid()||q.targets.some(t=>t.kills!==25)||d.level!==lv)return show('任務')
+    if(grant(k?{[k]:1,紅藥水:10}:{紅藥水:10},()=>{
+     d.daily=0;d.hunt=null;d.turns++;d.diamonds+=gem;d.huntGems+=gem;game.gain(xp)
+    })){
+     show(elder?'村長':'任務');say((k?k+' ×1　':'')+'紅藥水 ×10　經驗 +'+xp+'　藍鑽 +'+gem)
     }
-   });itemIcon(b,k);b.disabled=d.daily<q.n
+   });if(k)itemIcon(b,k);b.disabled=d.daily<q.n
   }
  }
  function code(){

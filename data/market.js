@@ -1,18 +1,9 @@
 'use strict'
-function azureIcon(el,n){
- const icon=document.createElement('i')
- icon.className='lootIcon azureIcon'
- const gear=n>=112
- if(gear){icon.classList.add('gearIcon');n-=112}
- icon.style.backgroundPosition=n%16*100/15+'% '+Math.floor(n/16)*100/(gear?11:6)+'%'
- icon.setAttribute('aria-hidden','true');el.prepend(icon)
- return icon
-}
 function azureMarket(ui){
  const {d,give,save,tradeable,catalog}=StarStore
  const {btn,line,row,field,box,show,say,ask,game:g}=ui
  const pack={進階石:1,加速藥水:2,強化石:2,紅藥水:30,藍藥水:30,喇叭:1}
- const fees=[[50,300,0],[150,950,50],[300,2000,200],[500,3500,500],[1000,7500,1500]]
+ const fees=[]
  let section='精選禮包'
  function payment(label){
   ui.clear()
@@ -53,6 +44,7 @@ function azureMarket(ui){
    }
    for(const [k,n] of Object.entries(pack))card(k,k+' ×'+n)
   }else if(section==='藍鑽充值'){
+   line('充值方案待定')
    for(const [price,n,extra] of fees){
     const el=box('product',grid)
     if(extra){const tag=document.createElement('em');tag.textContent='優惠 · 多送 '+extra;el.append(tag)}
@@ -82,7 +74,7 @@ function azureMarket(ui){
   d.stall=null;save();localStorage.removeItem(key);say(bought?'成交 +'+a.price:'已收攤')
  }
  function bazaar(){
-  line('南街市集 · 新手村噴泉南方。限本機不同角色分頁交易，每攤一件。移動或離線收攤。')
+  line('南街市集 · 初見村噴泉南方。限本機不同角色分頁交易，每攤一件。移動或離線收攤。')
   for(const [k,n] of Object.entries(d.returns||{}))btn('取回 '+k+' ×'+n,()=>{if(give(k,n)){delete d.returns[k];show('擺攤')}})
   if(!navigator.locks||!crypto.randomUUID)return line('請使用 HTTPS 瀏覽器進行交易')
   if(!inside()){if(!g.zone)btn('前往市集',()=>{ui.close();g.manual();g.walkTo(new THREE.Vector3(0,0,13))});return}

@@ -8,4 +8,10 @@ const trialSkills=[
 const passives=["騎士體魄","精靈敏捷","暗影之心","月蝕親和"]
 const buffs={"鋼鐵護體":"護盾","不屈意志":"護盾","騎士護盾":"護盾","森林祝福":"加速","隱匿":"隱匿","鷹眼":"鷹眼","月光屏障":"護盾","魔力護盾":"護盾"}
 const splash=["戰吼","挑釁","重擊震波","煙霧彈","毒霧箭","爆裂箭","爆裂連箭","箭雨","旋刃風暴","毒霧彈","閃電鏈","暴風雪","閃電風暴","冰霜新星"]
-const levelFor=(job,i)=>passives.includes(trialSkills[job][i])?1:[1,1,5,10,15,20,25,30,35,40,40][i]
+// 舊書保留選招權，新書以技能名識別，50 級不發書。
+function nextBook(job,high){
+ const {bag,skills}=StarStore.d
+ const choices=trialSkills[job].slice(0,10).map((name,i)=>({i,k:name+'技能書'})).filter(v=>(levelFor(job,v.i)>=30)===high)
+ return (choices.find(v=>!skills.includes(v.i)&&!bag[v.k])||choices.find(v=>!skills.includes(v.i))||choices[0]).k
+}
+const levelFor=(job,i)=>[1,5,10,15,20,25,30,35,40,45,50][i]

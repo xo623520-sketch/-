@@ -46,10 +46,18 @@ function kingdomSystems(game){
   $('exit').hidden=t==='選擇角色'
   if(!single)for(const k in views)if(!['村長','商店','選擇角色'].includes(k))btn(k,()=>show(k),$('tabs'),k===t)
   page.parentNode.scrollTop=0
+  if(!single)btn(pvp?'PVP 關閉':'PVP 開啟',()=>{$('pvp').click();show(t,arg)},$('tabs'))
+  if(t!=='聊天'){panel.style.width='';panel.style.height=''}
+  else if(o.chatSize){panel.style.width=o.chatSize[0]+'px';panel.style.height=o.chatSize[1]+'px'}
   views[t](arg)
  }
  function bind(value){
-  line('指定快捷欄')
+  if(typeof value==='number')d.bar.forEach((v,i)=>btn('技能位 '+(i+1),()=>{
+   const old=d.bar.indexOf(value)
+   if(old>=0)d.bar[old]=v
+   d.bar[i]=value;updateKeys();say('已指定技能位 '+(i+1))
+  }))
+  line('指定鍵盤快捷欄')
   d.quick.forEach((v,i)=>btn('F'+(i+1),()=>{d.quick[i]=value;updateKeys();say('已指定 F'+(i+1))}))
  }
  function route(id){
@@ -83,8 +91,13 @@ function kingdomSystems(game){
   ctx.fillStyle=grad;ctx.fillRect(0,0,w,h)
   if(!id){
    ctx.fillStyle='#ead8ac65'
-   for(const i of [-118,-72,-29,0,29,72,118])ctx.fillRect(X(i-2),0,4*w/sx,h)
-   for(const i of [-41,0,32,57,83,127,171])ctx.fillRect(0,Y(i-2),w,4*h/sz)
+   for(const i of [-366,-235,-118,-72,-29,0,29,72,118,235,366]){
+    const from=Math.abs(i)>118?-162:-54,end=[29,72].includes(Math.abs(i))?201:603
+    ctx.fillRect(X(i-2),Y(from),4*w/sx,(end-from)*h/sz)
+   }
+   for(const i of [-41,0,32,57,83,127,171])ctx.fillRect(X(-147),Y(i-2),294*w/sx,4*h/sz)
+   for(const i of [-120,241,356,471,575])ctx.fillRect(0,Y(i-2),w,4*h/sz)
+   for(const i of [-441,147])ctx.fillRect(X(i),Y(4),294*w/sx,4*h/sz)
   }else{
    ctx.strokeStyle='#cef0fd70';ctx.beginPath();ctx.ellipse(X(0),Y(0),landExtent(id)[2]*.5*w/sx,landExtent(id)[3]*.5*h/sz,0,0,Math.PI*2);ctx.stroke()
   }
@@ -181,7 +194,7 @@ function kingdomSystems(game){
  }
  function role(){
   const s=stats()
-  line((d.title?'【'+d.title+'】\n':'')+d.name+'　'+classes[d.job]+'　Lv.'+d.level+' / 50\n經驗 '+d.xp+' / '+StarStore.need(d.level)+'　攻擊 '+s.attack+'　防禦 '+s.def+'　戰力 '+s.power)
+  line((d.title?'【'+d.title+'】\n':'')+classes[d.job]+'　Lv.'+d.level+' / 50\n經驗 '+d.xp+' / '+StarStore.need(d.level)+'　攻擊 '+s.attack+'　防禦 '+s.def+'　戰力 '+s.power)
   line('生命 '+g.hp+'/'+Azure.hp(d.level)+'　魔力 '+g.mp+'/'+Azure.mp(d.level)+'　攻擊上限 '+s.high)
   line('稱號　'+(d.title||'冒險者'))
   btn('切換稱號',()=>show('成就'));btn('恢復冒險者',()=>{d.title='';show('角色')})
@@ -227,6 +240,8 @@ function kingdomSystems(game){
  }
  const keys={KeyM:'地圖',KeyB:'背包',KeyC:'角色',KeyK:'技能',KeyP:'寵物',Enter:'聊天'}
  function settings(){
+  btn(pvp?'關閉 PVP':'開啟 PVP',()=>{$('pvp').click();show('設置')})
+  btn(g.auto?'停止掛機':'啟動掛機',()=>{close();g.toggle()})
   line('操作與顯示 · 繁體中文')
   for(const [k,t] of Object.entries({shadow:'即時陰影',fx:'技能光效',power:'省電模式',dots:'小地圖怪物',pick:'自動拾取',vibrate:'受擊震動'}))toggle(k,t)
   number(o,'scale','解析度 %',50,100);number(o,'limit','幀率上限',20,120)
@@ -264,24 +279,33 @@ function kingdomSystems(game){
   else if(views[v])show(v)
   else g.use(v)
  }
+ d.bar=Array.from({length:5},(_,i)=>d.bar?.[i]??i)
  function updateKeys(){
+  $('wheel').replaceChildren()
+  d.bar.forEach(i=>{
+   const ready=i<10&&d.skills.includes(i)&&!passives.includes(trialSkills[d.job][i])
+   const b=node('button',$('wheel'),ready?trialSkills[d.job][i]:'配置')
+   b.onclick=()=>{if(!title&&$('talk').hidden){if(ready)g.cast(i);else show('技能')}}
+   b.dataset.id=i
+  })
   $('quick').replaceChildren()
   d.quick.forEach((v,i)=>{
    const b=node('button',$('quick'),'F'+(i+1))
    const label=typeof v==='number'?trialSkills[d.job][v]:v
    b.title=label;b.setAttribute('aria-label','F'+(i+1)+' '+label)
-   if(typeof v==='number')azureIcon(b,d.job*12+v);else itemIcon(b,v)
+   if(typeof v==='string')itemIcon(b,v)
    b.onclick=()=>shortcut(i)
   })
  }
  $('mall').onclick=()=>show('商城')
  for(const [i,b] of [...document.querySelectorAll('aside button')].entries()){
   const label=b.textContent;b.title=label;b.setAttribute('aria-label',label)
-  b.textContent=''
   b.dataset.label=label
-  if(i===5)itemIcon(b,StarStore.gearId(d.job,3))
-  else azureIcon(b,[71,55,30,d.job*12+10,60,0,48][i])
  }
+ new ResizeObserver(()=>{
+  if(title==='聊天'&&!panel.hidden&&panel.offsetWidth)o.chatSize=[panel.offsetWidth,panel.offsetHeight]
+ }).observe(panel)
+ $('openChat').onclick=()=>show('聊天')
  $('sections').onclick=()=>$('sections').setAttribute('aria-expanded',String(panel.classList.toggle('expanded')))
  $('tasks').onclick=()=>show('任務');$('exit').onclick=close;$('menu').onclick=()=>show('背包');$('radar').onclick=()=>show('地圖')
  $('auto').onclick=g.toggle
@@ -300,6 +324,10 @@ function kingdomSystems(game){
  function hud(dt,t){
   if(!g.zone)pvp=false
   if(!$('skill').getAttribute('aria-label'))$('skill').setAttribute('aria-label',trialSkills[d.job][2])
+  for(const b of $('wheel').children){
+   const cd=g.cooldown[b.dataset.id]||0
+   b.disabled=cd>0;b.dataset.delay=cd>0?Math.ceil(cd)+'s':''
+  }
   $('pvp').classList.toggle('on',pvp);$('auto').classList.toggle('on',g.auto)
   $('xp').style.width=(d.level===50?100:100*d.xp/StarStore.need(d.level))+'%'
   $('xp').parentNode.dataset.label='EXP '+Math.floor(d.level===50?100:d.xp*100/StarStore.need(d.level))+'%'
