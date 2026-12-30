@@ -8,6 +8,21 @@ async function couponKey(value){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
 }
+// 地圖與類型分開抽，怪種數量不影響兩類任務的機率。
+function drawHunt(groups,level,random=Math.random){
+ const maps=StarStore.maps.map((_,id)=>id).filter(id=>id!==0&&id!==2&&StarStore.maps[id]<=level)
+ if(!maps.length)return null
+ return makeHunt(groups,maps[Math.floor(random()*maps.length)],null,random)
+}
+function makeHunt(groups,id,legacy,random=Math.random){
+ const group=groups[id]
+ const low=group.find((name,i)=>Azure.monster(name,i)===80)
+ const medium=group.filter((name,i)=>Azure.monster(name,i)===300)
+ const ordinary=legacy?legacy===low:random()<.5
+ const mid=legacy&&!ordinary?legacy:medium[Math.floor(random()*medium.length)]
+ const names=ordinary?[low,mid]:[mid]
+ return {id,type:names.join('、'),n:names.length*25,targets:names.map(name=>({name,kills:0}))}
+}
 function hunting(ui){
  const {d,day,rewardGear,give}=StarStore
  const {game,btn,field,line,show,say,row}=ui
@@ -27,21 +42,11 @@ function hunting(ui){
    d.hunt=null;d.daily=0
    if(game.groups[old.id]?.includes(old.type)&&old.id!==2&&StarStore.maps[old.id]<=d.level){
     if(Azure.monster(old.type,game.groups[old.id].indexOf(old.type))>=900)return
-    const next=assign(old.id,old.type)
+    const next=makeHunt(game.groups,old.id,old.type)
     const target=next.targets.find(t=>t.name===old.type)
     if(target){d.hunt=next;target.kills=d.daily=Math.min(25,d.previousHunt.daily)}
    }
   }
- }
- function assign(id,legacy){
-  const group=game.groups[id]
-  const medium=group.filter((name,i)=>Azure.monster(name,i)===300)
-  // 沿用既有按怪種抽取，直接排除強怪，不另設任務權重。
-  const low=group.find((name,i)=>Azure.monster(name,i)===80)
-  const pool=[low,...medium]
-  const chosen=legacy||pool[Math.floor(Math.random()*pool.length)]
-  const names=chosen===low?[low,medium[Math.floor(Math.random()*medium.length)]]:[chosen]
-  return {id,type:names.join('、'),n:names.length*25,targets:names.map(name=>({name,kills:0}))}
  }
  function count(type){
   reset()
@@ -79,9 +84,8 @@ function hunting(ui){
    line('村子遭受魔物的襲擊，希望有正義的勇士幫忙去消滅，你願意協助村子去消滅魔物嗎？')
    btn('願意',()=>{
     if(!valid()||game.zone||game.p.distanceTo(game.actors[0][5].root.position)>3.65)return show('任務')
-    const pool=StarStore.maps.map((_,id)=>id).filter(id=>id!==0&&id!==2&&StarStore.maps[id]<=d.level)
-    if(!pool.length)return say('等級不足')
-    d.hunt=assign(pool[Math.floor(Math.random()*pool.length)])
+    d.hunt=drawHunt(game.groups,d.level)
+    if(!d.hunt)return say('等級不足')
     d.daily=0;game.sync()
     ui.close();ui.game.manual();say('已接取 · '+game.names[d.hunt.id]+'　'+d.hunt.targets.map(t=>t.name+' ×25').join('、'))
    })

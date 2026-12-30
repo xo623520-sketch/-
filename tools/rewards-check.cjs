@@ -15,6 +15,21 @@ module.exports=async({evaluate,snapshot})=>{
   const ok=(v,m)=>{if(!v)throw Error(m)}
   if(ui.current()==='任務')$('#exit').click()
   ok(!ui.current(),'關閉領獎面板')
+  // 每個地圖區間檢查類型邊界，涵蓋僅一種中怪的魔王城。
+  for(const level of [5,9,10,14,15,19,20,23,24,35,36,50]){
+   const eligible=[1,3,4,5,6,7].filter(id=>StarStore.maps[id]<=level)
+   for(const [j,id] of eligible.entries())for(const type of [0,.499999,.5,.999999]){
+    for(const offset of [.001,.999]){
+     const sequence=[(j+offset)/eligible.length,type,offset]
+     const q=drawHunt(g.api.groups,level,()=>sequence.shift())
+     ok(q.id===id&&q.n===(type<.5?50:25),'地圖等機率與任務各半')
+     const group=g.api.groups[id]
+     const mid=group.filter((v,i)=>Azure.monster(v,i)===300)
+     ok(q.targets.at(-1).name===(offset<.5?mid[0]:mid.at(-1)),'中怪均勻抽取')
+     if(type<.5)ok(q.targets[0].name===group[0],'普通任務含低血怪')
+    }
+   }
+  }
   const original=g.gold
   d.gold=20000
   const before=g.gold
