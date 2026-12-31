@@ -33,6 +33,7 @@ body .skillArt{background-image:url(../assets/winter-skills.webp);background-siz
 #console #page .kingCenter .item{background:linear-gradient(#02152abb,#01112cd9),center 25%/260% auto url(../assets/night.webp);border:1px solid #ae854b}
 #page .kingCenter .item .decIcon{width:max(56px,73%);max-width:min(78px,100%);margin:0 auto}
 #console #page .kingCenter button.item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:14px;min-height:74px}
+#console #page .kingCenter button.item.on{color:#ffeaac;border-color:#ffcd68;box-shadow:inset 0 0 9px #e99f3f99}
 #page .kingCenter button.item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
 #page .kingCenter button.item:not(:has(i)) span{white-space:normal}
 #entry.cover .stage .bulletin.reading{display:block;z-index:3;inset:33% auto auto 30%;width:40%;height:47%;font-size:1.65cqw;padding:2cqw}
@@ -69,7 +70,7 @@ body #console:has(.goods){inset:4% 5%;width:auto;height:auto;background:radial-g
 #page .goods .row .decIcon{width:min(12vh,83%);max-width:108px;height:auto;aspect-ratio:1}
 #page .goods .row input{width:42px;min-width:0;padding:1px}
 #page .goods .row button{background:linear-gradient(#1860a8,#082958);padding:4px 8px;border:1px solid #c6a262}
-#page:has(.chestStrip){background:linear-gradient(#050c20aa,#04112680),url(../assets/shrine.webp) center/cover;padding:10px}
+#page:has(.chestStrip){background:linear-gradient(#050c20aa,#04112680),url(../assets/shrine.webp) center 90%/100% 205% no-repeat;padding:10px}
 #page .chestStrip{order:5;padding:10px;background:#02162daf;border:1px solid #ce9b52}
 #page .huntPrize{display:flex;align-items:center;justify-content:center;gap:4%;color:#ffdb89}
 #page .huntPrize span{display:grid;place-items:center;font-size:12px}
