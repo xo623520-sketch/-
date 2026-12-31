@@ -5,12 +5,12 @@ function itemIcon(el,k){
   if(a.t!==0)el.style.border='2px solid '+Azure.colors[a.rank||0]
   return
  }
- const icons=['紅藥水','藍藥水','加速藥水','解毒劑','武器石','防具石','進階石','技能書','寵物項圈','回城卷軸','瞬移卷軸','喇叭','改名卡','精選禮包','大紅藥水','大藍藥水']
+ const icons=['紅藥水','藍藥水','經驗藥水','解毒劑','武器石','防具石','進階石','技能書','寵物項圈','回城卷軸','瞬移卷軸','喇叭','改名卡','精選禮包','大紅藥水','大藍藥水','復活羽毛','EXP','藍鑽','強化石']
  const n=icons.findIndex(v=>k.endsWith(v)&&(!k.startsWith('大')||v.startsWith('大')))
  if(n<0)return
  const icon=document.createElement('i')
  icon.className='lootIcon decIcon';icon.setAttribute('aria-hidden','true')
- icon.style.backgroundPosition=n%4*100/3+'% '+Math.floor(n/4)*100/3+'%'
+ icon.style.backgroundPosition=n%5*25+'% '+Math.floor(n/5)*100/3+'%'
  if(n===6)icon.dataset.stone=k
  el.prepend(icon)
  return icon
@@ -18,7 +18,7 @@ function itemIcon(el,k){
 function ledger(ui){
  const {d,give,catalog,gearId,gear,prices,levels,tiers,stats,save}=StarStore
  const {say,show,line,btn,row,field,list,box,ask,game,bind}=ui
- let category='藥水',merchant='雜貨商人',filter='全部',query='',tier=0,store='雜貨商人'
+ let category='全部',merchant='雜貨商人',filter='全部',query='',tier=0,store='雜貨商人'
  const label=k=>catalog[k]?'裝備':k.includes('素材')?'材料':'消耗'
  const price=k=>prices[k]
  function swap(k,bag,n=1){
@@ -100,7 +100,7 @@ function ledger(ui){
   btn(d.lock.includes(k)?'解鎖':'鎖定',()=>{d.lock=d.lock.includes(k)?d.lock.filter(x=>x!==k):[...d.lock,k];show('背包')})
   if(bag===d.bag){
    if(a)btn('穿戴',()=>equip(k))
-   if(['紅藥水','藍藥水','回城卷軸','復活羽毛'].includes(k)){btn('使用',()=>{game.use(k);show('背包')});bind(k)}
+   if(['紅藥水','藍藥水','經驗藥水','回城卷軸','復活羽毛'].includes(k)){btn('使用',()=>{game.use(k);show('背包')});bind(k)}
    if(k.endsWith('技能書'))btn('學習',()=>show('技能'))
    if(k.endsWith('寵物項圈'))btn('捕捉說明',()=>show('寵物'))
    if(!game.zone&&sellable(k))btn('賣出 $'+Math.floor(price(k)/2)+'／件',()=>sell(k,+n.value))
@@ -123,6 +123,7 @@ function ledger(ui){
     detail(k,bag)
     for(const el of [...document.getElementById('page').children])if(!el.matches('.kingFrame'))pane.append(el)
    },grid)
+   const tag=document.createElement('span');tag.textContent=b.textContent;b.title=b.textContent;b.replaceChildren(tag)
    itemIcon(b,k);b.className='item';b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',k)
   }
   if(vault){
@@ -151,12 +152,12 @@ function ledger(ui){
   line('倉庫 '+Object.keys(d.vault).length+'/40');items(d.vault,true);line('背包');items(d.bag,true)
  }
  function shop(kind){
-  if(kind){store=merchant=kind;category='藥水'}
+  if(kind){store=merchant=kind;category='全部'}
   document.getElementById('topic').textContent=merchant
   if(game.zone)return line('商店限村莊使用。')
   line('金幣 $'+d.gold.toLocaleString())
   if(merchant==='雜貨商人'){
-   for(const s of ['藥水','道具','石頭'])btn(s,()=>{category=s;store=merchant;show('商店')},null,store===merchant&&category===s)
+   for(const s of ['全部','藥水','卷軸','道具','石頭'])btn(s,()=>{category=s;store=merchant;show('商店')},null,store===merchant&&category===s)
    for(const s of ['出售','回購'])btn(s,()=>{store=s;show('商店')},null,s===store)
    if(category==='道具'&&store===merchant)line('回城卷軸 · 金幣售價待確認')
   }
@@ -169,11 +170,10 @@ function ledger(ui){
    }),k));return
   }
   if(store==='武器商人')return line('裝備售價待定')
-  if(store==='雜貨商人'&&category!=='石頭')line('售價待定，尚未上架')
-  const selling=store==='出售'
-  for(const k of selling?Object.keys(d.bag).filter(sellable):store==='雜貨商人'?Object.keys(prices).filter(k=>(k.endsWith('藥水')?'藥水':k.endsWith('石')?'石頭':'道具')===category):[]){
+  const selling=store==='出售',goods=box('goods')
+  for(const k of selling?Object.keys(d.bag).filter(sellable):store==='雜貨商人'?Object.keys(prices).filter(k=>category==="全部"||(k.endsWith('藥水')?'藥水':k.endsWith('卷軸')?'卷軸':k.endsWith('石')?'石頭':'道具')===category):[]){
    const unit=selling?Math.floor(price(k)/2):price(k),r=row(k+(catalog[k]?' · '+StarStore.classes[d.job]+' '+describe(catalog[k]):'')+'　$'+unit+'　持有 '+(d.bag[k]||0))
-   itemIcon(r,k)
+   goods.append(r);itemIcon(r,k)
    const input=field('number',1,1,999,r)
    btn(selling?'出售':'購買',()=>{
     const n=+input.value

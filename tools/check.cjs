@@ -73,7 +73,7 @@ async function test(){
    if(errors.length)throw Error(errors.join('\n'))
    if(!preview&&await evaluate("!!document.querySelector('#entry.cover .start')")){
     await evaluate(`(async()=>{
-     await Promise.all(['cover31','cherry31','heroes31','skills31'].map(async name=>{const im=new Image();im.src='assets/'+name+'.webp';await im.decode()}))
+     await Promise.all(['lake','cherry31','heroes31','winter-skills','winter-loot','chests','night','silver','silver-blade','shrine'].map(async name=>{const im=new Image();im.src='assets/'+name+'.webp';await im.decode()}))
      return true
     })()`)
     const captureEntry=async name=>{if(!ref){await new Promise(r=>setTimeout(r,350));fs.writeFileSync('.music-source/'+name+'.png',Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'))}}
@@ -81,7 +81,8 @@ async function test(){
     await evaluate("document.querySelector('#entry .start').click();true")
     await captureEntry('create31')
     await evaluate(`(async()=>{
-     if(document.querySelectorAll('.classPick button').length!==4)throw Error('創角入口')
+     if(document.querySelectorAll('.classPick button').length!==5)throw Error('創角入口')
+     if(whiteOpen()||!StarStore.select('檢查鎖定',4,false,false).includes('14 天'))throw Error('白夜尚未公開')
      document.querySelector('#entry input').value='旅人'
      document.querySelector('#entry .primary').click()
      return true

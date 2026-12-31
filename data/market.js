@@ -2,7 +2,7 @@
 function azureMarket(ui){
  const {d,give,save,tradeable,catalog}=StarStore
  const {btn,line,row,field,box,show,say,ask,game:g}=ui
- const pack={進階石:1,加速藥水:2,強化石:2,紅藥水:30,藍藥水:30,喇叭:1}
+ const pack={進階石:1,經驗藥水:2,強化石:2,紅藥水:30,藍藥水:30,喇叭:1}
  const fees=[]
  let section='精選禮包'
  function payment(label){
@@ -28,17 +28,20 @@ function azureMarket(ui){
    const title=document.createElement('strong');title.textContent=label||k;el.append(title);return el
   }
   if(section==='精選禮包'){
-   line('六種內容隨禮包發放，不單獨計價。')
+   const used=()=>d.packDate===StarStore.day()?d.packCount:0
+   line('每日限購 2 次　·　已購 '+used()+' / 2')
    const el=card('精選禮包','精選禮包 · 280 藍鑽')
    const purchase=btn('購買禮包',()=>ask('精選禮包','使用 280 藍鑽購買下列六種物品？'+Object.entries(pack).map(([k,v])=>k+' ×'+v).join('、'),()=>{
+    if(used()>=2)return say('今日已達限購次數')
     if(!Number.isSafeInteger(d.diamonds)||d.diamonds<280)return say('藍鑽不足')
     const bag={...d.bag}
     for(const [k,n] of Object.entries(pack))if(!give(k,n,bag))return say('背包空間不足')
-    const prev=d.bag;d.bag=bag;d.diamonds-=280
-    if(!save()){d.bag=prev;d.diamonds+=280;return say('存檔失敗，未扣款')}
+    const prev=d.bag,date=d.packDate,count=d.packCount;d.packCount=used()+1;d.packDate=StarStore.day();d.bag=bag;d.diamonds-=280
+    if(!save()){d.packDate=date;d.packCount=count;d.bag=prev;d.diamonds+=280;return say('存檔失敗，未扣款')}
     show('商城');say('已放入背包')
    }),el)
-   if(!Number.isSafeInteger(d.diamonds)||d.diamonds<280){
+   if(used()>=2)purchase.disabled=true
+   if(used()>=2){purchase.textContent='今日已購滿'}else if(!Number.isSafeInteger(d.diamonds)||d.diamonds<280){
     purchase.disabled=true
     const hint=document.createElement('span');hint.textContent='藍鑽不足 · 還差 '+(280-(d.diamonds||0))+' 顆';el.append(hint)
    }
@@ -52,10 +55,10 @@ function azureMarket(ui){
    }
   }else if(section==='限時特惠'){
    card('精選禮包','櫻花狐 · 首充限定')
-   line('首次儲值 · 櫻花狐與整套 +1 裝備，1 級可穿、10 級強度，不可強化或交易。')
+   line('首次儲值 · 櫻花狐與整套 +1 裝備，1 級可穿、近 15 級強度，不可進階，不可強化或交易。')
    btn('首充 $50 · 預覽付款',()=>payment('首充 $50'))
   }else{
-   for(const k of section==='道具'?['加速藥水','喇叭']:['改名卡','背包擴充','倉庫擴充'])btn('價格待定 · 未上架',()=>{},card(k)).disabled=true
+   for(const k of section==='道具'?['經驗藥水','喇叭']:['改名卡','背包擴充','倉庫擴充'])btn('價格待定 · 未上架',()=>{},card(k)).disabled=true
   }
  }
  // 同來源試玩。上架物先從背包保留，買家存檔的收據作為成交依據。

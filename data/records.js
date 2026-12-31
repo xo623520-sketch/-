@@ -1,18 +1,21 @@
 'use strict'
 // TODO 待拍板：除首發硬性上限、強化、傳送和報名外，以下經濟、成長、獎勵、機率均為本機測試值。
+const launchTime=null // 正式開服時間待確認，UTC 毫秒
+const whiteOpen=()=>location.protocol==='file:'&&decodeURI(location.pathname)==='/D:/遊戲創作/index.html'&&location.search==='?bossPreview=1'||launchTime!==null&&Date.now()>=launchTime+14*86400000
 const StarStore=(()=>{
  const prefix='sk2:',active='star.active.v2',fallback='旅人'
- const classes=['騎士','妖精','刺客','法師'],tiers=['新手','晨曦','月影','曜金','蒼銀','星辰'],levels=[5,10,20,30,40,50]
+ const classes=['騎士','妖精','刺客','法師','白夜'],tiers=['新手','晨曦','月影','曜金','蒼銀','星辰'],levels=[5,10,20,30,40,50]
  const former=[['長劍','長矛','頭盔','盔甲','護腿','盾牌','披風','項鍊','戒指'],['長弓','短劍','頭冠','輕甲','護腿','箭筒','披風','耳環','戒指'],['匕首','雙刀','頭盔','皮甲','護腿','手套','腰甲','項鍊','戒指'],['月杖','魔杖','法帽','法袍','護腿','魔法書','披風','項鍊','戒指']]
  const pets=['小霜狼','暗影貓','小獵犬','兔子','杜賓狗']
+ former.push(["妖刀",...former[0].slice(1)])
  const gear=former.map(([weapon])=>[weapon,'頭套','盔甲','手套','靴子','披風','項鍊','戒指','耳環','手鐲'])
- const prices={武器石:8000,防具石:5000}
+ const prices={紅藥水:100,藍藥水:100,大紅藥水:300,大藍藥水:300,復活羽毛:500,瞬移卷軸:300,解毒劑:150,寵物項圈:1000,武器石:8000,防具石:5000}
  const maps=[1,2,40,15,20,24,10,36]
  const valid=n=>/^[\p{L}\p{N}_]{1,12}$/u.test(n)&&!/(管理員|系統|admin|^gm$)/i.test(n)
  const day=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
  const gearId=(job,i,t=0,n=0)=>(!t&&i?'共用':classes[job])+'·'+tiers[t]+gear[job][i]+' +'+n
  const catalog={}
- for(let j=0;j<4;j++)for(let t=0;t<6;t++)for(let i=0;i<10;i++)for(let n=0;n<=10;n++){
+ for(let j=0;j<5;j++)for(let t=0;t<6;t++)for(let i=0;i<10;i++)for(let n=0;n<=10;n++){
   if(t!==1)catalog[gearId(j,i,t,n)]={job:!t&&i?-1:j,t,i,n,level:levels[t]}
   if(i>=9)continue
   const legacy=classes[j]+'·'+tiers[t]+former[j][i]+' +'+n
@@ -24,7 +27,7 @@ const StarStore=(()=>{
   const t=Math.max(0,levels.findLastIndex(v=>v<=lv))
   return t!==1&&lv===levels[t]?gearId(job,i,t,n):classes[job]+'·Lv.'+lv+' 基礎'+gear[job][i]+' +'+n
  }
- for(let j=0;j<4;j++)for(let lv=1;lv<=50;lv++)for(const i of [0,2])for(let n=0;n<=10;n++){
+ for(let j=0;j<5;j++)for(let lv=1;lv<=50;lv++)for(const i of [0,2])for(let n=0;n<=10;n++){
   const k=rewardGear(j,i,lv,n)
   catalog[k]??={job:j,i,n,t:Math.max(0,levels.findLastIndex(x=>x<=lv)),level:lv}
  }
@@ -37,7 +40,7 @@ const StarStore=(()=>{
   return name
  }
  // 兼容舊版各職業基礎衣甲的實際等級與名稱。
- for(let j=0;j<4;j++)for(let level=1;level<=50;level++)for(let n=0;n<=10;n++){
+ for(let j=0;j<5;j++)for(let level=1;level<=50;level++)for(let n=0;n<=10;n++){
   const k=classes[j]+'·Lv.'+level+' 基礎'+former[j][3]+' +'+n
   catalog[k]??={job:j,i:2,n,level,t:Math.max(0,levels.findLastIndex(x=>x<=level)),legacy:true}
  }
@@ -50,7 +53,7 @@ const StarStore=(()=>{
  const firstPack=job=>({items:packs[job].slice(),pet:Azure.companion(5)})
  const fresh=(name,job=0,female=false)=>({
   version:2,name,job,female,level:5,xp:0,gold:1000000,testWallet31:true,azureV:1,hp:Azure.hp(5),mp:Azure.mp(5),bank:0,zone:0,loc:null,
-  bag:{'紅藥水':10,'藍藥水':6,'武器石':6,'防具石':5,[ ['盾擊','毒箭','毒刃','閃電鏈'][job]+'技能書' ]:1,'復活羽毛':1},
+  bag:{'紅藥水':10,'藍藥水':6,'武器石':6,'防具石':5,[ ['盾擊','火焰箭','致命本能','閃電鏈','瞬移'][job]+'技能書' ]:1,'復活羽毛':1},
   vault:{},lock:[],buyback:[],dec30:true,worn:gear[job].map((_,i)=>i<6?gearId(job,i):null),enchants:[],skills:[0,1,2],
   pets:[],activePet:'',visits:[0],quests:[],done:[],kills:0,counts:Array(8).fill(0),badges:[],boss:0,title:'',
   auto:{radius:15,kind:'全部',min:1,max:50,spells:[2],full:'停止',death:'回村'},
@@ -110,6 +113,7 @@ const StarStore=(()=>{
   }catch{failed=true;return false}
  }
  function select(n,job,female,remember){
+  if((job??list().find(a=>a.name===n)?.job)===4&&!whiteOpen())return '白夜於開服滿 14 天開放'
   if(!valid(n))return '限 1–12 個中英文字、數字或底線'
   if(job!=null&&(read(prefix+n)||read(prefix+n+':bak')))return '名稱已使用'
   if(window.world3D&&!save())return '存檔異常，已停止覆寫'

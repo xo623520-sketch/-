@@ -22,10 +22,10 @@ module.exports=async({evaluate,snapshot})=>{
     for(const offset of [.001,.999]){
      const sequence=[(j+offset)/eligible.length,type,offset]
      const q=drawHunt(g.api.groups,level,()=>sequence.shift())
-     ok(q.id===id&&q.n===(type<.5?50:25),'地圖等機率與任務各半')
+     ok(q.id===id&&q.n===25&&q.targets.length===1,'地圖等機率與任務各半')
      const group=g.api.groups[id]
      const mid=group.filter((v,i)=>Azure.monster(v,i)===300)
-     ok(q.targets.at(-1).name===(offset<.5?mid[0]:mid.at(-1)),'中怪均勻抽取')
+     if(type>=.5)ok(q.targets.at(-1).name===(offset<.5?mid[0]:mid.at(-1)),'中怪均勻抽取')
      if(type<.5)ok(q.targets[0].name===group[0],'普通任務含低血怪')
     }
    }
@@ -57,11 +57,11 @@ module.exports=async({evaluate,snapshot})=>{
   $('#sections').click()
   ok(document.querySelectorAll('#wheel button').length===5&&document.querySelectorAll('#quick .decIcon').length>=2,'五鍵與藥水')
   const image=new Image();image.src=getComputedStyle($('#page .lootIcon.decIcon')).backgroundImage.slice(5,-2)
-  await image.decode();ok(image.naturalWidth===640&&image.naturalHeight===640,'圖示載入')
+  await image.decode();ok(image.naturalWidth===640&&image.naturalHeight===512,'圖示載入')
   ui.close()
   ui.show('技能')
   ok(document.querySelectorAll('#page .skillRow').length===11&&document.querySelectorAll('#page .learned').length===d.skills.length,'技能圖片與已學數')
-  ok(document.querySelectorAll('#page .skillRow .skillArt').length===11&&$('#page').textContent.includes('Lv.50 · 保留'),'未定技能使用文字')
+  ok(document.querySelectorAll('#page .skillRow .skillArt').length===11&&$('#page').textContent.includes('重擊震波'),'五十級技能')
   ui.close()
   $('#tasks').click()
   ok(ui.current()==='任務'&&btn('主線')&&btn('支線')&&btn('每日')&&$('#page progress'),'主畫面任務')
@@ -84,7 +84,7 @@ module.exports=async({evaluate,snapshot})=>{
    const {n,id,targets}=d.hunt
    ok(id&&id!==2&&StarStore.maps[id]<=d.level&&n===targets.length*25,'任務地圖與等級')
    const group=g.api.groups[id]
-   ok(targets.every((t,j)=>Azure.monster(t.name,group.indexOf(t.name))===(j===targets.length-1?300:80)),'排除強怪')
+   ok(targets.every((t,j)=>Azure.monster(t.name,group.indexOf(t.name))<900),'排除強怪')
    ui.hud(.3,0)
    ok(!ui.current()&&targets.every(t=>$('#tracker').textContent.includes(t.name)),'接取追蹤')
    ui.count(targets[0].name);ok(!d.daily,'村莊不計')
@@ -92,7 +92,7 @@ module.exports=async({evaluate,snapshot})=>{
    ok(g.zone===id,'進入指定地圖')
    ui.count('深海海妖王');ok(!d.daily,'排除首領')
    for(const t of targets)for(let j=0;j<24;j++)ui.count(t.name)
-   if(n===50){ui.count(targets[0].name);ui.count(targets[0].name)}
+   if(n!==25)throw Error("任務目標應為 25")
    const label=i%2?(i%4===1?'領取防具石':'領取武器石'):'領取獎勵'
    ui.show('任務');ok(btn(label).disabled&&d.daily===n-1,'不足不可領')
    ui.count(targets.at(-1).name);ui.close()
@@ -107,7 +107,7 @@ module.exports=async({evaluate,snapshot})=>{
    const b=btn(label);b.click();b.click()
    ok(d.turns===i+1&&d.diamonds===diamonds+i+1&&!d.hunt,'防重領')
   }
-  ok(!btn('願意')&&pot()===qty+200&&d.bag.武器石===stones[0]+5&&d.bag.防具石===stones[1]+5&&d.xp===20*Math.round(need(15)*.025),'二十輪獎勵')
+  ok(!btn('願意')&&pot()===qty+200&&d.bag.武器石===stones[0]+5&&d.bag.防具石===stones[1]+5&&d.level===16&&d.xp===5000-need(15),'二十輪獎勵')
   d.huntDate='昨天';ui.show('村長');ok(d.turns===0&&btn('願意'),'跨日重置')
   ui.show('商城');ok(btn('購買禮包')&&$('#page').textContent.includes('金幣 '+d.gold.toLocaleString()),'商城餘額')
   btn('藍鑽充值').click();ok(!btn('$50　◆ 300'),'未定充值方案')
@@ -118,8 +118,19 @@ module.exports=async({evaluate,snapshot})=>{
   btn('精選禮包').click();ok(btn('購買禮包').disabled&&!btn('確定'),'餘額不足禁止購買')
   ok(d.diamonds===diamonds+20,'餘額不足')
   d.diamonds=280;ui.show('商城');btn('購買禮包').click();btn('確定').click()
-  ok(!d.diamonds&&d.bag.喇叭===1&&d.bag.進階石===1&&d.bag.加速藥水===2&&d.bag.強化石===2&&d.bag.藍藥水===blue+30&&pot()===qty+230,'禮包內容')
-  ui.show('序號')
+  ok(!d.diamonds&&d.bag.喇叭===1&&d.bag.進階石===1&&d.bag.經驗藥水===2&&d.bag.強化石===2&&d.bag.藍藥水===blue+30&&pot()===qty+230,'禮包內容')
+  ok([1,10,11,24,25,44,45,50].map(huntXP).join()==='100,100,250,250,500,500,1000,1000','每日分級')
+  ok(Object.keys(StarStore.prices).length===10&&!whiteOpen(),'十項商店及白夜鎖定')
+  const bagCopy={...d.bag},oldXP=d.xp
+  g.api.use('經驗藥水');g.api.gain(1);g.api.gain(1)
+  ok(d.xp===oldXP+3&&d.expUntil>Date.now()+1790000,'經驗藥水')
+  d.xp=oldXP;d.expUntil=0;d.diamonds=560;ui.show('商城');btn('購買禮包').click();btn('確定').click()
+  ok(d.diamonds===280&&btn('今日已購滿').disabled,'每日限兩次')
+  d.diamonds=0;d.bag=bagCopy
+  const sign=d.sign,pets=d.pets.slice(),gold=d.gold,chain=d.chain
+  d.sign=Array.from({length:29},(_,i)=>StarStore.day()-i-1);ui.show('簽到');btn('簽到領取').click()
+  ok(d.pets.some(a=>a.kind===3)&&!btn('簽到領取'),'兔子簽到')
+  Object.assign(d,{sign,pets,gold,chain,xp:oldXP});ui.show('序號')
   const code='TEST-ONLY-A',stock=pot()
   ok($('#page input').type==='password','遮蔽活動碼')
   eventCodes.set(await couponKey(code),[...eventCodes.values()][0])
@@ -155,11 +166,12 @@ module.exports=async({evaluate,snapshot})=>{
   ok($('#page .chart canvas')&&document.querySelectorAll('.atlasSide button').length>=8,'地圖側欄')
   ui.show('商店','武器商人')
   ok(!$('#tabs').children.length&&!btn('購買')&&$('#page').textContent.includes('售價待定'),'獨立商店')
-  ui.show('商店','雜貨商人');btn('石頭').click();ok(document.querySelectorAll('#page .decIcon').length===2,'兩種石頭')
+  ui.show('商店','雜貨商人');ok(document.querySelectorAll('.goods .row').length===10,'商店十格');btn('石頭').click();ok(document.querySelectorAll('#page .decIcon').length===2,'兩種石頭')
   for(const el of document.querySelectorAll('#page .lootIcon')){
    const r=el.getBoundingClientRect()
    ok(r.width===r.height&&r.width>32,'商店圖示比例')
   }
+  btn('全部').click()
   return true
  })
  await snapshot('shop')
@@ -169,7 +181,7 @@ module.exports=async({evaluate,snapshot})=>{
  }
  await run(async()=>{world3D.game.sys.show('背包');return true})
  await snapshot('bag')
- await run(async()=>{world3D.game.sys.show('任務');return true})
+ await run(async()=>{world3D.game.sys.show('任務','每日');if(document.querySelectorAll('.chestStrip span').length!==3)throw Error('每日寶箱');return true})
  await snapshot('daily')
  console.log('討伐魔獸 ×20、商城假付款、跨日、滿格、圖集、強化、活動序號與獨立商店通過')
  await run(async()=>{
@@ -231,7 +243,10 @@ module.exports=async({evaluate,snapshot})=>{
    }
   }finally{Math.random=random}
   if(Azure.petHP(30)!==500||Azure.need(10)!==2000||Azure.need(25)!==20000||Azure.need(50)!==200000)throw Error('成長端點')
-  for(let j=0;j<4;j++){
+  const stage=new THREE.Scene(),preview=casting(stage)
+  for(let j=0;j<5;j++){
+   const gift=StarStore.firstPack(j).items.map(k=>Azure.gear(catalog[k]))
+   if(gift[0].low!==22||gift[0].high!==28||gift.reduce((s,v)=>s+v.def,0)!==23)throw Error('首充套裝')
    for(const [t,lo,hi,def] of [[0,2,6,9],[5,100,112,88]]){
     const set=StarStore.gear[j].map((_,i)=>Azure.gear(catalog[gearId(j,i,t)]))
     if(set[0].low!==lo||set[0].high!==hi||set.reduce((n,x)=>n+x.def,0)!==def)throw Error('裝備端點')
@@ -243,6 +258,11 @@ module.exports=async({evaluate,snapshot})=>{
    if(StarStore.firstPack(j).items.some(k=>!catalog[k].gift)||trialSkills[j].length!==11)throw Error('職業資料')
    trialSkills[j].forEach((name,i)=>{
     const skill=Azure.skill(j,i)
+    if(!passives.includes(name)){
+     preview.cast(name,new THREE.Vector3(),new THREE.Vector3(1,0,2));preview.tick(.25)
+     if(!stage.children.length)throw Error(name+' 未產生特效')
+     preview.tick(2);if(stage.children.length)throw Error(name+' 特效未回收')
+    }
     if(![3,8,20,30].includes(skill.cd)||skill.lv>=30&&skill.book!=='高階技能書')throw Error('技能分級')
    })
   }
@@ -272,6 +292,6 @@ module.exports=async({evaluate,snapshot})=>{
   }
   return true
  })
- console.log('霜狼獎勵 併發限領、升降品、四職數值與七段光圈通過')
+ console.log('霜狼獎勵 併發限領、升降品、五職數值與七段光圈通過')
  console.log('登出、建立妖精、讀回騎士及 補給品共用限領通過')
 }

@@ -1,0 +1,77 @@
+body #enemy{left:50%;transform:translateX(-50%);translate:none}
+body>canvas{max-width:100vw;max-height:100dvh}
+/* 統整定案包 01 技能、03 道具及主介面 */
+#entry.cover{background:radial-gradient(#164977,#010c22)}
+#entry.cover .stage{width:min(100vw,133.333vh);height:auto;aspect-ratio:4/3;background:center/cover url(../assets/lake.webp)}
+#entry.cover .stage .bulletin{display:none}
+#entry.cover .stage .server{display:block;inset:35% auto auto 40%;width:32%;height:44%;padding:0 1% 19%;font:600 2cqw serif}
+.server small{display:block;letter-spacing:0;font:1.23cqw system-ui;margin-top:1cqw}
+#entry.cover .stage .start,#entry.cover .stage .pick,#entry.cover .stage .new{left:43%;top:54%;width:26%;height:8%;font-size:1.6cqw;background:linear-gradient(#ffdb89,#b77522);color:#251803;border:1px solid #fdd581}
+#entry.cover .stage .pick,#entry.cover .stage .new{top:64%;width:12.6%;background:linear-gradient(#18477c,#06172f);color:#fff2c8}
+#entry.cover .stage .new{left:56.4%}
+#entry.cover .stage .help{inset:auto 1% 1% auto;width:9%;height:6%;font-size:1.5cqw}
+.portrait.silver.blade,body #face.silver.blade{background-image:url(../assets/silver-blade.webp);background-size:cover;background-position:50% 20%}
+body #face.silver:before{display:none}
+.making .bio{color:#ffe1a5;padding:5px}
+.portrait.silver,body #face.silver{background:#f4e9dc url(../assets/silver.webp) center/contain no-repeat;border-radius:48%}
+@media(orientation:landscape){
+ .making .choices{width:28%;right:4%;overflow:visible}
+ .making .choices .classPick{position:absolute;top:50%;left:-230%;width:62%;flex-direction:column;transform:translateY(-50%);margin:0}
+ .making .classPick button{min-height:11vh}
+ .making .portrait{left:43%;width:min(50vw,98vh)}
+}
+@media(orientation:portrait){
+ #entry.cover .stage{width:100%;height:100%;background-size:auto 100%;background-position:55% center}
+ #entry.cover .stage .server{left:5%;width:90%;padding-bottom:36%;font-size:6vw}
+ #entry.cover .stage .server small{font-size:3vw}
+ #entry.cover .stage .start,#entry.cover .stage .pick,#entry.cover .stage .new{left:12%;width:76%;font-size:4vw}
+ #entry.cover .stage .pick,#entry.cover .stage .new{width:36%}
+ #entry.cover .stage .new{left:52%}
+}
+body .skillArt{background-image:url(../assets/winter-skills.webp);background-size:1100% 500%}
+#page .lootIcon.decIcon,#quick .decIcon{background-image:url(../assets/winter-loot.webp);background-size:500% 400%}
+#console #page .kingCenter .item{background:linear-gradient(#02152abb,#01112cd9),center 25%/260% auto url(../assets/night.webp);border:1px solid #ae854b}
+#page .kingCenter .item .decIcon{width:max(56px,73%);max-width:min(78px,100%);margin:0 auto}
+#console #page .kingCenter button.item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:14px;min-height:74px}
+#page .kingCenter button.item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+#page .kingCenter button.item:not(:has(i)) span{white-space:normal}
+#entry.cover .stage .bulletin.reading{display:block;z-index:3;inset:33% auto auto 30%;width:40%;height:47%;font-size:1.65cqw;padding:2cqw}
+@media(orientation:portrait){#entry.cover .stage .bulletin.reading{left:5%;width:90%;font-size:4cqw}}
+#page .chestStrip{display:flex;justify-content:space-evenly;text-align:center;font-size:13px;color:#fce3a6}
+.chestStrip span:before{content:'';display:block;width:70px;height:48px;background:center/300% 100% url(../assets/chests.webp)}
+.chestStrip span:first-child:before{background-position:left}
+.chestStrip span:last-child:before{background-position:right}
+body #console:is([data-view=郵件],[data-view=信箱]){width:min(560px,94vw);height:min(420px,85vh);inset:50% auto auto 50%;transform:translate(-50%,-50%);background:linear-gradient(125deg,#41281c,#190e0a);border:4px double #e5bd76;color:#ffedbc}
+body #wheel{inset:auto auto 8px 50%;transform:translateX(-50%);width:max-content;height:auto;display:flex;gap:5px}
+body #wheel button:nth-child(n){position:relative;inset:auto;transform:none;border:2px solid #e2bd7a;box-shadow:0 0 0 2px #182340,0 3px 8px #000b}
+body #radar{inset:6px 147px auto auto;width:min(144px,24vh);height:min(144px,24vh)}
+body #tracker,body #tracker.tracking{max-width:132px}
+body #quick{inset:auto auto 74px 69px;translate:none}
+@media(orientation:landscape) and (max-width:780px){body #enemy{top:103px;max-width:31vw}body header{width:190px}body #wheel{left:52%}}
+body #hud{inset:auto 177px calc(var(--unit) + 20px) auto}
+@media(max-width:850px){
+ body #radar{right:134px;width:min(120px,24vh);height:min(120px,24vh)}
+ body #quick{inset:auto auto 68px 68px;translate:none}
+}
+@media(orientation:portrait){
+ body #radar{inset:58px 8px auto auto;width:120px;height:120px}
+ body #tracker,body #tracker.tracking{top:186px}
+ body #enemy{top:265px}
+ body #wheel{bottom:140px;left:8px;transform:none;gap:3px}
+ body #wheel button:nth-child(n){width:10vw;height:10vw;min-width:0;min-height:0}
+ body #quick{bottom:71px}
+ body #hud{bottom:245px;right:8px}
+}
+body #console:has(.goods){inset:4% 5%;width:auto;height:auto;background:radial-gradient(ellipse at bottom,#163968,#05152c);border:4px double #cb9a4f}
+#page .goods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
+#page .goods .row{border:3px double #bc9255;background:radial-gradient(ellipse at 50% 40%,#144277,#04172f 75%);border-radius:7px;justify-content:center;text-align:center;padding:6px;gap:3px;color:#ffe1a4;font:600 clamp(11px,1.1vw,16px) serif}
+#page .goods .row span{width:100%;line-height:1.6}
+#page .goods .row .decIcon{width:min(12vh,83%);max-width:108px;height:auto;aspect-ratio:1}
+#page .goods .row input{width:42px;min-width:0;padding:1px}
+#page .goods .row button{background:linear-gradient(#1860a8,#082958);padding:4px 8px;border:1px solid #c6a262}
+#page:has(.chestStrip){background:linear-gradient(#050c20aa,#04112680),url(../assets/shrine.webp) center/cover;padding:10px}
+#page .chestStrip{order:5;padding:10px;background:#02162daf;border:1px solid #ce9b52}
+#page .huntPrize{display:flex;align-items:center;justify-content:center;gap:4%;color:#ffdb89}
+#page .huntPrize span{display:grid;place-items:center;font-size:12px}
+#page .cal{grid-template-columns:repeat(6,1fr)}
+@media(max-width:620px){#page .goods{grid-template-columns:repeat(2,minmax(0,1fr))}}

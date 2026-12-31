@@ -15,17 +15,18 @@ const Azure=(()=>{
  }
  function gear(a){
   if(!a)return {low:0,high:0,def:0}
-  const level=a.gift?10:a.level,m=1+.05*(a.rank||0)
+  const level=a.gift?15:a.level,m=1+.05*(a.rank||0)
   const round=n=>Math.round(n*m)
-  // TODO 普通強化暫以每級 +1 試算，首充 +1 按 10 級基礎強度，不額外疊加。
+  // TODO 普通強化暫以每級 +1 試算，首充 +1 按 15 級基礎強度，不額外疊加。
   const n=a.gift?0:a.n
-  if(a.i===0)return {low:round(interpolate(level,2,100)+n),high:round(interpolate(level,6,112)+n),def:0}
+  if(a.i===0)return {low:round(interpolate(level,2,100)+n),high:a.gift?28:round(interpolate(level,6,112)+n),def:0}
   const total=interpolate(level,9,88)
   return {low:0,high:0,def:a.i>=6?0:round(Math.floor(total/5)+(a.i-1<total%5?1:0)+n)}
  }
  function skill(job,i){
   const lv=levelFor(job,i),name=trialSkills[job][i]
-  const index=buffs[name]?3:lv>=30?2:lv>=10?1:0
+  const tier=spellNotes[job][i].split('，')[0]
+  const index=tier==='小招'?0:tier==='中招'?1:tier.endsWith('大招')?2:3
   return {name,lv,cd:[3,8,20,30][index],bonus:[20,50,120,0][index],book:lv>=30?'高階技能書':'技能書'}
  }
  function monster(type,slot){

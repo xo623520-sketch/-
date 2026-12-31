@@ -78,13 +78,13 @@ module.exports=async({evaluate,snapshot})=>{
    el('actions').children[i].click();el('actions').firstChild.click();tick(41);frame()
   }
   back()
-  d.hunt={type:'櫻花史萊姆',id:1,n:50,targets:[{name:'櫻花史萊姆',kills:24},{name:'櫻花蜜蜂',kills:25}]};d.daily=49;d.turns=0;d.opts.red=85
+  d.hunt={type:'櫻花史萊姆',id:1,n:25,targets:[{name:'櫻花史萊姆',kills:24}]};d.daily=24;d.turns=0;d.opts.red=85
   const total=d.kills,gold=d.gold
   go(1)
   const start=p.clone()
   el('strike').click()
   for(let i=0;i<350&&d.kills===total;i++)tick(1)
-  if(d.daily!==49||p.distanceTo(start)<3||d.kills!==total+1)throw Error('攻擊鍵未追擊 '+p.toArray()+' '+d.daily)
+  if(d.daily!==24||p.distanceTo(start)<3||d.kills!==total+1)throw Error('攻擊鍵未追擊 '+p.toArray()+' '+d.daily)
   back();go(0)
   const foe=g.actors[1][0],pet=d.pets[0]
   pet.hp=100
@@ -92,7 +92,7 @@ module.exports=async({evaluate,snapshot})=>{
   const ray=new THREE.Raycaster(foe.home.clone().setY(5),new THREE.Vector3(0,-1,0))
   if(!g.select(ray)||g.target!==foe)throw Error('未選中怪物')
   for(let i=0;i<410&&d.kills===total+1;i++)tick(1)
-  if(d.kills!==total+2||d.daily!==50)throw Error('指定怪計數或點怪追擊 '+d.daily)
+  if(d.kills!==total+2||d.daily!==25)throw Error('指定怪計數或點怪追擊 '+d.daily)
   if(d.gold>=gold||d.gold<gold-10000)throw Error('野外傳送費用')
   if(pet.hp>=100)throw Error('寵物未助戰')
   const wild=g.api.wild[1]

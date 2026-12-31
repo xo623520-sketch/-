@@ -20,9 +20,10 @@ function makeHunt(groups,id,legacy,random=Math.random){
  const medium=group.filter((name,i)=>Azure.monster(name,i)===300)
  const ordinary=legacy?legacy===low:random()<.5
  const mid=legacy&&!ordinary?legacy:medium[Math.floor(random()*medium.length)]
- const names=ordinary?[low,mid]:[mid]
+ const names=ordinary?[low]:[mid]
  return {id,type:names.join('、'),n:names.length*25,targets:names.map(name=>({name,kills:0}))}
 }
+function huntXP(lv){return lv<=10?100:lv<=24?250:lv<=44?500:1000}
 function hunting(ui){
  const {d,day,rewardGear,give}=StarStore
  const {game,btn,field,line,show,say,row}=ui
@@ -36,6 +37,10 @@ function hunting(ui){
    d.huntDate=key;d.turns=0;d.huntGems=0;d.daily=0;d.hunt=null
   }
   d.huntGems??=Math.min(20,d.turns*2)
+  if(d.hunt?.targets?.length>1){
+   const t=d.hunt.targets[0];t.kills=Math.min(25,d.daily);d.daily=t.kills
+   Object.assign(d.hunt,{targets:[t],type:t.name,n:25})
+  }
   if(d.hunt&&!d.hunt.targets){
    const old=d.hunt
    d.previousHunt={...old,daily:d.daily}
@@ -73,7 +78,13 @@ function hunting(ui){
   const q=d.hunt,lv=d.level,turn=d.turns,key=d.huntDate
   const valid=()=>{reset();return key===d.huntDate&&turn===d.turns&&turn<20&&d.hunt===q}
   line('討伐魔獸　'+turn+' / 20 次　｜　任務藍鑽　'+d.huntGems+' / 20 顆')
-  line('清晨 5 點重置　·　中怪 25 隻或普通兩種各 25 隻')
+  line('清晨 5 點重置　·　指定怪物 25 隻')
+  const prizes=line('');prizes.className='huntPrize'
+  for(const [k,v] of [['紅藥水',10],['EXP',huntXP(lv)],['藍鑽',1]]){
+   const el=document.createElement('span');itemIcon(el,k);el.append(k+' ×'+v);prizes.append(el)
+  }
+  const boxes=line('');boxes.className='chestStrip'
+  for(let i=0;i<3;i++){const span=document.createElement('span');span.textContent='未領取';boxes.append(span)}
   if(turn>=20)return line('今日委託已完成')
   if(!q){
    if(!elder){
@@ -91,11 +102,10 @@ function hunting(ui){
    })
    btn('稍後再來',ui.close);return
   }
-  const xp=lv>=50?0:Math.round(StarStore.need(lv)*.025)
+  const xp=huntXP(lv)
   const gem=Number(d.huntGems<20),even=turn%2===1
   line(game.names[q.id]+' · '+q.targets.map(t=>t.name+' '+t.kills+'/25').join('　'))
-  const reward=line('經驗 +'+xp+'　紅藥水 ×10　藍鑽 +'+gem+(even?'　強化石二選一':''))
-  reward.className='prize';itemIcon(reward,'紅藥水')
+  if(even)line('強化石二選一')
   for(const k of even?['武器石','防具石']:['']){
    const b=btn('領取'+(k||'獎勵'),()=>{
     if(!valid()||q.targets.some(t=>t.kills!==25)||d.level!==lv)return show('任務')

@@ -144,7 +144,7 @@ function kingdomSystems(game){
    }
   }
   g.actors[id].forEach((a,i)=>{
-   if(!a.root.visible||a.npc&&i===2||!a.npc&&!o.dots)return
+   if(!a.root.visible||a.npc&&i===2||!a.npc&&(big||!o.dots))return
    const p=a.root.position
    if(a.npc&&canvas!==mini&&!canvas.dataset.local){
     if(!i){dot({x:0,z:0},'#ffd373',5);ctx.fillStyle='#fff';ctx.font='bold 19px system-ui';ctx.fillText('噴泉廣場',X(0)+12,Y(0)-12)}
@@ -177,7 +177,7 @@ function kingdomSystems(game){
     btn(a.type,()=>{close();g.interact(a)},side)
    }
    btn('前往鍛造',()=>{close();g.interact(g.actors[0][1]);say('武器商人提供鍛造與強化')},side)
-  }else node('p',side,'紅點　敵人　綠點　寵物')
+  }else node('p',side,'點選道路前往')
   btn('尋找自己',()=>{delete c.dataset.local;draw(c);const b=side.querySelector('button');if(!g.zone)b.textContent='噴泉廣場'},side)
   draw(c)
   c.onclick=e=>{
@@ -274,7 +274,7 @@ function kingdomSystems(game){
  function updateKeys(){
   $('wheel').replaceChildren()
   d.bar.forEach(i=>{
-   const ready=i<10&&d.skills.includes(i)&&!passives.includes(trialSkills[d.job][i])
+   const ready=i<11&&d.skills.includes(i)&&!passives.includes(trialSkills[d.job][i])
    const b=node('button',$('wheel'),trialSkills[d.job][i])
    skillPicture(b,d.job,i)
    b.title=trialSkills[d.job][i]+(ready?'':' · 未學習，點選配置')

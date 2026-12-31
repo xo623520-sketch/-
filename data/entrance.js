@@ -1,13 +1,15 @@
 'use strict'
 const regionNames=['初見村','晨曦林','世界BOSS','草原','沙漠','雪原','洞窟','魔王城']
 function showHero(node,job,female){
+ node.classList.toggle('silver',job===4)
+ node.classList.toggle('blade',job===4&&!female)
  node.style.setProperty('--classX',job*100/3+'%')
  node.style.setProperty('--sexY',female?'100%':'0%')
 }
 function skillPicture(button,job,i){
  const art=document.createElement('i')
  art.className='skillArt';art.setAttribute('aria-hidden','true')
- art.style.backgroundPosition=i*10+'% '+job*100/3+'%'
+ art.style.backgroundPosition=i*10+'% '+job*25+'%'
  button.prepend(art)
 }
 function entrance(pick=false,online=new Map()){
@@ -35,7 +37,7 @@ function entrance(pick=false,online=new Map()){
   action(stage,'開始遊戲',()=>roster(),'start')
   action(stage,'選擇角色',()=>roster(true),'pick')
   action(stage,'創建角色',create,'new')
-  action(stage,'說明',()=>{info.replaceChildren();node('strong',info,'本機登入');node('p',info,'選擇角色或建立新角色，無需密碼。');node('p',info,'請使用同一瀏覽器保留進度。');action(info,'返回',cover)},'help')
+  action(stage,'說明',()=>{info.replaceChildren();info.classList.add('reading');node('strong',info,'本機登入');node('p',info,'選擇角色或建立新角色，無需密碼。');node('p',info,'請使用同一瀏覽器保留進度。');action(info,'返回',cover)},'help')
  }
  function login(n,job,female,remember,error){
   if(online.has(n))return error.textContent='該角色正在另一分頁'
@@ -79,11 +81,14 @@ function entrance(pick=false,online=new Map()){
  }
  function create(){
   const {panel,hero,error}=layout('創建角色')
+  gate.classList.add('making')
+  const bio=node('div',panel,'','bio')
   let job=0,sex=0
   const group=(choices,cb,cls)=>{
    const row=node('div',panel,null,cls)
    choices.forEach((text,i)=>action(row,text,()=>{
     cb(i);showHero(hero,job,sex)
+    bio.textContent=classes[job]+'　·　'+['劍盾近戰','遠程射手','雙刃突襲','元素法術',whiteOpen()?'銀月妖刀':'開服滿 14 天開放'][job]
     Array.from(row.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
    }))
    row.firstChild.click()

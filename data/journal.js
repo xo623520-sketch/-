@@ -48,11 +48,16 @@ function journal(ui){
   }
  }
  function calendar(){
-  dateCheck();const t=day(),now=new Date(),cur=now.getDate(),last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()
-  line((now.getMonth()+1)+' 月簽到 · 連續 '+d.chain+' 天')
+  dateCheck();const t=day(),done=Math.min(30,new Set(d.sign).size)
+  line('累計簽到 '+done+' / 30　·　第 30 天 兔子')
   const cal=box('cal')
-  for(let i=1;i<=last;i++){const n=document.createElement('span');n.textContent=i===cur?'今日':i;if(d.sign.includes(t+i-cur))n.className='signed';cal.append(n)}
-  if(!d.sign.includes(t))btn('簽到領取',()=>{if(d.sign.includes(t))return;d.chain=d.sign.includes(t-1)?d.chain+1:1;d.sign.push(t);reward(300*d.chain);show('簽到')})
+  for(let i=1;i<=30;i++){const n=document.createElement('span');n.textContent=i===30?'兔子':i;if(i<=done)n.className='signed';cal.append(n)}
+  if(done<30&&!d.sign.includes(t))btn('簽到領取',()=>{
+   if(d.sign.includes(day())||day()!==t)return
+   d.chain=d.sign.includes(t-1)?d.chain+1:1;d.sign.push(t)
+   if(done===29&&!d.pets.some(a=>a.kind===3))d.pets.push(Azure.companion(3))
+   reward(300*d.chain);g.sync();show('簽到')
+  })
   btn('討伐魔獸',()=>show('任務'))
   line('世界 BOSS 每晚 20:00 · 其他活動後續開放')
  }
@@ -81,13 +86,13 @@ function journal(ui){
  }
  function skills(){
   const names=trialSkills[d.job]
-  line('已學 '+names.filter((_,i)=>i<10&&d.skills.includes(i)).length+' / '+names.length+' 招　高階技能書 ×'+(d.bag.高階技能書||0))
+  line('已學 '+names.filter((_,i)=>d.skills.includes(i)).length+' / '+names.length+' 招　高階技能書 ×'+(d.bag.高階技能書||0))
   line('背包有 '+Object.keys(d.bag).filter(k=>k.endsWith('技能書')).reduce((sum,k)=>sum+d.bag[k],0)+' 本　·　選擇已學招式配置技能位')
   names.forEach((name,i)=>{
    const known=d.skills.includes(i),pass=passives.includes(name),lv=levelFor(d.job,i)
    const r=row(name+'　Lv.'+lv+'　'+(pass?'被動':(buffs[name]|| (splash.includes(name)?'範圍':'單體'))+' MP '+(3+i)+' · '+Azure.skill(d.job,i).cd+' 秒'))
    skillPicture(r,d.job,i)
-   if(i===10){r.querySelector('span').textContent='Lv.50 · 保留';r.classList.add('skillRow');return}
+   r.title=spellNotes[d.job][i]
    r.classList.add('skillRow')
    const state=document.createElement('b');state.textContent=known?'已學':'未學';state.className=known?'learned':'locked';r.append(state)
    if(!known){
