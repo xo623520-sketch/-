@@ -35,7 +35,7 @@ module.exports=async({evaluate,snapshot})=>{
  await run(()=>{
   const {game:g,hero,move,frame}=world3D,p=hero.position,{d}=StarStore
   const tick=n=>{for(let i=0;i<n;i++){move(.05);g.tick(.05,i*.05)}}
-  p.set(2,0,5);tick(1);document.getElementById('use').click()
+  p.set(72,0,84.25);tick(1);document.getElementById('use').click()
   for(let i=0;i<2;i++)document.getElementById('actions').firstChild.click()
   if(g.zone!==1)throw Error('捕寵地點')
   tick(42)
@@ -74,7 +74,7 @@ module.exports=async({evaluate,snapshot})=>{
   }
   const back=()=>{el('back').click();el('actions').firstChild.click()}
   const go=i=>{
-   p.set(2,0,5);tick(1);el('use').click()
+   p.set(72,0,84.25);tick(1);el('use').click()
    el('actions').children[i].click();el('actions').firstChild.click();tick(41);frame()
   }
   back()

@@ -18,7 +18,14 @@ function localHall(ui){
   for(const [name,o] of online)if(last-o.time>14000)online.delete(name)
   if(leader&&leader!==me&&!online.has(leader))leader=''
   send('here')
-  party.textContent=leader?['隊長 '+leader,...[...online.values()].filter(o=>o.leader===leader).map(o=>o.name+' HP '+o.hp)].join('\n'):''
+  party.replaceChildren()
+  const members=[{name:me,hp:game.hp,max:Azure.hp(d.level)},...[...online.values()].filter(o=>leader&&o.leader===leader)]
+  for(const member of members){
+   const row=document.createElement('div'),bar=document.createElement('progress')
+   row.textContent=member.name+'　'+Math.ceil(member.hp)+' HP'
+   bar.max=member.max||100;bar.value=member.hp
+   row.append(bar);party.append(row)
+  }
  }
  if(bus)bus.onmessage=e=>{
   const o=e.data,n=o?.name

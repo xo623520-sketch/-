@@ -86,7 +86,8 @@ function journal(ui){
   names.forEach((name,i)=>{
    const known=d.skills.includes(i),pass=passives.includes(name),lv=levelFor(d.job,i)
    const r=row(name+'　Lv.'+lv+'　'+(pass?'被動':(buffs[name]|| (splash.includes(name)?'範圍':'單體'))+' MP '+(3+i)+' · '+Azure.skill(d.job,i).cd+' 秒'))
-   if(i===10){r.firstChild.textContent='Lv.50 · 保留';r.classList.add('skillRow');return}
+   skillPicture(r,d.job,i)
+   if(i===10){r.querySelector('span').textContent='Lv.50 · 保留';r.classList.add('skillRow');return}
    r.classList.add('skillRow')
    const state=document.createElement('b');state.textContent=known?'已學':'未學';state.className=known?'learned':'locked';r.append(state)
    if(!known){

@@ -32,12 +32,12 @@ function kingdomSystems(game){
  }
  function close(){
   if(title==='選擇角色')return
-  title='';panel.hidden=true;clear();g.sync();updateKeys();quests.track()
+  $('chatSize')?.remove();title='';panel.hidden=true;clear();g.sync();updateKeys();quests.track()
  }
  function show(t,arg){
   if(title==='選擇角色'&&t!==title)return
   if(!views[t]||!$('talk').hidden)return
-  g.sync();title=t;panel.dataset.view=t;panel.hidden=false;clear();$('topic').textContent=t
+  $('chatSize')?.remove();g.sync();title=t;panel.dataset.view=t;panel.hidden=false;clear();$('topic').textContent=t
   $('tabs').replaceChildren()
   const single=['村長','商店','選擇角色'].includes(t)
   $('sections').hidden=single;$('sections').setAttribute('aria-expanded','false')
@@ -50,6 +50,15 @@ function kingdomSystems(game){
   if(t!=='聊天'){panel.style.width='';panel.style.height=''}
   else if(o.chatSize){panel.style.width=o.chatSize[0]+'px';panel.style.height=o.chatSize[1]+'px'}
   views[t](arg)
+  if(['背包','角色','裝備','成就'].includes(t))arrangePanel(t,ui)
+  if(t==='聊天'){
+   const size=btn('↗',()=>{
+    const large=panel.clientWidth>innerWidth*.55
+    panel.style.width=large?'min(370px,92vw)':'85vw'
+    panel.style.height=large?'min(245px,65vh)':'78vh'
+   },$('heading'))
+   size.id='chatSize';size.title='縮放聊天'
+  }
  }
  function bind(value){
   if(typeof value==='number')d.bar.forEach((v,i)=>btn('技能位 '+(i+1),()=>{
@@ -139,13 +148,12 @@ function kingdomSystems(game){
    const p=a.root.position
    if(a.npc&&canvas!==mini&&!canvas.dataset.local){
     if(!i){dot({x:0,z:0},'#ffd373',5);ctx.fillStyle='#fff';ctx.font='bold 19px system-ui';ctx.fillText('噴泉廣場',X(0)+12,Y(0)-12)}
-    return
    }
    dot(p,a.npc?['#69d7ff','#ffe76b','#ff916a','#ffdb39','#ddddff','#6df67e'][i]:'#f75d54',a.npc?6:3)
-   if(a.npc&&canvas.dataset.local){
-    ctx.font='bold '+Math.min(26,Math.max(14,w/27))+'px system-ui';ctx.textAlign=p.x<0?'right':'left'
+   if(a.npc&&big){
+    ctx.font='bold '+Math.min(21,Math.max(13,w/46))+'px system-ui';ctx.textAlign=p.x<0?'right':'left'
     ctx.lineWidth=4;ctx.strokeStyle='#071526';ctx.fillStyle='#fff3cf'
-    const coords=[a.type,X(p.x)+Math.sign(p.x)*13,Y(p.z)+7]
+    const coords=[a.type,X(p.x)+(p.x<0?-10:10),Y(p.z)+(i===4?20:0)]
     ctx.strokeText(...coords);ctx.fillText(...coords)
     ctx.textAlign='left'
    }
@@ -160,7 +168,7 @@ function kingdomSystems(game){
   c.width=c.height=720
   node('strong',side,g.names[g.zone])
   if(!g.zone){
-   if(Math.abs(g.p.x)<13&&g.p.z>-11&&g.p.z<15)c.dataset.local='1'
+   // 全村優先顯示分散的街道服務。
    const toggle=btn('',()=>{if(c.dataset.local)delete c.dataset.local;else c.dataset.local='1';update()},side)
    function update(){toggle.textContent=c.dataset.local?'檢視全村':'噴泉廣場';draw(c)}
    update()
@@ -205,25 +213,8 @@ function kingdomSystems(game){
   g.manual();sessionStorage.setItem('star.picker','1');hall.leave();show('選擇角色')
  }
  function picker(){
-  line('1 服 · 本機角色　目前裝置限定，無需密碼。不同分頁請選不同角色。')
-  const remember=field('checkbox','');remember.checked=true;node('span',page,'記住角色')
-  for(const a of accounts()){
-   const r=row(a.name+'　'+classes[a.job]+' '+a.level+'　'+g.names[a.zone])
-   btn('進入',()=>{if(hall.online.has(a.name))return say('該角色正在另一分頁');const err=select(a.name,null,null,remember.checked);if(err)say(err)},r)
-   if(a.name===d.name)continue
-   btn('刪除',()=>ask('刪除 '+a.name,'等待 10 秒後再次確認。',()=>{
-    if(hall.online.has(a.name))return say('角色在線上')
-    const key='sk2:'+a.name,at=Number(sessionStorage.getItem('delete:'+key))
-    if(!at){sessionStorage.setItem('delete:'+key,Date.now());return say('已開始等待，10 秒後重新確認刪除')}
-    if(Date.now()-at<10000)return say('尚在等待')
-    for(const suffix of ['',':bak',':pos'])localStorage.removeItem(key+suffix)
-    sessionStorage.removeItem('delete:'+key);show('選擇角色')
-   }),r)
-  }
-  line('建立新角色 · 起始配點待定')
-  const input=field('text','');input.maxLength=12;input.placeholder='角色名稱'
-  const job=list(classes,0,()=>{}),sex=list(['男','女'],0,()=>{})
-  btn('建立並進入',()=>{g.sync();const err=select(input.value.trim(),+job.value,!!+sex.value,remember.checked);if(err)say(err)})
+  panel.hidden=true
+  entrance(true,hall.online)
  }
  function toggle(key,text){
   const r=row(text);btn(o[key]?'開':'關',()=>{o[key]=!o[key];apply();show('設置')},r,o[key])
@@ -284,7 +275,10 @@ function kingdomSystems(game){
   $('wheel').replaceChildren()
   d.bar.forEach(i=>{
    const ready=i<10&&d.skills.includes(i)&&!passives.includes(trialSkills[d.job][i])
-   const b=node('button',$('wheel'),ready?trialSkills[d.job][i]:'配置')
+   const b=node('button',$('wheel'),trialSkills[d.job][i])
+   skillPicture(b,d.job,i)
+   b.title=trialSkills[d.job][i]+(ready?'':' · 未學習，點選配置')
+   b.setAttribute('aria-label',b.title);b.classList.toggle('unlearned',!ready)
    b.onclick=()=>{if(!title&&$('talk').hidden){if(ready)g.cast(i);else show('技能')}}
    b.dataset.id=i
   })
@@ -293,15 +287,16 @@ function kingdomSystems(game){
    const b=node('button',$('quick'),'F'+(i+1))
    const label=typeof v==='number'?trialSkills[d.job][v]:v
    b.title=label;b.setAttribute('aria-label','F'+(i+1)+' '+label)
-   if(typeof v==='string')itemIcon(b,v)
+   if(typeof v==='string')itemIcon(b,v);else skillPicture(b,d.job,v)
    b.onclick=()=>shortcut(i)
   })
  }
  $('mall').onclick=()=>show('商城')
- for(const [i,b] of [...document.querySelectorAll('aside button')].entries()){
-  const label=b.textContent;b.title=label;b.setAttribute('aria-label',label)
-  b.dataset.label=label
- }
+ showHero($('face'),d.job,d.female)
+ $('face').onclick=()=>show('角色')
+ $('config').onclick=()=>show('設置')
+ $('book').onclick=$('more').onclick=()=>{show('背包');if(title==='背包'&&!panel.classList.contains('expanded'))$('sections').click()}
+ $('team').onclick=()=>show('組隊')
  new ResizeObserver(()=>{
   if(title==='聊天'&&!panel.hidden&&panel.offsetWidth)o.chatSize=[panel.offsetWidth,panel.offsetHeight]
  }).observe(panel)

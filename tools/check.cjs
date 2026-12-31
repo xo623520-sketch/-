@@ -71,6 +71,23 @@ async function test(){
     errors.length=0;continue
    }
    if(errors.length)throw Error(errors.join('\n'))
+   if(!preview&&await evaluate("!!document.querySelector('#entry.cover .start')")){
+    await evaluate(`(async()=>{
+     await Promise.all(['cover31','cherry31','heroes31','skills31'].map(async name=>{const im=new Image();im.src='assets/'+name+'.webp';await im.decode()}))
+     return true
+    })()`)
+    const captureEntry=async name=>{if(!ref){await new Promise(r=>setTimeout(r,350));fs.writeFileSync('.music-source/'+name+'.png',Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'))}}
+    await captureEntry('login31')
+    await evaluate("document.querySelector('#entry .start').click();true")
+    await captureEntry('create31')
+    await evaluate(`(async()=>{
+     if(document.querySelectorAll('.classPick button').length!==4)throw Error('創角入口')
+     document.querySelector('#entry input').value='旅人'
+     document.querySelector('#entry .primary').click()
+     return true
+    })()`)
+    await new Promise(r=>setTimeout(r,1100));continue
+   }
    if(await evaluate(preview?"!!window.vista":"document.readyState==='complete'&&!!window.world3D")){ready=true;break}
  }
  if(!ready)throw Error('蒼藍幻想入口未載入')

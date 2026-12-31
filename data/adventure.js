@@ -3,7 +3,7 @@
 function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,sky,free,outfit,walkTo,renderer}){
  const {d,give,stats,save}=StarStore
  const T=THREE,$=id=>document.getElementById(id),p=hero.position
- const names=['初見村','晨曦林','世界BOSS','草原','沙漠','雪原','洞窟','魔王城']
+ const names=regionNames
  const groups=[[],['櫻花史萊姆','櫻花花妖精','櫻樹精','櫻花蜜蜂'],['深海海妖王'],
   ['翡翠鹿靈','荒原巨牛','荒原劍齒虎','哥布林酋長'],['沙漠毒蠍','沙蟲','沙漠巨人','沙漠盜墓者'],
   ['冰原霜狼','雪姬','冰原巨熊','冰晶狐'],['森林蜘蛛','毒蘑菇怪','洞窟蝙蝠','水晶蜥蜴'],
@@ -50,7 +50,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   return a
  }
  const npcs=['傳送師','武器商人','世界BOSS報名員','雜貨商人','守衛','村長']
- ;[[2.6,4.4],[-2.65,4.7],[5.8,.35],[-5.8,.35],[2.5,-4.35],[-2.5,-4.35]].forEach(([x,z],i)=>actor(0,npcs[i],x,z))
+ ;[[72,83],[-72,83],[118,171],[-118,-41],[0,127],[0,57]].forEach(([x,z],i)=>actor(0,npcs[i],x,z))
  zones.forEach(({zone},id)=>{
   if(!id)return
   zone.visible=false;scene.add(zone)
@@ -153,7 +153,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    case 1:sys.show('商店','武器商人');break
    case 2:panel(a.type,'深海海妖王 · 每晚 20:00 開放，費用 $25000。',[['報名 $25000',()=>confirm(2)]]);break
    case 3:sys.show('商店','雜貨商人');break
-   case 4:panel(a.type,'面朝噴泉，右側為傳送師，回村免費。');break
+   case 4:panel(a.type,'傳送師位於東南街口，打開地圖可前往，回村免費。');break
    case 5:sys.show('村長')
   }
  }
@@ -309,7 +309,8 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   const gate=gateway()
   if(gate&&hp>0){enter(gate.userData.to);return}
 
-  if(notice<=0)banner.textContent=area?'點選怪物 · 空白鍵攻擊 · Q 技能':'左側商店 · 右側傳送 · E 交談'
+  if(notice<=0)banner.textContent=area?'點選怪物 · 空白鍵攻擊 · Q 技能':'打開地圖尋找商人及傳送師 · E 交談'
+  $('district').textContent=area?('Lv.'+StarStore.maps[area]+'　·　'+Math.round(p.x)+' , '+Math.round(p.z)):('安全區　·　'+Math.round(p.x)+' , '+Math.round(p.z))
   $('status').textContent=d.name+' · '+trialJobs[job]+' '+d.level+' ◈ '+d.gold.toLocaleString()
   for(const [id,value] of [['life',hp],['energy',mp]]){
    const max=id==='life'?maxHP():maxMP()

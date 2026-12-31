@@ -38,7 +38,7 @@ module.exports=async({send,evaluate,snapshot})=>{
   const check=(b,msg)=>{if(!b)throw Error(msg)}
   const talk=(x,z)=>{p.set(x,0,z);tick(1);press('use')}
   const back=()=>{press('back');choose(0)}
-  const visit=i=>{talk(2,5);choose(i);choose(0)}
+  const visit=i=>{talk(72,84.25);choose(i);choose(0)}
   check(!el('home')&&!el('plus')&&!el('minus'),'移除鏡頭按鈕')
   for(const [x,z,r] of [[6,5.7,1.2],[0,0,3]]){
    check(!free(x,z),'障礙物中心')
@@ -54,9 +54,10 @@ module.exports=async({send,evaluate,snapshot})=>{
   }
   p.set(0,0,6.2);tick(1)
   for(const npc of g.actors[0]){
+   check(g.actors[0].every(a=>a===npc||a.home.distanceTo(npc.home)>40),'街道 NPC 間距')
    check(!free(npc.home.x,npc.home.z),'NPC 碰撞')
    p.set(0,0,6.2);world3D.walkTo(npc.home.clone())
-   for(let j=0;j<200;j++){move(.03);check(free(p.x,p.z),'NPC 穿模')}
+   for(let j=0;j<3200&&p.distanceTo(npc.home)>2;j++){move(.03);check(free(p.x,p.z),'NPC 穿模')}
    check(p.distanceTo(npc.home)<=3.65,'NPC 無法接近 '+npc.type)
    g.manual()
   }
@@ -85,22 +86,22 @@ module.exports=async({send,evaluate,snapshot})=>{
   const npc=new THREE.Box3().setFromObject(g.actors[0][0].torso).getSize(new THREE.Vector3()).y
   check(height>1.45&&height<npc&&height<1.85,'人物比例 '+height+' '+npc)
   press('job');check(g.sys.current()==='角色'&&!el('page').textContent.includes('切換外觀'),'角色');g.sys.close()
-  talk(-2,5);check(g.sys.current()==='商店','武器商店');g.sys.close();press('gear');check(el('page').textContent.includes('長劍'),'領裝');g.sys.close()
-  talk(2,5);check([...el('actions').children].length===6&&[...el('actions').children].every(x=>x.textContent.includes('$5000')),'標價')
-  choose(0);check(g.gold===50000&&g.zone===0,'未確認扣款');choose(1);check(g.gold===50000,'取消')
-  visit(0);check(g.gold===45000&&g.zone===1,'扣款')
+  talk(-72,84.25);check(g.sys.current()==='商店','武器商店');g.sys.close();press('gear');check(el('page').textContent.includes('長劍'),'領裝');g.sys.close()
+  talk(72,84.25);check([...el('actions').children].length===6&&[...el('actions').children].every(x=>x.textContent.includes('$5000')),'標價')
+  choose(0);check(g.gold===1000000&&g.zone===0,'未確認扣款');choose(1);check(g.gold===1000000,'取消')
+  visit(0);check(g.gold===995000&&g.zone===1,'扣款')
   tick(39);check(g.actors[1].every(a=>a.root.position.distanceTo(p)>=8)&&g.hp===212,'安全距離')
   press('strike');tick(13);check(g.actors[1][0].hp===80,'隔空傷害')
   p.set(0,0,-.5);g.manual();tick(1);press('skill');tick(14);press('strike');tick(10);check(!g.actors[1][0].root.visible,'重擊')
   check(el('combo').textContent.includes('連擊'),'命中回饋')
   back();check(el('combo').hidden,'換圖結束連擊');check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
-  g.api.gain(10000000);check(g.actors[2][0].max===65000&&g.actors[2][0].def===60,'首領能力');const earned=g.gold-45000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
+  g.api.gain(10000000);check(g.actors[2][0].max===65000&&g.actors[2][0].def===60,'首領能力');const earned=g.gold-995000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
   try{
-   Date.prototype.getHours=()=>19;talk(4.4,2);choose(0);choose(0);check(g.zone===0&&g.gold===45000+earned,'非開放時間')
-   Date.prototype.getHours=()=>20;talk(4.4,2);choose(0);check(g.gold===45000+earned,'未確認報名');choose(0)
+   Date.prototype.getHours=()=>19;talk(118,172.25);choose(0);choose(0);check(g.zone===0&&g.gold===995000+earned,'非開放時間')
+   Date.prototype.getHours=()=>20;talk(118,172.25);choose(0);check(g.gold===995000+earned,'未確認報名');choose(0)
   }finally{Date.prototype.getHours=old}
   tick(1);frame()
-  check(g.zone===2&&g.gold===20000+earned&&g.target.type==='深海海妖王','首領報名')
+  check(g.zone===2&&g.gold===970000+earned&&g.target.type==='深海海妖王','首領報名')
   const visible=v=>{const q=v.clone().project(camera);return Math.abs(q.x)<.98&&Math.abs(q.y)<.99&&q.z<1}
   check(visible(p)&&visible(p.clone().setY(2.33))&&visible(g.target.root.position.clone().setY(5.35)),'首領構圖')
   const spawn=p.clone()
@@ -122,7 +123,7 @@ module.exports=async({send,evaluate,snapshot})=>{
  for(const [width,height] of [[915,412],[667,375],[390,844],[1280,720]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true})
   await run(()=>{
-   const boxes=[...document.querySelectorAll('header,aside,#enemy,#hud,#pad,#wheel button,#quick,#tracker,#radar,#openChat')].filter(e=>e.offsetWidth).map((e,i)=>[e.id||e.tagName+i,e.getBoundingClientRect()])
+   const boxes=[...document.querySelectorAll('header,aside,#location,#squad,#dock,#enemy,#hud,#pad,#wheel button,#quick,#tracker,#radar,#openChat')].filter(e=>e.offsetWidth).map((e,i)=>[e.id||e.tagName+i,e.getBoundingClientRect()])
    for(const [name,b] of boxes){
     if(b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight)throw Error('超出畫面 '+innerWidth+' '+name+' '+JSON.stringify(b))
     for(const [id,r] of boxes)if(name!==id&&b.left<r.right&&r.left<b.right&&b.top<r.bottom&&r.top<b.bottom)throw Error('HUD 重疊 '+innerWidth+' '+name+' '+id)
@@ -167,7 +168,7 @@ module.exports=async({send,evaluate,snapshot})=>{
    const press=id=>document.getElementById(id).click(),choose=i=>document.getElementById('actions').children[i].click()
    for(let j=0;j<5;j++){
     const i=(start+j)%6
-    p.set(2,0,5);g.tick(.04,0);press('use');choose(i);choose(0)
+    p.set(72,0,84.25);g.tick(.04,0);press('use');choose(i);choose(0)
     if(g.zone!==[1,3,4,5,6,7][i]||!free(p.x,p.z))throw Error('傳送落點')
     const monsters=g.actors[g.zone]
     frame()
@@ -182,7 +183,7 @@ module.exports=async({send,evaluate,snapshot})=>{
     if(g.hp>=212)throw Error('近戰未命中')
     press('back');choose(0)
    }
-   p.set(2,0,5);g.tick(.04,0);press('use');choose(0);choose(0)
+   p.set(72,0,84.25);g.tick(.04,0);press('use');choose(0);choose(0)
    if(g.gold!==0||g.zone!==0||document.getElementById('guide').textContent!=='金幣不足')throw Error('餘額不足')
    return true
   }.toString()+')('+batch*5+')')

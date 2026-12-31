@@ -115,7 +115,14 @@ function ledger(ui){
   const grid=box('grid')
   const entries=Object.keys(bag).filter(k=>vault?k.includes(query):filter==='全部'||label(k)===filter)
   for(const k of entries){
-   const b=btn((d.lock.includes(k)?'鎖 · ':'')+display(k)+' ×'+bag[k],()=>{ui.clear();btn('返回',()=>show(vault?'倉庫':'背包'));detail(k,bag)},grid)
+   const b=btn((d.lock.includes(k)?'鎖 · ':'')+display(k)+' ×'+bag[k],()=>{
+    const pane=document.getElementById('detail31')
+    if(!pane||vault){ui.clear();btn('返回',()=>show(vault?'倉庫':'背包'));detail(k,bag);return}
+    grid.querySelectorAll('.item').forEach(el=>el.classList.toggle('on',el===b))
+    pane.replaceChildren();itemIcon(pane,k)
+    detail(k,bag)
+    for(const el of [...document.getElementById('page').children])if(!el.matches('.kingFrame'))pane.append(el)
+   },grid)
    itemIcon(b,k);b.className='item';b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',k)
   }
   if(vault){

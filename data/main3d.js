@@ -254,4 +254,6 @@ function launch(){
  document.getElementById('error').hidden=true
  return {game,hero,scene,renderer,camera,free,move,save,keys,frame,body,arms,walkTo,boots,hips}
 }
-try{window.world3D=launch()}catch(e){document.getElementById('error').textContent='無法啟動 3D 場景，請確認瀏覽器可使用 WebGL。';throw e}
+if(performance.getEntriesByType('navigation')[0]?.type!=='reload'||sessionStorage.getItem('star.enter')!==StarStore.d.name||sessionStorage.getItem('star.picker')){
+ entrance(!!sessionStorage.getItem('star.picker'))
+}else try{window.world3D=launch()}catch(e){document.getElementById('error').textContent='無法啟動 3D 場景，請確認瀏覽器可使用 WebGL。';throw e}

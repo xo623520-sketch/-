@@ -17,16 +17,25 @@ const card=p=>{
  return '<a href="'+link(p)+'" target="_blank" rel="noopener">'+thumb+'<span>'+name+'</span></a>'
 }
 const grid=files=>'<div class="grid">'+files.map(card).join('')+'</div>'
-const labels=['現行規格','拍板圖片','分類素材','參考資料','原始壓縮包','舊版 · 歷史文件','更新放這裡']
-const hints=['規格有衝突時，優先看晚間統整版，再依後續拍板逐項更新。','已確認美術方向。是否已套用，請對照遊戲實際畫面。','依用途整理，含候選圖與初版特效。未確認的圖不直接進遊戲。','僅供構圖、操作與節奏參考。','原始交付留存。解壓後的舊指令不會取代現行規格。','僅供追溯，禁止套用。','更新請放入「02-奶茶更新放這裡」。下次發布會比對相同項目，不會刪除不同項目的拍板資料。']
+const labels=['歷次規格','早期拍板圖片','分類素材','參考資料','原始壓縮包','舊版 · 歷史文件','更新放這裡']
+const hints=['依最新修繕指令，衝突的舊規格停用。','已確認美術方向。是否已套用，請對照遊戲實際畫面。','依用途整理，含候選圖與初版特效。未確認的圖不直接進遊戲。','僅供構圖、操作與節奏參考。','原始交付留存。解壓後的舊指令不會取代現行規格。','僅供追溯，禁止套用。','更新請放入「02-奶茶更新放這裡」。下次發布會比對相同項目，不會刪除不同項目的拍板資料。']
 const heading=i=>'<h2>'+labels[i]+' <small>'+groups[i].length+' 份</small></h2><p>'+hints[i]+'</p>'
 let html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>蒼藍幻想 · 資料總覽</title>
 <style>
 *{box-sizing:border-box}body{background:#091522;color:#e5edf5;font:16px/1.6 system-ui;margin:0 auto;max-width:1120px;padding:4vw}header{border-bottom:1px solid #8c754a;padding-bottom:24px}h1,h2,summary{color:#f1d39a}small,p{font-weight:400;color:#a7bed2}h1{margin:0;font-size:clamp(25px,4vw,40px)}h2{margin:0}section,details{padding:16px 0;border-bottom:1px solid #25394b}a{color:#f8e4bf;text-decoration:none;border:1px solid #455771;background:#14283e;border-radius:9px;overflow:hidden;display:flex;align-items:center}a:hover,a:focus-visible{border-color:#ecbd66;background:#263f55}nav{display:flex;flex-wrap:wrap;gap:8px}nav a,span{padding:9px 12px}span{overflow-wrap:anywhere;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(186px,100%),1fr));gap:11px}.grid a:has(img){display:block}img{width:100%;height:145px;object-fit:contain;background:#08121d;display:block}.grid a:has(img) span{display:block}summary{cursor:pointer;font-weight:650}#g5{opacity:.8}
-</style><header><h1>蒼藍幻想 · 資料總覽</h1><p>新版為現行資料，舊版只供回查。<br>本機工作區　／　${groups.flat().length} 份檔案　／　點圖可查看原檔</p><nav>${labels.map((n,i)=>'<a href="#g'+i+'">'+n+'</a>').join('')}</nav></header>`
-for(const [i,files] of groups.entries()){
+</style><header><h1>蒼藍幻想 · 資料總覽</h1><p>12/31 優先查看 02 更新包。人物沿用舊版，20 套裝備待重製。<br>本機工作區　／　${groups.flat().length} 份檔案　／　點圖可查看原檔</p><nav>${labels.map((n,i)=>'<a href="#g'+i+'">'+n+'</a>').join('')}</nav></header>`
+for(const i of [6,0,1,2,3,4,5]){
+ const files=groups[i]
  html+='<section id="g'+i+'">'+heading(i)
- if(i===2||i===3){
+ if(i===6){
+  const buckets=new Map()
+  for(const p of files){
+   const key=/裝備定案20套|白夜/.test(p)?'停用 · 待重製或未開放':p.includes('技能圖示統一套44')?'技能圖示 · '+path.basename(path.dirname(p)):/介面|稱號|分頁|背包|裝備欄/.test(p)?'介面參考':p.endsWith('.txt')?'交接文件':'場景與道具參考'
+   if(!buckets.has(key))buckets.set(key,[])
+   buckets.get(key).push(p)
+  }
+  for(const [title,items] of buckets)html+='<details'+(title==='介面參考'?' open':'')+'><summary>'+esc(title)+'　'+items.length+' 份</summary>'+grid(items)+'</details>'
+ }else if(i===2||i===3){
   for(const dir of new Set(files.map(p=>p.split('/')[2]))){
    const batch=files.filter(p=>p.split('/')[2]===dir)
    html+=batch[0].split('/').length===3?grid(batch):'<details><summary>'+esc(dir)+'　'+batch.length+' 份</summary>'+grid(batch)+'</details>'

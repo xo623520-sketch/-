@@ -36,14 +36,14 @@ module.exports=async({evaluate,snapshot})=>{
   $('#back').click();$('#actions button').click()
   ok(g.zone===0&&g.gold===before,'免費回村')
   for(let j=0;j<2;j++){
-   g.tick(.05,0)
+   g.api.p.set(72,0,84.25);g.tick(.05,0)
    ok(!$('#use').hidden&&$('#use').textContent==='傳送師','回村後傳送師 '+[g.api.p.toArray(),$('#use').textContent,g.zone,ui.current()])
    $('#use').click();$('#actions button').click();$('#actions button').click()
    ok(g.zone===1&&g.gold===before-5000*(j+1),'回村後再次傳送')
    $('#back').click();$('#actions button').click()
   }
   d.gold=original
-  ok(document.querySelectorAll('aside button[data-label]').length===7,'功能圖示')
+  ok(document.querySelectorAll('aside button').length===3&&document.querySelectorAll('#wheel .skillArt').length===5,'功能圖示')
   $('#menu').click()
   ok(!btn('寵物')&&$('#page .lootIcon'),'背包分類與圖示')
   ok($('#page .item .decIcon').getBoundingClientRect().width>=56&&document.querySelectorAll('#page .grid .item').length===40,'背包大圖及空格')
@@ -61,7 +61,7 @@ module.exports=async({evaluate,snapshot})=>{
   ui.close()
   ui.show('技能')
   ok(document.querySelectorAll('#page .skillRow').length===11&&document.querySelectorAll('#page .learned').length===d.skills.length,'技能圖片與已學數')
-  ok(!$('#page .skillRow .decIcon')&&$('#page').textContent.includes('Lv.50 · 保留'),'未定技能使用文字')
+  ok(document.querySelectorAll('#page .skillRow .skillArt').length===11&&$('#page').textContent.includes('Lv.50 · 保留'),'未定技能使用文字')
   ui.close()
   $('#tasks').click()
   ok(ui.current()==='任務'&&btn('主線')&&btn('支線')&&btn('每日')&&$('#page progress'),'主畫面任務')
@@ -181,21 +181,23 @@ module.exports=async({evaluate,snapshot})=>{
  })
  await snapshot('picker')
  await run(async()=>{
-  document.querySelector('#page input[type=text]').value='逐風測試'
-  document.querySelector('#page select').value='1'
-  ;[...document.querySelectorAll('#page button')].find(b=>b.textContent==='建立並進入').click()
+  document.querySelector('#entry .primary').click()
+  document.querySelector('#entry input').value='逐風測試'
+  document.querySelectorAll('#entry .classPick button')[1].click()
+  document.querySelectorAll('#entry .sexPick button')[1].click()
+  document.querySelector('#entry .primary').click()
   return true
  })
  await wait("!!window.world3D&&StarStore.d.name==='逐風測試'&&StarStore.d.job===1&&document.getElementById('heroLabel').textContent==='逐風測試'")
  await run(async()=>{
-  if(StarStore.d.gold!==50000||StarStore.d.level!==5||StarStore.d.redeemed)throw Error('角色資料混用')
+  if(!StarStore.d.female||StarStore.d.gold!==1000000||StarStore.d.level!==5||StarStore.d.redeemed)throw Error('角色資料混用')
   world3D.game.sys.show('序號')
   eventCodes.set(await couponKey('TEST-ONLY-A'),[...eventCodes.values()][0])
   document.querySelector('#page input').value='TEST-ONLY-A'
   await document.querySelector('#page button').onclick()
   if(StarStore.d.bag.紅藥水!==10||StarStore.d.bag.藍藥水!==6||StarStore.d.redeemed)throw Error('第二名角色重領')
   world3D.game.sys.logout()
-  ;[...document.querySelectorAll('#page .row')].find(r=>r.textContent.includes('旅人')).querySelector('button').click()
+  ;[...document.querySelectorAll('#entry .slot')].find(r=>r.textContent.includes('旅人')).querySelector('.enterSlot').click()
   return true
  })
  await wait("!!window.world3D&&StarStore.d.name==='旅人'&&StarStore.d.job===0&&StarStore.d.redeemed?.length===1")

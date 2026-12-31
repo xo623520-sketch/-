@@ -49,7 +49,7 @@ const StarStore=(()=>{
  }))
  const firstPack=job=>({items:packs[job].slice(),pet:Azure.companion(5)})
  const fresh=(name,job=0,female=false)=>({
-  version:2,name,job,female,level:5,xp:0,gold:50000,azureV:1,hp:Azure.hp(5),mp:Azure.mp(5),bank:0,zone:0,loc:null,
+  version:2,name,job,female,level:5,xp:0,gold:1000000,testWallet31:true,azureV:1,hp:Azure.hp(5),mp:Azure.mp(5),bank:0,zone:0,loc:null,
   bag:{'紅藥水':10,'藍藥水':6,'武器石':6,'防具石':5,[ ['盾擊','毒箭','毒刃','閃電鏈'][job]+'技能書' ]:1,'復活羽毛':1},
   vault:{},lock:[],buyback:[],dec30:true,worn:gear[job].map((_,i)=>i<6?gearId(job,i):null),enchants:[],skills:[0,1,2],
   pets:[],activePet:'',visits:[0],quests:[],done:[],kills:0,counts:Array(8).fill(0),badges:[],boss:0,title:'',
@@ -78,6 +78,10 @@ const StarStore=(()=>{
  }
  for(const k of [...d.worn,d.stall?.item,...Object.keys(d.returns||{}),...Object.keys(d.bag),...Object.keys(d.vault),...d.buyback.map(v=>v.k)]){
   if(k&&Azure.ranks.indexOf(k[0])>0&&catalog[k.slice(2)])graded(k.slice(2),Azure.ranks.indexOf(k[0]))
+ }
+ if(!d.testWallet31){
+  d.gold=Math.max(d.gold,1000000)
+  d.testWallet31=true
  }
  if(!d.dec30){
   const archive=d.legacy30={worn:d.worn.slice(),items:[],hunt:d.hunt}
@@ -108,11 +112,11 @@ const StarStore=(()=>{
  function select(n,job,female,remember){
   if(!valid(n))return '限 1–12 個中英文字、數字或底線'
   if(job!=null&&(read(prefix+n)||read(prefix+n+':bak')))return '名稱已使用'
-  if(!save())return '存檔異常，已停止覆寫'
+  if(window.world3D&&!save())return '存檔異常，已停止覆寫'
   if(job!=null)localStorage.setItem(prefix+n,JSON.stringify(fresh(n,job,female)))
   sessionStorage.setItem(active,n)
   if(remember)localStorage.setItem(active,n);else localStorage.removeItem(active)
-  sessionStorage.removeItem('star.picker');swapping=true;location.reload()
+  sessionStorage.removeItem('star.picker');sessionStorage.setItem('star.enter',n);swapping=true;location.reload()
  }
  // 綁定品按可用總量計算，移至倉庫不解除限制。
  // 舊版已兌換角色原有的綁定紀錄優先。更早的存檔僅有補給活動。
