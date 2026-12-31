@@ -15,6 +15,16 @@ module.exports=async({evaluate,snapshot})=>{
   const ok=(v,m)=>{if(!v)throw Error(m)}
   if(ui.current()==='任務')$('#exit').click()
   ok(!ui.current(),'關閉領獎面板')
+  for(let job=0;job<4;job++){
+   const fresh=StarStore.fresh('星河',job)
+   ok(fresh.skills.join()==='0,1'&&fresh.auto.spells.join()==='0','四職新角初始技能 '+job)
+   const book=Object.keys(fresh.bag).find(k=>k.endsWith('技能書'))
+   const el=document.createElement('div')
+   $('#page').append(el)
+   const icon=itemIcon(el,book)
+   ok(getComputedStyle(icon).backgroundImage.includes('skill-book.webp'),'技能書圖示 '+book)
+   el.remove()
+  }
   // 每個地圖區間檢查類型邊界，涵蓋僅一種中怪的魔王城。
   for(const level of [5,9,10,14,15,19,20,23,24,35,36,50]){
    const eligible=[1,3,4,5,6,7].filter(id=>StarStore.maps[id]<=level)

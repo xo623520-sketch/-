@@ -86,10 +86,10 @@ function journal(ui){
  }
  function skills(){
   const names=trialSkills[d.job]
-  line('已學 '+names.filter((_,i)=>d.skills.includes(i)).length+' / '+names.length+' 招　高階技能書 ×'+(d.bag.高階技能書||0))
+  line('已學 '+names.filter((_,i)=>learnedAtLevel(d,i)).length+' / '+names.length+' 招　高階技能書 ×'+(d.bag.高階技能書||0))
   line('背包有 '+Object.keys(d.bag).filter(k=>k.endsWith('技能書')).reduce((sum,k)=>sum+d.bag[k],0)+' 本　·　選擇已學招式配置技能位')
   names.forEach((name,i)=>{
-   const known=d.skills.includes(i),pass=passives.includes(name),lv=levelFor(d.job,i)
+   const known=learnedAtLevel(d,i),pass=passives.includes(name),lv=levelFor(d.job,i)
    const r=row(name+'　Lv.'+lv+'　'+(pass?'被動':(buffs[name]|| (splash.includes(name)?'範圍':'單體'))+' MP '+(3+i)+' · '+Azure.skill(d.job,i).cd+' 秒'))
    skillPicture(r,d.job,i)
    r.title=spellNotes[d.job][i]
@@ -97,7 +97,7 @@ function journal(ui){
    const state=document.createElement('b');state.textContent=known?'已學':'未學';state.className=known?'learned':'locked';r.append(state)
    if(!known){
     const b=btn(lv>=30?'用高階技能書學習':'用書學習',()=>{const book=d.bag[name+'技能書']?name+'技能書':Azure.skill(d.job,i).book;if(d.skills.includes(i)||lv>d.level||!give(book,-1))return say('需要 '+book);d.skills.push(i);show('技能')},r)
-    b.disabled=d.level<lv
+    b.disabled=d.level<lv;if(d.skills.includes(i))b.textContent='Lv.'+lv+' 恢復使用'
    }else if(!pass){
     btn('配置',()=>{ui.clear();line(name);ui.bind(i);btn('返回',()=>show('技能'))},r)
     btn(d.auto.spells.includes(i)?'掛機已選':'掛機使用',()=>{d.auto.spells=d.auto.spells.includes(i)?d.auto.spells.filter(x=>x!==i):[...d.auto.spells,i];show('技能')},r,d.auto.spells.includes(i))
@@ -108,7 +108,7 @@ function journal(ui){
  tracker.onclick=()=>show('任務')
  function track(){
   const prev=d.tutorial
-  while([d.moved,d.clicked,d.counts[1],d.collected,d.drank,d.skills.length>3,d.visits.length>1,d.pets.length][d.tutorial])d.tutorial++
+  while([d.moved,d.clicked,d.counts[1],d.collected,d.drank,d.skills.length>2,d.visits.length>1,d.pets.length][d.tutorial])d.tutorial++
   if(prev<8&&d.tutorial===8){give('紅藥水',5);say('教學完成 · 紅藥水 ×5')}
   hunt.reset()
   const q=d.hunt

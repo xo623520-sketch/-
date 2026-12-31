@@ -36,7 +36,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  }
  let sys,auto=false,follow=null,nextWalk=0,petTime=0,mode='',rage=0,loot=[],buddy=null,buddyName='',petBite=0,skillName='',haste=0,hidden=0
  // TODO 被動與鷹眼倍率待定，騎士體魄採等效生命換算，介面維持百分比。
- const learned=()=>trialSkills[job].some((name,i)=>name===passives[job]&&d.skills.includes(i))
+ const learned=()=>trialSkills[job].some((name,i)=>name===passives[job]&&learnedAtLevel(d,i))
  let eagle=0
  // TODO 捕捉門檻暫採剩餘生命 25%，野生生命上限 100。
  const weak=25
@@ -52,7 +52,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   return a
  }
  const npcs=['傳送師','武器商人','世界BOSS報名員','雜貨商人','守衛','村長']
- ;[[72,83],[-72,83],[118,171],[-118,-41],[0,127],[0,57]].forEach(([x,z],i)=>actor(0,npcs[i],x,z))
+ villageServices.forEach(([x,z],i)=>actor(0,npcs[i],x,z))
  zones.forEach(({zone},id)=>{
   if(!id)return
   zone.visible=false;scene.add(zone)
@@ -176,7 +176,8 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  function inRange(a,reach){
   return a.root.visible&&p.distanceTo(a.root.position)<=reach&&clearSegment(p,a.root.position,free)
  }
- function attack(big,index=2){
+ const quickSkill=()=>learnedAtLevel(d,2)?2:job===4?1:0
+ function attack(big,index){
   if(!area||cd>0||big&&cooldown[index]>0||!dialog.hidden||sys.current())return
   const a=target?.root.visible?target:near(false)
   if(!a){msg('目前沒有目標');return}
@@ -198,13 +199,13 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   if(!a)return msg('目前沒有目標')
   interact(a);if(follow)attack(false)
  }
- $('strike').onclick=pursue;$('skill').onclick=()=>attack(true);$('defend').onclick=defend
+ $('strike').onclick=pursue;$('skill').onclick=()=>cast(quickSkill());$('defend').onclick=defend
  window.addEventListener('keydown',e=>{
   if(e.repeat||e.target.matches('input,textarea,select')||sys.current())return
   if(e.code==='Escape'&&!dialog.hidden){e.stopImmediatePropagation();$('cancel').click()}
   if(e.code==='KeyE'&&dialog.hidden)$('use').click()
   if(e.code==='Space'){e.preventDefault();pursue()}
-  if(e.code==='KeyQ')attack(true)
+  if(e.code==='KeyQ')cast(quickSkill())
   if(e.code==='KeyR')defend()
  })
  function hurt(n){
@@ -240,7 +241,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  function tick(dt,t){
   if(!dialog.hidden||sys.current())return
   for(const k in cooldown)cooldown[k]-=dt
-  skillCD=cooldown[2]||0;haste-=dt;hidden-=dt;eagle-=dt
+  skillCD=cooldown[quickSkill()]||0;haste-=dt;hidden-=dt;eagle-=dt
   fx.tick(dt);roar-=dt;leaves-=dt;silverMoon-=dt
   if(veil!==(hidden>0)){
    veil=hidden>0
@@ -259,9 +260,9 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   }
   cd-=dt;skillCD-=dt;notice-=dt;guard-=dt;guardCD-=dt;safe-=dt;rooted-=dt
   $('hurt').style.opacity=Math.max(0,Number($('hurt').style.opacity)-dt*2)
-  $('skill').title=trialSkills[job][2]
+  $('skill').title=trialSkills[job][quickSkill()]
   if(skillCD>0)$('skill').textContent=skillCD.toFixed(1)
-  else $('skill').textContent=trialSkills[job][2]
+  else $('skill').textContent=trialSkills[job][quickSkill()]
   $('defend').textContent=guardCD>0?guardCD.toFixed(1):'護盾'
   $('defend').disabled=guardCD>0;$('strike').disabled=false;$('strike').textContent=follow?'追擊中':'攻擊';$('skill').disabled=skillCD>0||cd>0
   shield(guard>0,t)
@@ -478,7 +479,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   marks.popup(hero,'+'+value,'#85ffae');d.drank=true;sync()
  }
  function cast(i){
-  if(!d.skills.includes(i))return sys.say('尚未學習')
+  if(!learnedAtLevel(d,i))return sys.say('尚未學習')
   const name=trialSkills[job][i]
   if(passives.includes(name)||cooldown[i]>0||!area)return
   if(mp<3+i)return msg('魔力不足')
@@ -601,7 +602,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   }
   stop()
   if(cd<=0){
-   const i=auto?d.auto.spells.find(i=>i<11&&!passives.includes(trialSkills[job][i])&&d.skills.includes(i)&&!(cooldown[i]>0)&&mp>=3+i):undefined
+   const i=auto?d.auto.spells.find(i=>i<11&&!passives.includes(trialSkills[job][i])&&learnedAtLevel(d,i)&&!(cooldown[i]>0)&&mp>=3+i):undefined
    if(i!==undefined)cast(i)
    if(cd<=0)attack(false)
   }

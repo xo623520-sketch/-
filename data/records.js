@@ -54,9 +54,9 @@ const StarStore=(()=>{
  const fresh=(name,job=0,female=false)=>({
   version:2,name,job,female,level:5,xp:0,gold:1000000,testWallet31:true,azureV:1,hp:Azure.hp(5),mp:Azure.mp(5),bank:0,zone:0,loc:null,
   bag:{'紅藥水':10,'藍藥水':6,'武器石':6,'防具石':5,[ ['盾擊','火焰箭','致命本能','閃電鏈','瞬移'][job]+'技能書' ]:1,'復活羽毛':1},
-  vault:{},lock:[],buyback:[],dec30:true,worn:gear[job].map((_,i)=>i<6?gearId(job,i):null),enchants:[],skills:[0,1,2],
+  vault:{},lock:[],buyback:[],dec30:true,worn:gear[job].map((_,i)=>i<6?gearId(job,i):null),enchants:[],skills:[0,1],starterFixed:true,
   pets:[],activePet:'',visits:[0],quests:[],done:[],kills:0,counts:Array(8).fill(0),badges:[],boss:0,title:'',
-  auto:{radius:15,kind:'全部',min:1,max:50,spells:[2],full:'停止',death:'回村'},
+  auto:{radius:15,kind:'全部',min:1,max:50,spells:[job===4?1:0],full:'停止',death:'回村'},
   quick:['紅藥水','藍藥水',0,1,2,'背包','寵物','地圖'],bar:[0,1,2,3],
   opts:{shadow:true,fx:true,red:45,blue:20,pick:true,scale:100,limit:60,power:false,stick:130,button:100,vibrate:false,dots:true,volume:50,sound:50,keys:{}},
   sign:[],chain:0,today:day(),daily:0,claimed:false,mail:[{title:'歡迎來到蒼藍幻想',text:'試玩補給，存檔限目前瀏覽器。',item:'紅藥水',qty:5,gold:500,end:day()+30}],
@@ -73,6 +73,11 @@ const StarStore=(()=>{
  const initial=parse(read(key))||parse(read(key+':bak'))
  let failed=!!(!initial&&(read(key)||read(key+':bak'))),swapping=false
  const d=initial||fresh(name)
+ // 舊版免費送的第三招保留學習記錄，達等才可使用。
+ if(!d.starterFixed){
+  if(d.level<10&&d.auto.spells.length===1&&d.auto.spells[0]===2)d.auto.spells=[d.job===4?1:0]
+  d.starterFixed=true
+ }
  if(!d.azureV){
   d.hp=Math.ceil(d.hp*Azure.hp(d.level)/100);d.mp=Math.ceil(d.mp*Azure.mp(d.level)/100)
   for(const p of d.pets)p.hp=Math.ceil(p.hp*Azure.petHP(p.level)/100)
@@ -139,5 +144,5 @@ const StarStore=(()=>{
   const base=28+Math.max(0,d.level-5)
   return {attack:base+weapon.low,high:base+weapon.high,def,power:d.level*12+weapon.low+def}
  }
- return {d,bindItems,tradeable,day,graded,firstPack,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
+ return {fresh,d,bindItems,tradeable,day,graded,firstPack,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
 })()

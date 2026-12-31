@@ -66,8 +66,8 @@ function kingdomSystems(game){
    if(old>=0)d.bar[old]=v
    d.bar[i]=value;updateKeys();say('已指定技能位 '+(i+1))
   }))
-  line('指定鍵盤快捷欄')
-  d.quick.forEach((v,i)=>btn('F'+(i+1),()=>{d.quick[i]=value;updateKeys();say('已指定 F'+(i+1))}))
+  const keys=node('details',page);node('summary',keys,'指定鍵盤快捷欄')
+  d.quick.forEach((v,i)=>btn('F'+(i+1),()=>{d.quick[i]=value;updateKeys();say('已指定 F'+(i+1))},keys))
  }
  function route(id){
   if(id===2)return
@@ -149,7 +149,7 @@ function kingdomSystems(game){
    if(a.npc&&canvas!==mini&&!canvas.dataset.local){
     if(!i){dot({x:0,z:0},'#ffd373',5);ctx.fillStyle='#fff';ctx.font='bold 19px system-ui';ctx.fillText('噴泉廣場',X(0)+12,Y(0)-12)}
    }
-   dot(p,a.npc?['#69d7ff','#ffe76b','#ff916a','#ffdb39','#ddddff','#6df67e'][i]:'#f75d54',a.npc?6:3)
+   dot(p,a.npc?'#ffda6a':'#f75d54',a.npc?6:3)
    if(a.npc&&big){
     ctx.font='bold '+Math.min(21,Math.max(13,w/46))+'px system-ui';ctx.textAlign=p.x<0?'right':'left'
     ctx.lineWidth=4;ctx.strokeStyle='#071526';ctx.fillStyle='#fff3cf'
@@ -191,11 +191,19 @@ function kingdomSystems(game){
    if(!g.free(q.x,q.z))return say('無法通行')
    close();g.manual();g.walkTo(q)
   }
-  line('青色光圈 · 步行免費　｜　傳送師 · 野外 $5000，回村免費')
+  const legend=box('mapLegend',chart)
+  for(const [color,key] of [['#fff','▲ 自己'],['#ffda6a','● NPC'],['#47ffee','○ 光圈'],['#67ffb6','● 寵物'],['#64a6ff','● 隊友'],['#ff9988','● 怪物僅小地圖']])node('span',legend,key).style.color=color
+  const trips=box('trips');trips.hidden=true
+  const toggle=btn('傳送地區',()=>{
+   trips.hidden=!trips.hidden;chart.hidden=!trips.hidden;toggle.textContent=trips.hidden?'傳送地區':'返回街道'
+   if(trips.hidden)draw(c)
+  })
+  line('青色光圈步行免費 · 野外傳送 $5000 · 回村免費').className='mapFee'
   for(const gate of g.gates[g.zone])btn('走向光圈 · '+g.names[gate.userData.to],()=>{close();g.manual();g.walkTo(gate.position.clone().setY(0))})
   g.names.forEach((name,i)=>{
    if(i===2)return
    const r=row(name+' Lv.'+maps[i]+'　'+(g.groups[i].join('、')||'安全區'))
+   trips.append(r)
    btn(i===g.zone?'區內尋路':i?'傳送 $5000':'免費回村',()=>{if(i===g.zone)return route(i);close();g.manual();g.confirm(i)},r)
   })
 
@@ -274,7 +282,7 @@ function kingdomSystems(game){
  function updateKeys(){
   $('wheel').replaceChildren()
   d.bar.forEach(i=>{
-   const ready=i<11&&d.skills.includes(i)&&!passives.includes(trialSkills[d.job][i])
+   const ready=i<11&&learnedAtLevel(d,i)&&!passives.includes(trialSkills[d.job][i])
    const b=node('button',$('wheel'),trialSkills[d.job][i])
    skillPicture(b,d.job,i)
    b.title=trialSkills[d.job][i]+(ready?'':' · 未學習，點選配置')
@@ -318,7 +326,7 @@ function kingdomSystems(game){
  let time=0
  function hud(dt,t){
   if(!g.zone)pvp=false
-  if(!$('skill').getAttribute('aria-label'))$('skill').setAttribute('aria-label',trialSkills[d.job][2])
+  $('skill').setAttribute('aria-label',$('skill').title)
   for(const b of $('wheel').children){
    const cd=g.cooldown[b.dataset.id]||0
    b.disabled=cd>0;b.dataset.delay=cd>0?Math.ceil(cd)+'s':''

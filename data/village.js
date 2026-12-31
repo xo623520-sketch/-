@@ -1,5 +1,6 @@
 'use strict'
 // 原型模型採世界公尺，Y 向上。靜態物件按材質合併以減少繪圖呼叫。
+const villageServices=[[72,83],[-72,83],[118,171],[-118,-41],[0,127],[0,57]]
 function buildVillage(scene){
  const T=THREE,group=new T.Group(),solids=[],motions=[],batches=new Map()
  let seed=71
@@ -42,7 +43,7 @@ function buildVillage(scene){
   const a=i*Math.PI/29
   box(i%3?0xc0ad99:bronze,Math.sin(a)*8,.023,Math.cos(a)*8,.83,.032,.23,a)
  }
- function house(x,z,angle,roof){
+ function house(x,z,angle,roof,lit=true){
   const cs=Math.cos(angle),sn=Math.sin(angle)
   const at=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs]
   function b(c,u,y,v,w,h,d,roll=0,bright=false){
@@ -90,6 +91,7 @@ function buildVillage(scene){
   b(bronze,.53,1.4,3.04,.15,.18,.15)
   b(0x304774,0,3.51,2.79,2.14,.63,.13);b(bronze,0,3.53,2.91,.4,.4,.1,.785)
   const [X,Z]=at(0,4.28)
+  if(!lit)return
   const l=new T.PointLight(0xff9c47,12,7);l.position.set(X,2.8,Z);scene.add(l)
  }
  house(-7,-9,0,0xa13f33);house(7,-9,0,0x364569)
@@ -261,6 +263,20 @@ function buildVillage(scene){
  for(const z of [-41,83,127,171]){
   box(stone,0,-.039,z,294,.1,5)
   for(const x of [-95,-48,-27,27,48,95])tree(x,z+6,true,1.2)
+ }
+ for(const [x,z] of villageServices){
+  // 十字街留通道，建物只放在沒有樹幹、牆體的街角。
+  for(const side of [-1,1]){
+   const px=x+side*7.8
+   for(const offset of [-7.5,7.5]){
+    const pz=z+offset
+    if(solids.some(b=>Math.abs(b.x-px)<b.w+4.3&&Math.abs(b.z-pz)<b.d+4.6))continue
+    house(px,pz,-side*Math.PI/2,side>0?0x33496c:0x933a34,false)
+   }
+   const clear=(xx,zz)=>!solids.some(b=>Math.abs(b.x-xx)<b.w+1&&Math.abs(b.z-zz)<b.d+1)
+   if(clear(x+side*3.2,z-3.6))tree(x+side*3.2,z-3.6,true,.88)
+   if(clear(x+side*3.1,z+3.4))lamp(x+side*3.1,z+3.4)
+  }
  }
  for(const x of [-366,-235,-118,0,118,235,366]){
   const start=Math.abs(x)<=118?201:-162

@@ -9,4 +9,5 @@ function nextBook(job,high){
  const choices=trialSkills[job].map((name,i)=>({i,k:name+'技能書'})).filter(v=>(levelFor(job,v.i)>=30)===high)
  return (choices.find(v=>!skills.includes(v.i)&&!bag[v.k])||choices.find(v=>!skills.includes(v.i))||choices[0]).k
 }
+function learnedAtLevel(d,i){return d.skills.includes(i)&&d.level>=levelFor(d.job,i)}
 const levelFor=(job,i)=>[1,5,10,15,20,25,30,35,40,45,50][i]

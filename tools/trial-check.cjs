@@ -92,7 +92,7 @@ module.exports=async({send,evaluate,snapshot})=>{
   visit(0);check(g.gold===995000&&g.zone===1,'扣款')
   tick(39);check(g.actors[1].every(a=>a.root.position.distanceTo(p)>=8)&&g.hp===212,'安全距離')
   press('strike');tick(13);check(g.actors[1][0].hp===80,'隔空傷害')
-  p.set(0,0,-.5);g.manual();tick(1);press('skill');tick(14);press('strike');tick(10);check(!g.actors[1][0].root.visible,'重擊')
+  p.set(0,0,-.5);g.manual();tick(1);check(!StarStore.d.skills.includes(2),'新角不應預學重擊斬');g.api.cast(2);check(!g.api.cooldown[2],'不得越級施法');press('skill');tick(14);press('strike');tick(14);check(!g.actors[1][0].root.visible&&g.api.cooldown[0]>0,'初級斬擊與普攻')
   check(el('combo').textContent.includes('連擊'),'命中回饋')
   back();check(el('combo').hidden,'換圖結束連擊');check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
   g.api.gain(10000000);check(g.actors[2][0].max===65000&&g.actors[2][0].def===60,'首領能力');const earned=g.gold-995000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
@@ -120,7 +120,7 @@ module.exports=async({send,evaluate,snapshot})=>{
  })
  console.log('角色、路徑、傳送確認、報名與繞柱通過',test)
  await snapshot('altar')
- for(const [width,height] of [[915,412],[667,375],[390,844],[1280,720]]){
+ for(const [width,height] of [[844,390],[915,412],[667,375],[390,844],[1280,720]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true})
   await run(()=>{
    const boxes=[...document.querySelectorAll('header,aside,#location,#squad,#dock,#enemy,#hud,#pad,#wheel button,#quick,#tracker,#radar,#openChat')].filter(e=>e.offsetWidth).map((e,i)=>[e.id||e.tagName+i,e.getBoundingClientRect()])

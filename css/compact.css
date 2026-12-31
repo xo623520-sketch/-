@@ -1,0 +1,69 @@
+#page .lootIcon.bookIcon,#quick .lootIcon.bookIcon{
+ background:url(../assets/skill-book.webp) center/contain no-repeat;
+}
+@media(orientation:landscape){
+ #console #page .kingFrame.bagFold{grid-template-columns:minmax(0,1fr) 28%}
+ #console #page .kingFrame.bagFold .kingSide{display:none}
+ #console #page .kingCenter .grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:4px}
+ #console #page .kingCenter button.item{padding:1px;min-height:90px;line-height:13px;font-size:10px}
+ #console #page .kingCenter .item .decIcon{width:calc(100% - 4px);height:auto;max-width:74px;flex:none}
+ #console #page .kingCenter .item span{color:#fff2c0}
+ #console #detail31{display:flex;flex-flow:row wrap;align-content:start;gap:4px;align-items:center}
+ #console #detail31 button{width:auto;min-width:0;margin:0}
+ #console #detail31 input{width:54px}
+ #console #detail31 details{width:100%;order:5}
+ #console #detail31 summary{cursor:pointer;padding:4px;color:#efd299}
+ #console #detail31 p{line-height:1.3}
+ #console #detail31 .decIcon{margin:0}
+ #console .kingSide[hidden]{display:none}
+ #console #page .kingSide:has(.fitButton){display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:3px}
+ #console #page .kingSide .fitButton{height:100%;margin:0}
+ #console .fit{min-height:0}
+ #console .kingCenter .portrait{max-height:94%;width:auto;height:94%;max-width:95%}
+ #console .kingCenter .fit .portrait{left:43%;max-width:72%}
+ #console .fit .caption{position:absolute;bottom:0;left:0;background:#03152ad4}
+ #console .kingFrame{height:calc(94dvh - 100px)}
+}
+#page .mapLegend{display:flex;grid-column:1/-1;flex-wrap:wrap;gap:3px 14px;font-size:12px}
+#page .chart[hidden],#page .trips[hidden]{display:none}
+#page .trips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%}
+#page .trips .row{flex-wrap:nowrap;font-size:12px;justify-content:space-between;line-height:1.4}
+#page .trips .row button{flex:none}
+#page .mapFee{font-size:11px;width:auto}
+@media(orientation:landscape){
+ body #console[data-view=地圖]{inset:2% 3%;width:auto;height:auto}
+ #console #page .chart{gap:5px;grid-template-columns:minmax(0,1fr) min(27vw,250px)}
+ #console #page .chart canvas{height:calc(94dvh - 174px)}
+ #page .atlasSide{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #page .atlasSide strong{grid-column:1/-1}
+ #page .atlasSide p{grid-column:1/-1}
+ body #console:has(.goods){inset:2% 3%}
+ #console #page .goods .row{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;align-items:center;justify-items:center;padding:4px;gap:3px}
+ #console #page .goods .row .decIcon{grid-column:1/-1;width:min(13vh,106px)}
+ #console #page .goods .row span{grid-column:1/-1;line-height:1.3}
+ #console #page .goods .row button{width:100%}
+}
+@media(orientation:landscape) and (max-height:540px){
+ body #console:is([data-view=地圖],[data-view=商店],[data-view=村長]){inset:2%;height:auto;width:auto}
+ body #console:has(.kingFrame) article,#console:is([data-view=地圖],[data-view=商店],[data-view=村長]) article{padding:4px}
+ #console:has(.kingFrame) #heading,#console:is([data-view=地圖],[data-view=商店],[data-view=村長]) #heading{padding:2px 6px;top:0;height:37px}
+ #console:is([data-view=地圖],[data-view=商店],[data-view=村長]) button{min-height:30px;height:32px;padding:2px 6px;font-size:12px}
+ #console:is([data-view=地圖],[data-view=商店],[data-view=村長]) #page{padding:4px;line-height:1.35;font-size:12px;gap:4px}
+ #console #page .kingFrame{height:calc(94dvh - 59px);gap:4px}
+ #console .kingTabs,#console .kingBottom{height:34px}
+ #console .kingFrame :is(.kingCenter,.kingSide,.kingInfo){padding:4px}
+ #console #page .kingFrame .fitButton{min-height:0;margin:0}
+ #console #page .kingFrame .fit .fitButton{height:19%;width:20%}
+ #console #page .kingInfo .gearSlot{gap:4px;padding:3px}
+ #console #page .kingInfo .gearSlot button{font-size:11px;min-width:0;padding:2px 4px}
+ #console #page .chart canvas{height:calc(96dvh - 126px)}
+ #console #page .trips .row{padding:4px}
+ #console #page .goods{gap:4px}
+ #console #page .goods .row{height:calc(48dvh - 63px);min-height:103px;padding:2px;gap:1px}
+ #console #page .goods .row .decIcon{width:clamp(36px,calc(48dvh - 139px),72px)}
+ #console #page .goods .row span{font-size:11px}
+ #console #page .goods input{height:28px}
+ #console #page .chestStrip{padding:4px}
+ #console #page .huntPrize .decIcon{width:43px;height:43px}
+ #console #page .chestStrip span:before{width:54px;height:37px}
+}

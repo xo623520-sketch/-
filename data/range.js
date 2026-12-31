@@ -50,7 +50,9 @@ function petStride(pet,dt){
 }
 function markerLayer(camera,hero){
  const v=new THREE.Vector3(),nodes=new Map(),rects=[]
- let labelBox
+ let labelBox,radar
+ const popups=new Set()
+ function collides(x,y,w,h,r){return x+w+5>r.left&&x-w-5<r.right&&y>r.top-5&&y-h<r.bottom+5}
  function label(a,text,active){
   let n=nodes.get(a)
   if(!n){n=document.createElement('span');n.className='worldtag';document.body.append(n);nodes.set(a,n)}
@@ -65,7 +67,7 @@ function markerLayer(camera,hero){
   const label=labelBox??=document.getElementById('heroName').getBoundingClientRect()
   const anchor=y
   if(a.npc)y=Math.max(y,36)
-  while((x+w>label.left-6&&x-w<label.right+6&&y>label.top-5&&y-19<label.bottom+5)||rects.some(r=>Math.abs(x-r.x)<r.w+w+4&&Math.abs(y-r.y)<(a.npc?38:21)))y-=a.npc?38:21
+  while(collides(x,y,w,a.npc?38:21,radar)||(x+w>label.left-6&&x-w<label.right+6&&y>label.top-5&&y-19<label.bottom+5)||rects.some(r=>Math.abs(x-r.x)<r.w+w+4&&Math.abs(y-r.y)<(a.npc?38:21)))y-=a.npc?38:21
   n.style.setProperty('--leader',(anchor-y)+'px')
   if(y<(a.npc?33:45)||y>innerHeight-90||x<160&&y<150||x>innerWidth-110&&y<190){n.hidden=true;return}
   rects.push({x,y,w});n.style.left=x+'px';n.style.top=y+'px'
@@ -75,8 +77,19 @@ function markerLayer(camera,hero){
   v.copy(a.position);v.y=1.7;v.project(camera)
   if(v.z>1)return
   const n=document.createElement('b');n.className='worldtag rising';n.textContent=text
-  n.style.cssText='left:'+(1+v.x)*50+'%;top:'+(1-v.y)*50+'%;color:'+color
-  document.body.append(n);setTimeout(()=>n.remove(),900)
+  n.style.color=color;document.body.append(n)
+  const w=n.offsetWidth/2,h=n.offsetHeight+56
+  const obstacles=[...document.querySelectorAll('#heroName,#radar,#enemy,#tracker,.worldtag:not(.rising)')].filter(el=>el.offsetWidth).map(el=>el.getBoundingClientRect())
+  for(const other of popups)obstacles.push(other)
+  const x0=(1+v.x)*innerWidth/2,y0=(1-v.y)*innerHeight/2
+  for(const dy of [0,-44,48,-88,92])for(const dx of [0,65,-65,130,-130,200,-200]){
+   const x=Math.max(w+5,Math.min(innerWidth-w-5,x0+dx)),y=Math.max(h+6,Math.min(innerHeight-65,y0+dy))
+   if(obstacles.some(r=>collides(x,y,w,h,r)))continue
+   n.style.left=x+'px';n.style.top=y+'px'
+   const rect={left:x-w,right:x+w,top:y-h,bottom:y,node:n}
+   popups.add(rect);setTimeout(()=>{popups.delete(rect);n.remove()},900);return
+  }
+  n.remove()
  }
  function pickLabel(x,y){
   for(const [actor,n] of nodes){
@@ -85,5 +98,5 @@ function markerLayer(camera,hero){
    if(x>=r.left-4&&x<=r.right+4&&y>=r.top-4&&y<=r.bottom+4)return actor
   }
  }
- return {label,popup,pickLabel,begin(){rects.length=0;labelBox=null},reset(){for(const n of nodes.values())n.hidden=true}}
+ return {label,popup,pickLabel,begin(){rects.length=0;labelBox=null;radar=document.getElementById('radar').getBoundingClientRect()},reset(){for(const a of popups)a.node.remove();popups.clear();for(const n of nodes.values())n.hidden=true}}
 }

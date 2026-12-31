@@ -11,6 +11,7 @@ function itemIcon(el,k){
  const icon=document.createElement('i')
  icon.className='lootIcon decIcon';icon.setAttribute('aria-hidden','true')
  icon.style.backgroundPosition=n%5*25+'% '+Math.floor(n/5)*100/3+'%'
+ if(n===7)icon.classList.add('bookIcon')
  if(n===6)icon.dataset.stone=k
  el.prepend(icon)
  return icon
