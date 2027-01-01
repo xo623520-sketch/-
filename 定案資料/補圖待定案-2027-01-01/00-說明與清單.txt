@@ -1,0 +1,19 @@
+Boss確認（2027-01-01 22:33）
+1. 要帳號密碼登入，登入版面不動。
+2. 背包照文字：無時裝、40格。
+3. 新手裝重做：改頭飾、去人物。
+4. 每日任務介面重做完成前不用。
+5. 奶茶補缺的地圖（草原、沙漠、雪原、洞窟、世界BOSS）。
+6. 奶茶補寵物項圈、復活羽毛原圖。
+7. 聊天組隊版面與遊戲介面最終為同一張。
+
+補圖待Boss定案，未定案不進正式包。圖片為.webp.b64.txt，豆漿解碼還原.webp。
+地圖-世界BOSS-待Boss定案.webp 969948 3a46e8beecdf09deb9ac29495a9bf137aec56a93c06ef60c5694c1baa412a30c
+地圖-沙漠-待Boss定案.webp 889388 8b698a93f3b82086863b2aaa13eb8f6cc0153c8b6fba8b792e0541894d64a3c2
+地圖-洞窟-待Boss定案.webp 800054 d65e8e88a9177d74e2679960fd11a5a37d4db91b8dc8e76d0e072c61180be331
+地圖-草原-待Boss定案.webp 1065182 1eda85ca026c534b267538e22efe941463270c946feec064725d40431e26cb22
+地圖-雪原-待Boss定案.webp 938324 6d60a153e86a6d511cb1d87ffbe814ffdb73bccd27409a8a4af06659c8bf650c
+寵物項圈-待Boss定案.webp 324680 6a744d55f34d38634f6b221626d315e2093da043e9fc696497e18451910e7390
+復活羽毛-待Boss定案.webp 212972 dc49f3c87ab2066bd6f7f1a3a867cec9280b3d2814d9a6e154799daa0d7f3534
+新手裝背包示意-無時裝40格-待Boss定案.webp 331514 a97769cce0f7fb8849add3d2620f623e5fc6e9f1d01c9531bb822cbbd53913e4
+每日任務介面-重做待Boss定案.webp 472502 acfe3af32f74d8b467ffcb975af234c3de1838efc24771edcac3ef7f8db1acc5
