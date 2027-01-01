@@ -81,7 +81,6 @@ const StarStore=(()=>{
  if(!d.azureV){
   d.hp=Math.ceil(d.hp*Azure.hp(d.level)/100);d.mp=Math.ceil(d.mp*Azure.mp(d.level)/100)
   for(const p of d.pets)p.hp=Math.ceil(p.hp*Azure.petHP(p.level)/100)
-  for(const m of d.mail)if(m.title==='歡迎來到星辰王國')m.title='歡迎來到蒼藍幻想'
   d.azureV=1
  }
  for(const k of [...d.worn,d.stall?.item,...Object.keys(d.returns||{}),...Object.keys(d.bag),...Object.keys(d.vault),...d.buyback.map(v=>v.k)]){
@@ -100,13 +99,9 @@ const StarStore=(()=>{
    if(a&&!d.worn[a.i])d.worn[a.i]=k
    else if(!give(k)&&!give(k,1,d.vault))archive.items.push(k)
   }
-  for(const key of ['bag','vault'])for(const food of ['肉','胡蘿蔔']){
-   if(d[key][food]){archive[key+food]=d[key][food];delete d[key][food]}
-  }
-  archive.buyback=d.buyback.filter(v=>['肉','胡蘿蔔'].includes(v.k))
-  d.buyback=d.buyback.filter(v=>!archive.buyback.includes(v))
   d.dec30=true
  }
+ archivedSave.migrate(d)
  function save(){
   if(swapping||failed)return false
   try{
@@ -119,6 +114,7 @@ const StarStore=(()=>{
  }
  function select(n,job,female,remember){
   if((job??list().find(a=>a.name===n)?.job)===4&&!whiteOpen())return '白夜於開服滿 14 天開放'
+  if(job===4&&female)return '白夜女角保留中'
   if(!valid(n))return '限 1–12 個中英文字、數字或底線'
   if(job!=null&&(read(prefix+n)||read(prefix+n+':bak')))return '名稱已使用'
   if(window.world3D&&!save())return '存檔異常，已停止覆寫'
@@ -133,7 +129,7 @@ const StarStore=(()=>{
  function bindItems(items){for(const [k,n] of Object.entries(items))d.bound[k]=(d.bound[k]||0)+n}
  function tradeable(k){return !catalog[k]?.gift&&!d.lock.includes(k)&&(d.bag[k]||0)>(d.bound[k]||0)}
  function give(item,n=1,bag=d.bag){
-  if(!item||['肉','胡蘿蔔'].includes(item)||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=40))return false
+  if(!item||archivedSave.retired(item)||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=40))return false
   bag[item]=(bag[item]||0)+n
   if(!bag[item])delete bag[item]
   return true

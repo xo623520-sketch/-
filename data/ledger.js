@@ -5,8 +5,8 @@ function itemIcon(el,k){
   if(a.t!==0)el.style.border='2px solid '+Azure.colors[a.rank||0]
   return
  }
- const icons=['紅藥水','藍藥水','經驗藥水','解毒劑','武器石','防具石','進階石','技能書','寵物項圈','回城卷軸','瞬移卷軸','喇叭','改名卡','精選禮包','大紅藥水','大藍藥水','復活羽毛','EXP','藍鑽','強化石']
- const n=icons.findIndex(v=>k.endsWith(v)&&(!k.startsWith('大')||v.startsWith('大')))
+ const icons=['紅藥水','藍藥水','經驗藥水','解毒劑','武器石','防具石','進階石','技能書','寵物項圈',null,'瞬移卷軸','喇叭','改名卡','精選禮包','大紅藥水','大藍藥水','復活羽毛','EXP','藍鑽','強化石']
+ const n=icons.findIndex(v=>v&&k.endsWith(v)&&(!k.startsWith('大')||v.startsWith('大')))
  if(n<0)return
  const icon=document.createElement('i')
  icon.className='lootIcon decIcon';icon.setAttribute('aria-hidden','true')
@@ -101,7 +101,7 @@ function ledger(ui){
   btn(d.lock.includes(k)?'解鎖':'鎖定',()=>{d.lock=d.lock.includes(k)?d.lock.filter(x=>x!==k):[...d.lock,k];show('背包')})
   if(bag===d.bag){
    if(a)btn('穿戴',()=>equip(k))
-   if(['紅藥水','藍藥水','經驗藥水','回城卷軸','復活羽毛'].includes(k)){btn('使用',()=>{game.use(k);show('背包')});bind(k)}
+   if(['紅藥水','藍藥水','經驗藥水','復活羽毛'].includes(k)){btn('使用',()=>{game.use(k);show('背包')});bind(k)}
    if(k.endsWith('技能書'))btn('學習',()=>show('技能'))
    if(k.endsWith('寵物項圈'))btn('捕捉說明',()=>show('寵物'))
    if(!game.zone&&sellable(k))btn('賣出 $'+Math.floor(price(k)/2)+'／件',()=>sell(k,+n.value))
@@ -160,7 +160,6 @@ function ledger(ui){
   if(merchant==='雜貨商人'){
    for(const s of ['全部','藥水','卷軸','道具','石頭'])btn(s,()=>{category=s;store=merchant;show('商店')},null,store===merchant&&category===s)
    for(const s of ['出售','回購'])btn(s,()=>{store=s;show('商店')},null,s===store)
-   if(category==='道具'&&store===merchant)line('回城卷軸 · 金幣售價待確認')
   }
   if(merchant==='武器商人')btn('鍛造與強化',()=>show('裝備'))
   if(store==='回購'){

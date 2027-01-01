@@ -11,11 +11,7 @@ for(const [,attrs,body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/
   if(!attrs.includes('type="module"'))new vm.Script(src?fs.readFileSync(src,'utf8'):body,{filename:src||'index.html'})
   scripts++
 }
-for(const [prefix,count] of [['atlas',7],['stride',6]])for(let i=0;i<count;i++){
-  const name=prefix+i+'.js'
-  new vm.Script(fs.readFileSync(name,'utf8'),{filename:name})
-}
-console.log('語法及路徑檢查通過，入口腳本 '+scripts+' 段，atlas 7 個、stride 6 個')
+console.log('入口語法與依賴通過',scripts)
 const browser=[process.env.EDGE_PATH,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe'].find(f=>f&&fs.existsSync(f))
 if(!browser)throw Error('找不到 Edge 或 Chrome')
 const profile=fs.mkdtempSync(path.join(root,'.qa-'))
@@ -58,9 +54,9 @@ async function test(){
  for(const m of ['Runtime.enable','Network.enable','Page.enable'])await send(m)
  const ref=process.argv[2]
  if(ref&&!/^[a-f0-9]{40}$/.test(ref))throw Error('需要完整 Commit SHA')
- const preview=process.env.VISTA==='1',entry=preview?'data/vista.html':'index.html'
+ const entry='index.html'
  const url=ref?'https://'+(process.argv[3]==='cdn'?'rawcdn':'raw')+'.githack.com/xo623520-sketch/-/'+ref+'/'+entry:pathToFileURL(path.resolve(entry)).href
- await send('Emulation.setDeviceMetricsOverride',{width:preview?1536:915,height:preview?864:412,deviceScaleFactor:1,mobile:true})
+ await send('Emulation.setDeviceMetricsOverride',{width:915,height:412,deviceScaleFactor:1,mobile:true})
  await send('Page.navigate',{url})
  let ready=false,notice=false
  for(let i=0;i<150;i++){
@@ -71,7 +67,7 @@ async function test(){
     errors.length=0;continue
    }
    if(errors.length)throw Error(errors.join('\n'))
-   if(!preview&&await evaluate("!!document.querySelector('#entry.cover .start')")){
+   if(await evaluate("!!document.querySelector('#entry.cover .start')")){
     await evaluate(`(async()=>{
      await Promise.all(['lake','cherry31','heroes31','winter-skills','winter-loot','chests','night','silver','silver-blade','shrine','skill-book'].map(async name=>{const im=new Image();im.src='assets/'+name+'.webp';await im.decode()}))
      return true
@@ -89,52 +85,13 @@ async function test(){
     })()`)
     await new Promise(r=>setTimeout(r,1100));continue
    }
-   if(await evaluate(preview?"!!window.vista":"document.readyState==='complete'&&!!window.world3D")){ready=true;break}
+   if(await evaluate("document.readyState==='complete'&&!!window.world3D")){ready=true;break}
  }
  if(!ready)throw Error('蒼藍幻想入口未載入')
  if(!ref&&process.argv.includes('--rewards-only')){
   await evaluate("world3D.game.api.confirm(1);document.querySelector('#actions button').click();true")
   await require('./rewards-check.cjs')({evaluate,snapshot:async()=>{}})
   if(errors.length)throw Error(errors.join('\n'))
-  return
- }
- if(preview){
-  const assert=require('node:assert/strict')
-  const sleep=ms=>new Promise(r=>setTimeout(r,ms))
-  const info=await evaluate('[vista.tex.image.width,vista.tex.image.height,vista.renderer.info.render.triangles,vista.renderer.domElement.width]')
-  assert.deepEqual(info.slice(0,2),[2048,1152]);assert.ok(info[2]>290000)
-  console.log('材質、網格與畫布',info)
-  async function shot(label){
-   if(ref)return
-   await evaluate("document.body.classList.add('quiet');true")
-   await sleep(680)
-   const capture=await send('Page.captureScreenshot',{format:'png'})
-   fs.writeFileSync('.music-source/hd-'+label+'.png',Buffer.from(capture.data,'base64'))
-  }
-  await shot('overview')
-  for(const i of [1,2,3,0]){
-   await evaluate("document.querySelectorAll('[data-id]')["+i+"].click();true")
-   for(let n=0;n<60;n++){
-    await sleep(160)
-    if(await evaluate('Math.abs(vista.current[0]-vista.goal[0])<1'))break
-   }
-   assert.ok(await evaluate('Math.abs(vista.current[0]-vista.goal[0])<1'))
-   if(i===2)await shot('fountain')
-  }
-  await send('Emulation.setTouchEmulationEnabled',{enabled:true})
-  const touch=(type,touchPoints)=>send('Input.dispatchTouchEvent',{type,touchPoints})
-  await touch('touchStart',[{x:610,y:390,id:1},{x:780,y:390,id:2}])
-  await touch('touchMove',[{x:570,y:390,id:1},{x:860,y:390,id:2}])
-  await touch('touchEnd',[])
-  assert.ok(await evaluate('vista.goal[2]>1.3'),'雙指縮放失敗')
-  await evaluate("document.querySelector('[data-id]').click();true")
-  console.log('雙指縮放通過')
-  const pause=await evaluate("document.getElementById('motion').click();vista.time")
-  await sleep(350);assert.equal(pause,await evaluate('vista.time'))
-  await evaluate("document.getElementById('auto').click();true")
-  await sleep(980);assert.ok(await evaluate('vista.goal[0]<1024'))
-  if(errors.length)throw Error(errors.join('\n'))
-  console.log('四處觀景、動態開關與漫遊通過',url)
   return
  }
  const assert=require('node:assert/strict')

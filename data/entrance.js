@@ -88,12 +88,18 @@ function entrance(pick=false,online=new Map()){
    const row=node('div',panel,null,cls)
    choices.forEach((text,i)=>action(row,text,()=>{
     cb(i);showHero(hero,job,sex)
-    bio.textContent=classes[job]+'　·　'+['劍盾近戰','遠程射手','雙刃突襲','元素法術',whiteOpen()?'銀月妖刀':'開服滿 14 天開放'][job]
+    bio.textContent=classes[job]+'　·　'+['劍盾近戰','遠程弓術','雙刃突襲','元素法術',whiteOpen()?'銀月妖刀':'開服滿 14 天開放'][job]
     Array.from(row.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
    }))
    row.firstChild.click()
   }
-  group(classes,v=>job=v,'classPick');group(['男','女'],v=>sex=v,'sexPick')
+  group(classes,v=>{
+   job=v
+   const choices=panel.querySelector('.sexPick')
+   if(!choices)return
+   if(job===4)choices.firstChild.click()
+   choices.lastChild.disabled=job===4
+  },'classPick');group(['男','女'],v=>sex=v,'sexPick')
   const input=node('input',panel);input.placeholder='角色名稱';input.maxLength=12;input.autocomplete='off'
   action(panel,'建立並進入',()=>login(input.value.trim(),job,!!sex,true,error),'primary')
   action(panel,'返回選角',()=>roster(true))

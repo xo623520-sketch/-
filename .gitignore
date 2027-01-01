@@ -5,8 +5,6 @@
 !/README.md
 !/CHANGELOG.md
 !/index.html
-!/atlas[0-6].js
-!/stride[0-5].js
 !/data/
 !/assets/
 !/css/
@@ -42,17 +40,3 @@
 /.game-edit.lock
 /.claude/
 /.qa-*/
-
-!/興辰王國/
-/興辰王國/*
-!/興辰王國/project.godot
-!/興辰王國/Main.tscn
-!/興辰王國/*.gd
-!/興辰王國/*.gd.uid
-!/興辰王國/icon.svg
-!/興辰王國/.gitignore
-!/興辰王國/assets/
-/興辰王國/assets/*
-!/興辰王國/assets/models/
-/興辰王國/assets/models/*
-!/興辰王國/assets/models/catalog.md

@@ -28,7 +28,7 @@ function walk(group,p){
 const roots=entries(''),known=new Set(roots.filter(e=>e.isDirectory()).map(e=>e.name))
 if(!known.has(pack)||!known.has(dirs[0]))process.exit(0)
 if(fs.lstatSync(abs(pack)).isSymbolicLink())throw Error('請確認資料來源')
-for(const [title,p] of [['新版資料',live],['待整理',inbox],...dirs.map(d=>[d,d]),...['首發圖片包','assets','data','css','tools','attack-frames','motion-frames','monster-frames'].map(d=>[d,d])]){
+for(const [title,p] of [['新版資料',live],['待整理',inbox],...dirs.map(d=>[d,d]),...['assets','data','css','tools'].map(d=>[d,d])]){
  if(!known.has(p.split('/')[0])||!fs.existsSync(abs(p))||fs.lstatSync(abs(p)).isSymbolicLink())continue
  walk(title,p)
 }

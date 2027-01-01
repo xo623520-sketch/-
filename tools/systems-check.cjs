@@ -49,7 +49,7 @@ module.exports=async({evaluate,snapshot})=>{
   if(pet.hp>25||pet.hp<1||g.hp>=212)throw Error('殘血反擊 '+pet.hp+' '+g.hp)
   const random=Math.random
   try{
-   if(food||d.bag.肉||d.bag.胡蘿蔔)throw Error('新角未移除舊食物或發放項圈')
+   if(food||Object.keys(d.bag).some(archivedSave.retired))throw Error('新角未移除舊食物或發放項圈')
    g.api.capture();if(d.pets.length)throw Error('無項圈捕捉')
    d.bag.寵物項圈=2
    Math.random=()=>.9;g.api.capture()

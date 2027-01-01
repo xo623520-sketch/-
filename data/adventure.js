@@ -468,7 +468,6 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    if(!sync()){give(k);d.expUntil=0;return sys.say('存檔失敗')}
    return sys.say('經驗 +50% · 30 分鐘')
   }
-  if(k==='回城卷軸'){if(!area)return sys.say('已在村莊');if(give(k,-1)){sys.close();enter(0)}return}
   const red=k==='紅藥水'
   if(!red&&k!=='藍藥水')return msg('復活羽毛在倒下時使用')
   const max=red?maxHP():maxMP()

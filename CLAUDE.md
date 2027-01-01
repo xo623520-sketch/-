@@ -1,4 +1,4 @@
-# 暮鐘王域｜Claude Code 專案入口
+# 蒼藍幻想｜Claude Code 專案入口
 
 @AGENTS.md
 @DESIGN.md

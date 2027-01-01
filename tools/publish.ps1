@@ -46,18 +46,51 @@ if($PushExisting){
  if(git rev-list "$base..HEAD"){throw '已有尚未推送的提交，請先檢查'}
 }
 if($Files -cnotcontains 'CHANGELOG.md'){throw '需要更新 CHANGELOG.md'}
+# 已核准的封存只接受基準提交內同路徑且內容相符的原檔。
+$archived=@{}
+function Get-ReviewedHashes {
+ $original=@{}
+ $paths=@($archived.Keys | Sort-Object)
+ if($paths.Count){
+  foreach($line in (Invoke-CheckedCommand git @('-c','core.quotePath=false','ls-tree','-r',$baseline))){
+   if($line -match 'blob ([a-f0-9]+)\t(.+)$'){$original[$Matches[2]]=$Matches[1]}
+  }
+  # Godot 的 .gitattributes 隨工程移動，使用封存路徑套用原有 LF 規則。
+  $copies=@($paths | ForEach-Object {$archived[$_]})
+  $actual=@(Invoke-CheckedCommand git (@('hash-object','--')+$copies))
+  if($actual.Count -ne $paths.Count){throw '封存雜湊數量不符'}
+  for($i=0;$i -lt $paths.Count;$i++){
+   $f=$paths[$i]
+   if(Test-Path -LiteralPath $f){throw "已封存檔案重新出現 $f"}
+   # 此檔原有的 CRLF 規則仍在 tools/.gitattributes。
+   if($f -ceq 'tools/start-kingdom.cmd'){$actual[$i]=Invoke-CheckedCommand git @('hash-object',"--path=$f",'--',$copies[$i])}
+   if($actual[$i] -cne $original[$f]){throw "封存原檔與基準不符 $f"}
+  }
+ }
+ foreach($path in $Files){
+  if($archived.ContainsKey($path)){$original[$path]}else{(Get-FileHash -LiteralPath $path).Hash}
+ }
+}
 foreach($f in $Files){
  if($f -notmatch '^(\.gitignore|AGENTS\.md|CLAUDE\.md|DESIGN\.md|CHANGELOG\.md|README\.md|index\.html|興辰王國/(project\.godot|Main\.tscn|[a-z_]+\.gd(\.uid)?|icon\.svg|\.gitignore|assets/models/catalog\.md)|atlas[0-6]\.js|stride[0-5]\.js|(data|assets|css|tools)/[\w./ -]+)$' -or $f.Contains('..')){throw "不允許的路徑 $f"}
+ if(!(Test-Path -LiteralPath $f)){
+  $baseline='f6743f2ee584f87f6105bc8ae18b3a1a793e9208'
+  if($base -cne $baseline -or $f -notmatch '^(興辰王國/|data/|css/|assets/|tools/|atlas[0-6]\.js$|stride[0-5]\.js$)'){throw "未核准封存 $f"}
+  $copy=Join-Path $root "04-歷史版本封存/2027-01-01-f6743f2/$f"
+  if(!(Test-Path -LiteralPath $copy -PathType Leaf) -or (Get-Item -Force -LiteralPath $copy).LinkType){throw "缺少封存檔 $f"}
+  $archived[$f]=[IO.Path]::GetRelativePath($root,$copy).Replace('\','/')
+  continue
+ }
  if(!(Test-Path -LiteralPath $f -PathType Leaf) -or (Get-Item -Force -LiteralPath $f).LinkType){throw "需要人工檢查刪除或連結 $f"}
  git check-ignore --no-index -q -- $f
  if($LASTEXITCODE -ne 1){throw "檔案被排除 $f"}
  if(Select-String -LiteralPath $f -Quiet -Pattern '-----BEGIN (?:\w+ )?PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{32,}|github_pat_[a-zA-Z0-9_]{40,}'){throw "可能包含密鑰 $f"}
 }
 if(!$CheckOnly){& "$PSScriptRoot/sync-catalog.ps1"}
-$before=@($Files|ForEach-Object {(Get-FileHash -LiteralPath $_).Hash}) -join ','
+$before=@(Get-ReviewedHashes) -join ','
 Invoke-CheckedCommand node @('tools/check.cjs')
 & "$PSScriptRoot/edit-lock.ps1" Verify -Ticket $Ticket
-$after=@($Files|ForEach-Object {(Get-FileHash -LiteralPath $_).Hash}) -join ','
+$after=@(Get-ReviewedHashes) -join ','
 if($before -ne $after){throw '測試期間檔案被改動，請重新測試'}
 if(!$PushExisting){
  Invoke-CheckedCommand git (@('--literal-pathspecs','add','--dry-run','--')+$Files)
