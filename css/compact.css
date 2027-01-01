@@ -67,3 +67,5 @@
  #console #page .huntPrize .decIcon{width:43px;height:43px}
  #console #page .chestStrip span:before{width:54px;height:37px}
 }
+
+#console[data-view="背包"] #page .kingCenter .grid{grid-template-columns:repeat(8,minmax(0,1fr))}

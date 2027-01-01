@@ -2,7 +2,7 @@
 function itemIcon(el,k){
  const a=StarStore.catalog[k]
  if(a){
-  if(a.t!==0)el.style.border='2px solid '+Azure.colors[a.rank||0]
+  if(a.t!==0)el.style.border='2px solid '+Azure.colors[a.t]
   return
  }
  const icons=['紅藥水','藍藥水','經驗藥水','解毒劑','武器石','防具石','進階石','技能書','寵物項圈',null,'瞬移卷軸','喇叭','改名卡','精選禮包','大紅藥水','大藍藥水','復活羽毛','EXP','藍鑽','強化石']
