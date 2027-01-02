@@ -127,8 +127,8 @@ module.exports=async({evaluate,snapshot})=>{
   btn('返回商城').click()
   btn('精選禮包').click();ok(btn('購買禮包').disabled&&!btn('確定'),'餘額不足禁止購買')
   ok(d.diamonds===diamonds+20,'餘額不足')
-  d.diamonds=280;ui.show('商城');btn('購買禮包').click();btn('確定').click()
-  ok(!d.diamonds&&d.bag.喇叭===1&&d.bag.進階石===1&&d.bag.經驗藥水===2&&d.bag.強化石===2&&d.bag.藍藥水===blue+30&&pot()===qty+230,'禮包內容')
+  d.diamonds=280;const 石=[d.bag.武器石||0,d.bag.防具石||0];ui.show('商城');btn('購買禮包').click();btn('確定').click()
+  ok(!d.diamonds&&d.bag.喇叭===1&&d.bag.進階石===1&&d.bag.經驗藥水===2&&d.bag.武器石===石[0]+1&&d.bag.防具石===石[1]+1&&d.bag.藍藥水===blue+30&&pot()===qty+230,'禮包內容')
   ok([1,10,11,24,25,44,45,50].map(huntXP).join()==='100,100,250,250,500,500,1000,1000','每日分級')
   ok(Object.keys(StarStore.prices).length===10&&!whiteOpen(),'十項商店及白夜鎖定')
   const bagCopy={...d.bag},oldXP=d.xp

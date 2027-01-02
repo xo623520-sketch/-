@@ -2,8 +2,8 @@
 function azureMarket(ui){
  const {d,give,save,tradeable,catalog}=StarStore
  const {btn,line,row,field,box,show,say,ask,game:g}=ui
- const pack={進階石:1,經驗藥水:2,強化石:2,紅藥水:30,藍藥水:30,喇叭:1}
- const eventPack={進階石:2,經驗藥水:5,強化石:5,復活羽毛:5,喇叭:3}
+ const pack={進階石:1,經驗藥水:2,武器石:1,防具石:1,紅藥水:30,藍藥水:30,喇叭:1}
+ const eventPack={進階石:2,經驗藥水:5,武器石:3,防具石:2,復活羽毛:5,喇叭:3}
  const fees=[]
  let section='精選禮包'
  function payment(label){

@@ -46,8 +46,10 @@ function ledger(ui){
  function promote(i){
   const k=d.worn[i],a=catalog[k],rank=a?.rank||0,stone=Azure.stones[i===0?0:i<6?1:2]
   if(!a||a.gift||rank>=5||d.lock.includes(k))return say('無法升品或已鎖定')
-  ask('升品 '+k,stone+' ×1 · 成功率 '+Azure.promote[rank]+'%，每階屬性 +5%，失敗降一階，最低凡品。',()=>{
-   if(d.worn[i]!==k||d.lock.includes(k)||!give(stone,-1))return say('請確認裝備及進階石')
+  // 通用「進階石」任何裝備都能用；持有分類進階石時先用分類的。
+  const use=d.bag[stone]?stone:'進階石'
+  ask('升品 '+k,use+' ×1 · 成功率 '+Azure.promote[rank]+'%，每階屬性 +5%，失敗降一階，最低凡品。',()=>{
+   if(d.worn[i]!==k||d.lock.includes(k)||!give(use,-1))return say('請確認裝備及進階石')
    const ok=Math.random()*100<Azure.promote[rank]
    d.worn[i]=StarStore.graded(k,ok?rank+1:Math.max(0,rank-1))
    save();show('裝備');say((ok?'升品成功 · ':'升品失敗 · ')+d.worn[i])
