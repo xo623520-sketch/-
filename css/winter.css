@@ -10,7 +10,8 @@ body>canvas{max-width:100vw;max-height:100dvh}
 #entry.cover .stage .pick,#entry.cover .stage .new{top:64%;width:12.6%;background:linear-gradient(#18477c,#06172f);color:#fff2c8}
 #entry.cover .stage .new{left:56.4%}
 #entry.cover .stage .help{inset:auto 1% 1% auto;width:9%;height:6%;font-size:1.5cqw}
-.portrait.silver.blade,body #face.silver.blade{background-image:url(../assets/silver-blade.webp);background-size:cover;background-position:50% 20%}
+.portrait.silver.blade{background:url(../assets/silver-full.webp) center bottom/contain no-repeat;border-radius:0}
+body #face.silver.blade{background:url(../assets/ui/silver-face.webp) center/cover;}
 body #face.silver:before{display:none}
 .making .bio{color:#ffe1a5;padding:5px}
 .portrait.silver,body #face.silver{background:#f4e9dc url(../assets/silver.webp) center/contain no-repeat;border-radius:48%}
