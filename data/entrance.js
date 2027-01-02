@@ -101,7 +101,7 @@ function entrance(pick=false,online=new Map()){
    choices.lastChild.disabled=job===4
   },'classPick');group(['男','女'],v=>sex=v,'sexPick')
   const input=node('input',panel);input.placeholder='角色名稱';input.maxLength=12;input.autocomplete='off'
-  action(panel,'建立並進入',()=>login(input.value.trim(),job,!!sex,true,error),'primary')
+  action(panel,'創建角色',()=>login(input.value.trim(),job,!!sex,true,error),'primary')
   action(panel,'返回選角',()=>roster(true))
  }
  if(pick)roster(true);else cover()
