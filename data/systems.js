@@ -44,7 +44,7 @@ function kingdomSystems(game){
   panel.classList.remove('expanded')
   panel.classList.toggle('single',single);panel.classList.toggle('picking',t==='選擇角色')
   $('exit').hidden=t==='選擇角色'
-  if(!single)for(const k in views)if(!['村長','商店','選擇角色'].includes(k))btn(k,()=>show(k),$('tabs'),k===t)
+  if(!single)for(const k in views)if(!['村長','商店','選擇角色'].includes(k))btn(k,()=>k==='地圖'&&window.world3D?.openMap?world3D.openMap():show(k),$('tabs'),k===t)
   page.parentNode.scrollTop=0
   if(!single)btn(pvp?'PVP 關閉':'PVP 開啟',()=>{$('pvp').click();show(t,arg)},$('tabs'))
   if(t!=='聊天'){panel.style.width='';panel.style.height=''}
@@ -338,7 +338,7 @@ function kingdomSystems(game){
   time-=dt;if(time>0)return;time=.18
   if(StarStore.failed)say('無法安全存檔，請保留目前分頁')
   $('clock').textContent=new Date().toTimeString().slice(0,5)+' · '+(g.auto?'掛機':'1 服')
-  draw(mini);hall.heartbeat();quests.track()
+  if(!window.world3D?.beforeRender)draw(mini);hall.heartbeat();quests.track()
   d.quick.forEach((v,i)=>{
    const key=$('quick').children[i],cd=typeof v==='number'?g.cooldown[v]||0:0
    key.disabled=cd>0

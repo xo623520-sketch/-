@@ -55,3 +55,18 @@ body #dock button{border:1px solid #d9b56a;border-radius:18px;background:linear-
  #partyKeys{display:none}
 }
 @media(max-width:600px){#partyKeys{display:none}#team{font-size:10px}}
+/* 3D 地圖 */
+#mapview{position:fixed;inset:0;z-index:6;touch-action:none;cursor:grab;border:6px solid #13275a;box-shadow:inset 0 0 0 2px #d3ac58}
+#mapview[hidden],#mapview [hidden]{display:none}
+#mapview h2{position:absolute;top:0;left:50%;translate:-50%;margin:0;padding:6px 48px;font:700 20px serif;letter-spacing:.2em;color:#ffe9ad;background:#13275a;border:2px solid #d3ac58;border-top:0;border-radius:0 0 24px 24px;pointer-events:none}
+#mapview .marks{position:absolute;inset:0;pointer-events:none}
+#mapview .marks>*{position:absolute;translate:-50% -100%;min-height:0;height:24px;line-height:14px;white-space:nowrap;pointer-events:auto;padding:4px 10px;font:600 12px system-ui;color:#fff3cf;background:#10245ae8;border:1px solid #d3ac58;border-radius:14px;box-shadow:0 3px 8px #0008}
+#mapview .marks .gate{border-color:#6ff3e4;color:#c9fff7}
+#mapview .marks .me{background:#b9781ce8;pointer-events:none}
+#mapview nav{position:absolute;right:10px;top:50%;translate:0 -50%;display:flex;flex-direction:column;gap:6px}
+#mapview nav div{display:flex;gap:4px}
+#mapview nav div button{width:30px;font-size:17px}
+#mapview nav button{width:64px;height:36px;min-height:0;padding:0;color:#fff3cf;font:700 13px system-ui;background:linear-gradient(#1d3c80,#0c1c48);border:1px solid #d3ac58;border-radius:12px}
+#mapview nav [data-act=in],#mapview nav [data-act=out]{font-size:22px}
+#mapview p{position:absolute;bottom:4px;left:50%;translate:-50%;margin:0;white-space:nowrap;padding:4px 14px;font-size:11px;color:#fff3cf;background:#10245ae0;border:1px solid #d3ac58;border-radius:14px;pointer-events:none}
+body.mapping :is(header,aside,#location,#squad,#chatbox,#openChat,#dock,#pad,#wheel,#quick,#hud,#tracker,#radar,#heroName,#enemy,.worldtag,#notice){visibility:hidden}
