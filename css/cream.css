@@ -108,7 +108,7 @@
 #entry.making .stage{background:#0c1a3c}
 #entry.making .stage::before{content:'';position:absolute;left:20%;width:52%;top:0;bottom:0;background:url(../assets/scene/lake.webp) center/cover;pointer-events:none}
 #entry.making .stage::after{content:'';position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(#03153000,#031530e0 80%);pointer-events:none}
-#entry.making .portrait{left:47%;bottom:10%}
+#entry.making .portrait{left:47%;bottom:18%;width:min(50vw,94vh)}
 #entry.making .choices{z-index:1;inset:0;translate:none;width:auto;max-height:none;overflow:visible;padding:0;border:0;outline:0;background:none;pointer-events:none}
 #entry.making .choices>*{pointer-events:auto;position:absolute;margin:0}
 #entry.making .choices::before,#entry.making .choices::after{content:'';position:absolute;top:1.5%;bottom:1.5%;border:2px solid #d3ac58;border-radius:10px;background:linear-gradient(#112a63f5,#07132ef5);box-shadow:inset 0 0 0 1px #d3ac5866,0 8px 24px #0008}
