@@ -12,7 +12,7 @@ const Figures=(()=>{
   for(let i=0;i<5;i++){const a=i*1.257;part(p,0xff9ebc,x+Math.sin(a)*r,y+Math.cos(a)*r,z,r*.69,r,r*.5,ball,-a)}
   part(p,gold,x,y,z+r*.36,r*.66,r*.66,r*.4)
  }
- const npcModels={村長:['npcElder',3.15],武器商人:['npcSmith',3.2],雜貨商人:['npcPotion',3.05],世界BOSS報名員:['npcBoss',3.2]}
+ const npcModels={傳送師:['npcMage',3.2],村長:['npcElder',3.15],武器商人:['npcSmith',3.2],雜貨商人:['npcPotion',3.05],世界BOSS報名員:['npcBoss',3.2]}
  function actor(parent,type,x,z){
   const root=group(parent,x,0,z),torso=group(root),joints=[]
   let skinned=null
