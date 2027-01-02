@@ -90,12 +90,16 @@ function villageDecor(group){
  // 招牌、直幡、紙燈籠
  const wood=new T.MeshStandardMaterial({color:0x3f251f,roughness:.9}),gold='#e2bd68'
  function board(text,w,h,bg,fg,vertical){
-  return canvas(w*128,h*128,x=>{
+  const paint=x=>{
    const W=w*128,H=h*128;x.fillStyle=bg;x.fillRect(0,0,W,H);x.strokeStyle=gold;x.lineWidth=9;x.strokeRect(7,7,W-14,H-14)
    const n=text.length,f=vertical?Math.min(W*.62,H/(n+.8)):Math.min(H*.64,W/(n+.7))
-   x.fillStyle=fg;x.font='bold '+f+'px serif';x.textAlign='center';x.textBaseline='middle'
+   x.fillStyle=fg;x.font='bold '+f+'px CanglanKai,serif';x.textAlign='center';x.textBaseline='middle'
    ;[...text].forEach((c,i)=>vertical?x.fillText(c,W/2,H/2+(i-(n-1)/2)*f*1.06):x.fillText(c,W/2+(i-(n-1)/2)*f*1.06,H/2))
-  })
+  }
+  const t=canvas(w*128,h*128,paint)
+  // 字型載入後重畫招牌。
+  document.fonts?.load('40px CanglanKai',text).then(()=>{paint(t.image.getContext('2d'));t.needsUpdate=true})
+  return t
  }
  function box(w,h,d,x,y,z,m=wood){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o}
  function sign(text,x,y,z,w,h,bg,fg,vertical,yaw=0){

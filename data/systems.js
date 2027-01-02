@@ -140,18 +140,18 @@ function kingdomSystems(game){
   for(const gate of g.gates[id]){
    dot(gate.position,'#47ffee',7);dot(gate.position,'#073346',4)
    if(big&&X(gate.position.x)>=0&&X(gate.position.x)<=w&&Y(gate.position.z)>=0&&Y(gate.position.z)<=h){
-    ctx.fillStyle='#befaff';ctx.font='bold 21px system-ui';ctx.fillText(g.names[gate.userData.to],Math.min(w-90,X(gate.position.x)+10),Math.max(25,Y(gate.position.z)-10))
+    ctx.fillStyle='#befaff';ctx.font='bold 21px CanglanKai,system-ui';ctx.fillText(g.names[gate.userData.to],Math.min(w-90,X(gate.position.x)+10),Math.max(25,Y(gate.position.z)-10))
    }
   }
   g.actors[id].forEach((a,i)=>{
    if(!a.root.visible||a.npc&&i===2||!a.npc&&(big||!o.dots))return
    const p=a.root.position
    if(a.npc&&canvas!==mini&&!canvas.dataset.local){
-    if(!i){dot({x:0,z:0},'#ffd373',5);ctx.fillStyle='#fff';ctx.font='bold 19px system-ui';ctx.fillText('噴泉廣場',X(0)+12,Y(0)-12)}
+    if(!i){dot({x:0,z:0},'#ffd373',5);ctx.fillStyle='#fff';ctx.font='bold 19px CanglanKai,system-ui';ctx.fillText('噴泉廣場',X(0)+12,Y(0)-12)}
    }
    dot(p,a.npc?'#ffda6a':'#f75d54',a.npc?6:3)
    if(a.npc&&big){
-    ctx.font='bold '+Math.min(21,Math.max(13,w/46))+'px system-ui';ctx.textAlign=p.x<0?'right':'left'
+    ctx.font='bold '+Math.min(21,Math.max(13,w/46))+'px CanglanKai,system-ui';ctx.textAlign=p.x<0?'right':'left'
     ctx.lineWidth=4;ctx.strokeStyle='#071526';ctx.fillStyle='#fff3cf'
     const coords=[a.type,X(p.x)+(p.x<0?-10:10),Y(p.z)+(i===4?20:0)]
     ctx.strokeText(...coords);ctx.fillText(...coords)
