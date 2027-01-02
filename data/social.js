@@ -65,6 +65,7 @@ function localHall(ui){
  if(bus)bus.onmessage=e=>{
   const o=e.data,n=o?.name
   if(typeof n!=='string'||!valid(n)||n===me||d.blocked.includes(n))return
+  if(o.type==='shout'&&typeof o.text==='string'){const t=n+'：'+o.text.slice(0,30);note('[喇叭] '+t);say('📣 '+t);return}
   if(o.type==='bye'){online.delete(n);return}
   if(o.type==='here'){online.set(n,{...o,time:Date.now()});return}
   if(o.type==='invite'&&o.to===me&&!leader){invite=n;say(n+' 邀請組隊，請開啟隊伍');if(ui.current()==='組隊')show('組隊')}
@@ -160,5 +161,6 @@ function localHall(ui){
   btn('儲存本機回報',()=>{if(!text.value.trim())return;d.reports.push('#'+Date.now()+' '+type.selectedOptions[0].textContent+' '+text.value.slice(0,250));show('公告')})
   line(d.reports.slice(-4).join('\n'))
  }
- return {heartbeat,leave,online,inviteUser,leader:()=>leader,note,views:{好友:contacts,組隊:team,聊天:chat,排行:board,郵件:inbox,公告:support}}
+ function shout(text){send('shout',{text});note('[喇叭] '+me+'　'+text);say('📣 '+me+'：'+text)}
+ return {shout,heartbeat,leave,online,inviteUser,leader:()=>leader,note,views:{好友:contacts,組隊:team,聊天:chat,排行:board,郵件:inbox,公告:support}}
 }

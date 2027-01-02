@@ -78,7 +78,7 @@ function kingdomSystems(game){
   if(!q)return say('目前無目標')
   close();g.manual();g.walkTo(q.clone())
  }
- const ui={btn,row,line,field,list,box,game,close,show,current,say,ask,clear,bind,route}
+ const ui={btn,row,line,field,list,box,game,close,show,current,say,ask,clear,bind,route,shout:t=>hall.shout(t)}
  const hall=localHall(ui),quests=journal(ui)
  function bounds(canvas){
   const id=g.zone
@@ -347,5 +347,5 @@ function kingdomSystems(game){
   })
  }
  updateKeys();apply()
- return {show,close,current,hud,hall,say,note:hall.note,symbol:quests.symbol,count:quests.count,logout}
+ return {show,close,current,hud,hall,say,note:hall.note,shout:hall.shout,symbol:quests.symbol,count:quests.count,logout}
 }

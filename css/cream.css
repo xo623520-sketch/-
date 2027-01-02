@@ -38,3 +38,18 @@
 #console.cream:not(#x) #page .goods .row span{padding:0 4px;font-size:10px;line-height:1.25}
 #console.cream:not(#x) article{display:flex;flex-direction:column;height:100%;min-height:0}
 #console.cream:not(#x) #page{flex:1;min-height:0;overflow:auto}
+
+/* 商城禮包頁：4×2 一屏排滿 */
+#console.cream[data-view=商城]:not(#x) #page:has(.gifts){grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+#console.cream[data-view=商城]:not(#x) #page:has(.gifts)>.cats{grid-row:1/span 2}
+#console.cream[data-view=商城]:not(#x) #page .shelf.gifts{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;height:100%;min-height:0}
+#console.cream:not(#x) #page .gifts .product{min-height:0;overflow:hidden;flex-flow:row wrap;align-content:space-between;justify-content:center;align-items:center;gap:0 6px;padding:0 2px}
+#console.cream:not(#x) #page .gifts .product>*{margin:0;line-height:1.15}
+#console.cream:not(#x) #page .gifts .product :is(.azureIcon,.lootIcon,.plus,img){width:min(11vh,76px);height:min(11vh,76px);flex:none;margin:0 calc(50% - min(5.5vh,38px))}
+#console.cream:not(#x) #page .gifts .product .plus{display:flex;align-items:center;justify-content:center;border-radius:10px;background:radial-gradient(#2a58a8,#0d2452);color:#ffe08a;font:700 min(4.4vh,28px) serif}
+#console.cream:not(#x) #page .gifts .product strong{width:100%;font-size:clamp(11px,3vh,18px)}
+#console.cream:not(#x) #page .gifts .product .note{width:100%;font-size:clamp(8px,2.1vh,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#console.cream:not(#x) #page .gifts .product b{color:#14356f;font-size:clamp(11px,2.9vh,18px)}
+#console.cream:not(#x) #page .gifts .product em{color:#8a5a2a;font-size:clamp(9px,2.2vh,13px)}
+#console.cream:not(#x) #page .gifts .product button{width:100%;min-height:0;padding:1px 2px;font-size:clamp(11px,2.8vh,16px);flex:none}
+#console.cream:not(#x) #page .gifts .product.blank{align-content:center;font-size:12vh;color:#d9bd7d}

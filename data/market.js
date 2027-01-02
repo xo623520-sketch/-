@@ -20,20 +20,45 @@ function azureMarket(ui){
   },ticket,true)
   const cancel=btn('取消付款',()=>show('商城'),ticket)
  }
+ // 單品價格依商城定案圖。
+ const prices={喇叭:20,改名卡:200,背包擴充:100,倉庫擴充:100,經驗藥水:30}
+ const notes={喇叭:'廣播訊息一次',改名卡:'更改角色名稱一次',背包擴充:'背包 +10 格',倉庫擴充:'倉庫 +10 格',經驗藥水:'30 分鐘經驗 +50%'}
+ function sell(k){
+  ask(k,'使用 '+prices[k]+' 藍鑽購買'+k+'（'+notes[k]+'）？',()=>{
+   const price=prices[k],slot={背包擴充:'bagExtra',倉庫擴充:'vaultExtra'}[k]
+   if(!Number.isSafeInteger(d.diamonds)||d.diamonds<price)return say('藍鑽不足')
+   const bag={...d.bag},prev=d.bag,count=slot&&(d[slot]||0)
+   if(slot){if(count>=2)return say('已達上限');d[slot]=count+1}
+   else{if(!give(k,1,bag))return say('背包空間不足');d.bag=bag}
+   d.diamonds-=price
+   if(!save()){d.diamonds+=price;d.bag=prev;if(slot)d[slot]=count;return say('存檔失敗，未扣款')}
+   show('商城');say(slot?'擴充完成':'已放入背包')
+  })
+ }
  function mall(){
   line('金幣 '+d.gold.toLocaleString()+'　◆ '+d.diamonds.toLocaleString()+' 藍鑽')
   const cats=box('cats')
-  for(const s of ['精選禮包','道具','擴充','限時特惠','藍鑽充值'])btn(s,()=>{section=s;show('商城')},cats,s===section)
+  for(const s of ['精選禮包','道具','擴充','限時特惠','藍鑽充值'])btn(s==='精選禮包'?'禮包':s,()=>{section=s;show('商城')},cats,s===section)
   const grid=box('shelf')
   function card(k,label){
    const el=box('product',grid);itemIcon(el,k)
    const title=document.createElement('strong');title.textContent=label||k;el.append(title);return el
   }
   if(section==='精選禮包'){
+   // 版面依定案圖：一屏 4×2，七項商品加一格紋飾；禮包內容在卡片與確認視窗都看得到。
+   grid.classList.add('gifts')
    const used=()=>d.packDate===StarStore.day()?d.packCount:0
-   line('每日限購 2 次　·　已購 '+used()+' / 2')
-   const el=card('精選禮包','精選禮包 · 280 藍鑽')
-   const purchase=btn('購買禮包',()=>ask('精選禮包','使用 280 藍鑽購買下列六種物品？'+Object.entries(pack).map(([k,v])=>k+' ×'+v).join('、'),()=>{
+   const enough=n=>Number.isSafeInteger(d.diamonds)&&d.diamonds>=n
+   const list=o=>Object.entries(o).map(([k,v])=>k+' ×'+v).join('、')
+   function goods(icon,name,price,note){
+    const el=card(icon,name)
+    if(!el.querySelector('i,img')){const t=document.createElement('i');t.className='plus';t.textContent='＋10';el.prepend(t)}
+    if(note){const t=document.createElement('span');t.className='note';t.textContent=note;el.append(t)}
+    if(price){const t=document.createElement('b');t.textContent='◆ '+price;el.append(t)}
+    return el
+   }
+   const el=goods('精選禮包','精選禮包',280,list(pack))
+   const purchase=btn('購買禮包',()=>ask('精選禮包','使用 280 藍鑽購買下列物品？'+list(pack),()=>{
     if(used()>=2)return say('今日已達限購次數')
     if(!Number.isSafeInteger(d.diamonds)||d.diamonds<280)return say('藍鑽不足')
     const bag={...d.bag}
@@ -42,16 +67,12 @@ function azureMarket(ui){
     if(!save()){d.packDate=date;d.packCount=count;d.bag=prev;d.diamonds+=280;return say('存檔失敗，未扣款')}
     show('商城');say('已放入背包')
    }),el)
-   if(used()>=2)purchase.disabled=true
-   if(used()>=2){purchase.textContent='今日已購滿'}else if(!Number.isSafeInteger(d.diamonds)||d.diamonds<280){
-    purchase.disabled=true
-    const hint=document.createElement('span');hint.textContent='藍鑽不足 · 還差 '+(280-(d.diamonds||0))+' 顆';el.append(hint)
-   }
+   const quota=document.createElement('em');el.insertBefore(quota,purchase)
+   quota.textContent=used()>=2?'今日已購滿':'今日 '+used()+' / 2'+(enough(280)?'':'　藍鑽不足')
+   if(used()>=2||!enough(280))purchase.disabled=true
    // 活動禮包：另外新增，活動期間每角色限購 1 次。
-   const list=Object.entries(eventPack).map(([k,v])=>k+' ×'+v).join('、')
-   const event=card('精選禮包','活動禮包 · 480 藍鑽')
-   const text=document.createElement('span');text.textContent=list;event.append(text)
-   const buy=btn(d.eventPack?'活動禮包已購':'購買活動禮包',()=>ask('活動禮包','使用 480 藍鑽購買下列物品？'+list,()=>{
+   const event=goods('精選禮包','活動禮包',480,list(eventPack))
+   const buy=btn(d.eventPack?'活動禮包已購':'購買活動禮包',()=>ask('活動禮包','使用 480 藍鑽購買下列物品？'+list(eventPack),()=>{
     if(d.eventPack)return say('活動期間限購 1 次')
     if(!Number.isSafeInteger(d.diamonds)||d.diamonds<480)return say('藍鑽不足')
     const bag={...d.bag}
@@ -60,9 +81,20 @@ function azureMarket(ui){
     if(!save()){delete d.eventPack;d.bag=prev;d.diamonds+=480;return say('存檔失敗，未扣款')}
     show('商城');say('已放入背包')
    }),event)
-   if(d.eventPack)buy.disabled=true
-   else if(!Number.isSafeInteger(d.diamonds)||d.diamonds<480){buy.disabled=true;const hint=document.createElement('span');hint.textContent='藍鑽不足 · 還差 '+(480-(d.diamonds||0))+' 顆';event.append(hint)}
-   for(const [k,n] of Object.entries(pack))card(k,k+' ×'+n)
+   const once=document.createElement('em');event.insertBefore(once,buy)
+   once.textContent=d.eventPack?'已購買':'限購 1 次'+(enough(480)?'':'　藍鑽不足')
+   if(d.eventPack||!enough(480))buy.disabled=true
+   // 定案圖上的其他商品：價格未定前不開賣。
+   for(const k of Object.keys(prices)){
+    const el=goods(k,k,prices[k],notes[k]),slot={背包擴充:'bagExtra',倉庫擴充:'vaultExtra'}[k]
+    const full=slot&&(d[slot]||0)>=2
+    const b=btn(full?'已達上限':'購買',()=>sell(k),el)
+    const state=document.createElement('em');el.insertBefore(state,b)
+    state.textContent=slot?'已擴充 '+(d[slot]||0)+' / 2':'持有 '+(d.bag[k]||0)
+    if(!enough(prices[k]))state.textContent+='　藍鑽不足'
+    if(full||!enough(prices[k]))b.disabled=true
+   }
+   const blank=box('product',grid);blank.classList.add('blank');blank.textContent='❀'
   }else if(section==='藍鑽充值'){
    line('充值方案待定')
    for(const [price,n,extra] of fees){
@@ -75,7 +107,12 @@ function azureMarket(ui){
    line('首次儲值 · 櫻花狐與整套 +1 裝備，1 級可穿、近 15 級強度，不可進階，不可強化或交易。')
    btn('首充 $50 · 預覽付款',()=>payment('首充 $50'))
   }else{
-   for(const k of section==='道具'?['經驗藥水','喇叭']:['改名卡','背包擴充','倉庫擴充'])btn('價格待定 · 未上架',()=>{},card(k)).disabled=true
+   for(const k of section==='道具'?['經驗藥水','喇叭']:['改名卡','背包擴充','倉庫擴充']){
+    const el=card(k),t=document.createElement('b');t.textContent='◆ '+prices[k];const n=document.createElement('span');n.textContent=notes[k];el.append(n,t)
+    const full=k.endsWith('擴充')&&(d[k==='背包擴充'?'bagExtra':'vaultExtra']||0)>=2
+    const buy=btn(full?'已達上限':'購買',()=>sell(k),el)
+    if(full||!Number.isSafeInteger(d.diamonds)||d.diamonds<prices[k])buy.disabled=true
+   }
   }
  }
  // 同來源試玩。上架物先從背包保留，買家存檔的收據作為成交依據。

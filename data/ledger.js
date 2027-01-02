@@ -104,6 +104,14 @@ function ledger(ui){
   if(bag===d.bag){
    if(a)btn('穿戴',()=>equip(k))
    if(['紅藥水','藍藥水','經驗藥水','復活羽毛'].includes(k)){btn('使用',()=>{game.use(k);show('背包')});bind(k)}
+   if(k==='改名卡')btn('使用',()=>{
+    ui.clear();line('輸入新的角色名稱');const name=field('text','');name.maxLength=12
+    btn('確定改名',()=>{const error=StarStore.rename(name.value.trim());if(error)say(error)});btn('取消',()=>show('背包'))
+   })
+   if(k==='喇叭')btn('使用',()=>{
+    ui.clear();line('喇叭：向本機所有分頁廣播一則訊息');const text=field('text','');text.maxLength=30
+    btn('廣播',()=>{if(!text.value.trim())return say('請輸入內容');if(!give('喇叭',-1))return;ui.shout(text.value.trim());show('背包')});btn('取消',()=>show('背包'))
+   })
    if(k.endsWith('技能書'))btn('學習',()=>show('技能'))
    if(k.endsWith('寵物項圈'))btn('捕捉說明',()=>show('寵物'))
    if(!game.zone&&sellable(k))btn('賣出 $'+Math.floor(price(k)/2)+'／件',()=>sell(k,+n.value))
@@ -133,10 +141,10 @@ function ledger(ui){
    grid.ondragover=e=>e.preventDefault()
    grid.ondrop=e=>{const k=e.dataTransfer.getData('text/plain'),other=bag===d.bag?d.vault:d.bag;if(other[k])swap(k,other)}
   }
-  if(filter==='全部'&&!vault)for(let i=entries.length;i<40;i++)box('item empty',grid)
+  if(filter==='全部'&&!vault)for(let i=entries.length;i<StarStore.capacity();i++)box('item empty',grid)
  }
  function bag(){
-  line('金幣 '+d.gold.toLocaleString());line('容量 '+Object.keys(d.bag).length+' / 40')
+  line('金幣 '+d.gold.toLocaleString());line('容量 '+Object.keys(d.bag).length+' / '+StarStore.capacity())
   for(const f of ['全部','裝備','消耗','材料'])btn(f==='消耗'?'道具':f,()=>{filter=f;show('背包')},null,filter===f)
   btn('整理',()=>{d.bag=Object.fromEntries(Object.entries(d.bag).sort(([a],[b])=>(label(a)+a).localeCompare(label(b)+b,'zh-TW')));show('背包')})
   items(d.bag,false)
@@ -152,7 +160,7 @@ function ledger(ui){
   line('點選或拖至另一側移動')
   const q=field('search',query);q.placeholder='搜尋物品';btn('搜尋',()=>{query=q.value;show('倉庫')})
   btn('整理',()=>{d.vault=Object.fromEntries(Object.entries(d.vault).sort());show('倉庫')})
-  line('倉庫 '+Object.keys(d.vault).length+'/40');items(d.vault,true);line('背包');items(d.bag,true)
+  line('倉庫 '+Object.keys(d.vault).length+'/'+StarStore.capacity(true));items(d.vault,true);line('背包');items(d.bag,true)
  }
  function shop(kind){
   if(kind){store=merchant=kind;category='全部'}

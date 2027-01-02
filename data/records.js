@@ -128,11 +128,30 @@ const StarStore=(()=>{
  d.bound??={紅藥水:d.redeemed?.length?20:0}
  function bindItems(items){for(const [k,n] of Object.entries(items))d.bound[k]=(d.bound[k]||0)+n}
  function tradeable(k){return !catalog[k]?.gift&&!d.lock.includes(k)&&(d.bag[k]||0)>(d.bound[k]||0)}
+ // 背包與倉庫各 40 格，商城擴充每次 +10，最多兩次。
+ const capacity=vault=>40+10*(vault?d.vaultExtra||0:d.bagExtra||0)
  function give(item,n=1,bag=d.bag){
-  if(!item||archivedSave.retired(item)||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=40))return false
+  if(!item||archivedSave.retired(item)||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=capacity(bag===d.vault)))return false
   bag[item]=(bag[item]||0)+n
   if(!bag[item])delete bag[item]
   return true
+ }
+ // 改名卡：搬移本機存檔到新名稱，完成後重新載入。
+ function rename(n){
+  if(!valid(n))return '限 1–12 個中英文字、數字或底線'
+  if(n===d.name||read(prefix+n)||read(prefix+n+':bak'))return '名稱已使用'
+  if(d.stall)return '請先收攤'
+  if(!d.bag.改名卡)return '沒有改名卡'
+  const before=JSON.stringify(d)
+  if(!save())return '存檔異常，未改名'
+  try{
+   const v=JSON.parse(before);v.name=n;if(!--v.bag.改名卡)delete v.bag.改名卡
+   localStorage.setItem(prefix+n,JSON.stringify(v))
+  }catch{return '存檔失敗，未改名'}
+  swapping=true
+  localStorage.removeItem(key);localStorage.removeItem(key+':bak')
+  sessionStorage.setItem(active,n);if(localStorage.getItem(active))localStorage.setItem(active,n)
+  sessionStorage.setItem('star.enter',n);location.reload()
  }
  function stats(){
   const weapon=Azure.gear(catalog[d.worn[0]])
@@ -140,5 +159,5 @@ const StarStore=(()=>{
   const base=28+Math.max(0,d.level-5)
   return {attack:base+weapon.low,high:base+weapon.high,def,power:d.level*12+weapon.low+def}
  }
- return {fresh,d,bindItems,tradeable,day,graded,firstPack,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
+ return {capacity,rename,fresh,d,bindItems,tradeable,day,graded,firstPack,rewardGear,need,save,select,list,give,stats,valid,key,gearId,catalog,gear,classes,tiers,levels,pets,prices,maps,get failed(){return failed}}
 })()
