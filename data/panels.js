@@ -59,8 +59,25 @@ function arrangePanel(t,ui){
   }
   for(const el of original.slice(1))if(!slots.includes(el))(el.matches('button')?base:right).append(el)
  }else{
-  picture(center)
-  for(const el of original)(el.matches('button')?base:right).append(el)
-  left.textContent=classes[d.job]+'　Lv.'+d.level
+  // 定案人物版面（1/2 下午）：左頁籤、中角色與左右各五格裝備、右側數值。
+  frame.classList.add('roleView')
+  document.getElementById('topic').textContent='人物'
+  btn('裝備',()=>show('裝備'),left,true);btn('稱號',()=>show('成就'),left)
+  const slots=k=>{
+   const col=box('wear',center)
+   for(let i=k;i<k+5;i++){
+    const name=i?StarStore.gear[d.job][i]:'武器',item=d.worn[i],slot=btn('',()=>show('裝備'),col)
+    slot.className='wearSlot';slot.setAttribute('aria-label',name+(item?'　'+item:'　空位'))
+    if(item)itemIcon(slot,item)
+    const tag=document.createElement('small');tag.textContent=(item?'+'+(StarStore.catalog[item]?.n||0)+' ':'')+name;slot.append(tag)
+   }
+  }
+  slots(0);picture(box('doll',center));slots(5)
+  const s=stats(),g=ui.game
+  for(const [k,v] of [['職業',classes[d.job]],['等級',d.level],['生命',g.hp+' / '+Azure.hp(d.level)],['魔力',g.mp+' / '+Azure.mp(d.level)],['攻擊',s.attack+'～'+s.high],['防禦',s.def],['戰力',s.power],['經驗',d.xp+' / '+StarStore.need(d.level)],['稱號',d.title||'冒險者']]){
+   const stat=box('stat',right);stat.append(document.createElement('span'),document.createElement('b'))
+   stat.firstChild.textContent=k;stat.lastChild.textContent=v
+  }
+  for(const el of original){if(el.matches('button')&&el.textContent!=='切換稱號')base.append(el);else el.remove()}
  }
 }

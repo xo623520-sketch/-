@@ -138,3 +138,21 @@
 #entry.making .choices>button.primary{left:49%;bottom:4%;width:20%;height:13%;min-height:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:clamp(15px,4.6vh,24px);letter-spacing:.15em;border:2px solid #fff0b8;background:linear-gradient(#f3cf6d,#b97a1d);color:#3a2205;text-shadow:none}
 #entry.making .choices>button.back{right:1.5%;top:2.5%;width:clamp(30px,9vh,48px);height:clamp(30px,9vh,48px);min-height:0;padding:0;border-radius:50%;z-index:2}
 }
+
+/* 人物（定案版面）：深藍金；左頁籤｜裝備五格 角色 五格｜數值 */
+#console #page .kingFrame.roleView{grid-template-columns:clamp(70px,11%,110px) minmax(0,1fr) 27%;grid-template-rows:minmax(0,1fr) auto;gap:6px}
+#console #page .roleView>.kingTabs{display:none}
+#console #page .roleView>.kingSide{grid-column:1;grid-row:1/span 2;display:flex;flex-direction:column;gap:8px}
+#console #page .roleView>.kingSide button{flex:none;height:clamp(48px,20vh,90px);margin:0;font-size:clamp(14px,4.4vh,22px)}
+#console #page .roleView>.kingCenter{grid-column:2;grid-row:1/span 2;display:grid;grid-template-columns:clamp(52px,14vh,86px) minmax(0,1fr) clamp(52px,14vh,86px);gap:4px;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#5f7fc0,#0b1a3e 78%);border:2px solid #d3ac58;border-radius:8px}
+#console #page .roleView .wear{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:3px;min-height:0}
+#console #page .roleView .wear button.wearSlot{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;margin:0;padding:1px;overflow:hidden;border:1px solid #d3ac58;border-radius:6px;background:radial-gradient(#1b3a74,#0a1a3e)}
+#console .roleView .wearSlot :is(.decIcon,.lootIcon,img){flex:1 1 0;min-height:0;width:auto;height:auto;max-width:100%;aspect-ratio:1;margin:0}
+#console .roleView .wearSlot small{font-size:clamp(9px,2.6vh,13px);line-height:1.15;color:#fff2c0;white-space:nowrap}
+#console #page .roleView .doll{position:relative;min-height:0;overflow:hidden}
+#console #page .roleView .doll .portrait{position:absolute;left:50%;top:0;bottom:auto;margin:0;translate:-50% 0;height:100%;width:auto;max-width:none;aspect-ratio:1170/1550}
+#console #page .roleView>.kingInfo{grid-column:3;grid-row:1;min-height:0;overflow:auto;padding:4px 10px;border:2px solid #d3ac58;border-radius:8px;background:linear-gradient(#0f2458,#07132e)}
+#console .roleView .stat{display:flex;justify-content:space-between;gap:6px;padding:1px 0;border-bottom:1px solid #d3ac5844;font-size:clamp(11px,3.4vh,17px);color:#e9dfc2}
+#console .roleView .stat b{color:#ffe08a}
+#console #page .roleView>.kingBottom{grid-column:3;grid-row:2;display:flex;gap:6px;justify-content:center}
+#console #page .roleView>.kingBottom button{margin:0;min-height:0;font-size:12px;padding:3px 8px}
