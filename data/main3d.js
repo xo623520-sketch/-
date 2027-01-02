@@ -9,15 +9,15 @@ function launch(){
  addEventListener('resize',resize);resize()
  scene.fog=new T.FogExp2(0xf2e0ce,.019)
  const sky=new T.Mesh(new T.SphereGeometry(100,40,24),new T.ShaderMaterial({
- uniforms:{storm:{value:0}},side:T.BackSide,depthWrite:false,
+ uniforms:{storm:{value:0},night:{value:new T.Color().setRGB(.075,.084,.18)}},side:T.BackSide,depthWrite:false,
  vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform float storm;varying vec3 dir;void main(){
+ fragmentShader:`uniform float storm;uniform vec3 night;varying vec3 dir;void main(){
  vec3 d=normalize(dir);float h=smoothstep(.03,.62,d.y);
  vec3 col=mix(vec3(.98,.85,.71),vec3(.19,.57,.94),h);
  float sun=pow(max(0.,dot(d,normalize(vec3(-.55,.27,-1.)))),28.);
  float clouds=sin(d.x*32.+sin(d.z*18.))*sin(d.y*53.+d.z*24.)*.5+.5;
  col+=vec3(.17,.09,.04)*smoothstep(.3,.84,clouds)*(1.-h);
- gl_FragColor=vec4(mix(col+vec3(1.,.61,.17)*sun,vec3(.075,.084,.18)+clouds*.06,storm),1.);
+ gl_FragColor=vec4(mix(col+vec3(1.,.61,.17)*sun,night+clouds*.06,storm),1.);
  #include <colorspace_fragment>
  }`}))
  scene.add(sky)

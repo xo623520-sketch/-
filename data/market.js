@@ -3,6 +3,7 @@ function azureMarket(ui){
  const {d,give,save,tradeable,catalog}=StarStore
  const {btn,line,row,field,box,show,say,ask,game:g}=ui
  const pack={進階石:1,經驗藥水:2,強化石:2,紅藥水:30,藍藥水:30,喇叭:1}
+ const eventPack={進階石:2,經驗藥水:5,強化石:5,復活羽毛:5,喇叭:3}
  const fees=[]
  let section='精選禮包'
  function payment(label){
@@ -46,6 +47,21 @@ function azureMarket(ui){
     purchase.disabled=true
     const hint=document.createElement('span');hint.textContent='藍鑽不足 · 還差 '+(280-(d.diamonds||0))+' 顆';el.append(hint)
    }
+   // 活動禮包：另外新增，活動期間每角色限購 1 次。
+   const list=Object.entries(eventPack).map(([k,v])=>k+' ×'+v).join('、')
+   const event=card('精選禮包','活動禮包 · 480 藍鑽')
+   const text=document.createElement('span');text.textContent=list;event.append(text)
+   const buy=btn(d.eventPack?'活動禮包已購':'購買活動禮包',()=>ask('活動禮包','使用 480 藍鑽購買下列物品？'+list,()=>{
+    if(d.eventPack)return say('活動期間限購 1 次')
+    if(!Number.isSafeInteger(d.diamonds)||d.diamonds<480)return say('藍鑽不足')
+    const bag={...d.bag}
+    for(const [k,n] of Object.entries(eventPack))if(!give(k,n,bag))return say('背包空間不足')
+    const prev=d.bag;d.eventPack=true;d.bag=bag;d.diamonds-=480
+    if(!save()){delete d.eventPack;d.bag=prev;d.diamonds+=480;return say('存檔失敗，未扣款')}
+    show('商城');say('已放入背包')
+   }),event)
+   if(d.eventPack)buy.disabled=true
+   else if(!Number.isSafeInteger(d.diamonds)||d.diamonds<480){buy.disabled=true;const hint=document.createElement('span');hint.textContent='藍鑽不足 · 還差 '+(480-(d.diamonds||0))+' 顆';event.append(hint)}
    for(const [k,n] of Object.entries(pack))card(k,k+' ×'+n)
   }else if(section==='藍鑽充值'){
    line('充值方案待定')

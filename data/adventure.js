@@ -13,7 +13,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  const zones=names.map((n,i)=>i?wildZone(i):{zone:villageRoot,solids:village.solids})
  const maxHP=()=>Math.round(Azure.hp(d.level)*(d.job===0&&learned()?1.12:1)),maxMP=()=>Math.round(Azure.mp(d.level)*(d.job===3&&learned()?1.12:1))
  const actors=names.map(()=>[])
- let area=0,hp=d.hp,mp=d.mp,target=null,cd=0,wind=0,hit=null,skill=false,skillCD=0
+ let arena=null,area=0,hp=d.hp,mp=d.mp,target=null,cd=0,wind=0,hit=null,skill=false,skillCD=0
  let timer=0,stage=0,notice=0,guard=0,safe=0,job=d.job,female=d.female,rooted=0,guardCD=0,range=0
  const marks=markerLayer(camera,hero)
  let approach=null,chain=0,remaining=0
@@ -114,6 +114,9 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   zones.forEach(({zone},i)=>zone.visible=i===area)
   scene.fog.color.setHex([0xe4e7e8,0xeac7c7,0x294562,0xbcdeaa,0xffcca1,0xc3e5ff,0x3d3656,0x59343d][area])
   sky.material.uniforms.storm.value=[2,6,7].includes(area)?1:0
+  const theme=area===2?zones[2].zone.userData.theme(StarStore.day()):null
+  sky.material.uniforms.night.value.setHex(theme?theme.sky:0x13152e,T.LinearSRGBColorSpace);if(theme)scene.fog.color.setHex(theme.fog)
+  arena=theme
   document.querySelector('h1').textContent=names[area]
   $('back').hidden=$('strike').hidden=$('skill').hidden=$('defend').hidden=!area
   travel(id);d.zone=id;if(!d.visits.includes(id))d.visits.push(id);if(restore&&d.loc&&free(...d.loc))p.set(d.loc[0],0,d.loc[1]);hero.rotation.y=0;safe=id?2:0
@@ -127,7 +130,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   }
   sync()
   if(id===2)target=actors[2][0]
-  msg(id===2?'深海海妖王 · 看地面紅圈閃避':'出生保護 2 秒 · 點選怪物即追擊')
+  msg(id===2?'深海海妖王 · '+arena.name+'競技場 · 看地面紅圈閃避':'出生保護 2 秒 · 點選怪物即追擊')
  }
  const open=()=>new Date().getHours()===20
  function confirm(id){
@@ -611,5 +614,5 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  if(sessionStorage.getItem('star.picker'))sys.logout()
  addEventListener('pagehide',sync)
  addEventListener('visibilitychange',()=>{if(document.hidden)sync()})
- return {tick,select,manual,sys,api,get paused(){return !!sys.current()},get speed(){return haste>0||job===1&&learned()?1.25:1},get zone(){return area},get solids(){return zones[area].solids},get target(){return target},get hp(){return hp},get gold(){return d.gold},get locked(){return rooted>0||wind>0},actors,warning}
+ return {tick,select,manual,sys,api,get paused(){return !!sys.current()},get speed(){return haste>0||job===1&&learned()?1.25:1},get arena(){return arena},get zone(){return area},get solids(){return zones[area].solids},get target(){return target},get hp(){return hp},get gold(){return d.gold},get locked(){return rooted>0||wind>0},actors,warning}
 }

@@ -34,9 +34,10 @@ function hunting(ui){
   d.diamonds??=0
   if(d.huntDate!==key){
    if(!d.huntDate)d.previousHunt={daily:d.daily,turns:d.turns,today:d.today}
-   d.huntDate=key;d.turns=0;d.huntGems=0;d.daily=0;d.hunt=null
+   d.huntDate=key;d.turns=0;d.huntGems=0;d.daily=0;d.hunt=null;d.chests=[]
   }
   d.huntGems??=Math.min(20,d.turns*2)
+  d.chests??=[]
   if(d.hunt?.targets?.length>1){
    const t=d.hunt.targets[0];t.kills=Math.min(25,d.daily);d.daily=t.kills
    Object.assign(d.hunt,{targets:[t],type:t.name,n:25})
@@ -84,7 +85,21 @@ function hunting(ui){
    const el=document.createElement('span');itemIcon(el,k);el.append(k+' ×'+v);prizes.append(el)
   }
   const boxes=line('');boxes.className='chestStrip'
-  for(let i=0;i<3;i++){const span=document.createElement('span');span.textContent='未領取';boxes.append(span)}
+  // 活躍值：每完成 1 次討伐 +3，上限 60。三箱強化石 2、2、6，武器與防具各半。
+  const active=Math.min(60,turn*3)
+  for(const [i,need,each] of [[0,20,1],[1,40,1],[2,60,3]]){
+   const taken=d.chests.includes(i),ready=!taken&&active>=need
+   const span=document.createElement('span');span.textContent=need+' · '+(taken?'已領取':ready?'可領取':'未領取');boxes.append(span)
+   if(!ready)continue
+   span.className='ready';span.setAttribute('role','button');span.tabIndex=0
+   span.onclick=()=>{
+    reset()
+    if(key!==d.huntDate||d.chests.includes(i)||d.turns*3<need)return show(elder?'村長':'任務','每日')
+    if(grant({武器石:each,防具石:each},()=>d.chests.push(i))){show(elder?'村長':'任務','每日');say('武器石 ×'+each+'　防具石 ×'+each)}
+   }
+   span.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();span.onclick()}}
+  }
+  line('活躍 '+active+' / 60')
   if(turn>=20)return line('今日委託已完成')
   if(!q){
    if(!elder){

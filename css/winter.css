@@ -42,6 +42,8 @@ body .skillArt{background-image:url(../assets/winter-skills.webp);background-siz
 .chestStrip span:before{content:'';display:block;width:70px;height:48px;background:center/300% 100% url(../assets/chests.webp)}
 .chestStrip span:first-child:before{background-position:left}
 .chestStrip span:last-child:before{background-position:right}
+.chestStrip span.ready{cursor:pointer;color:#fff;text-shadow:0 0 8px #ffd66b}
+.chestStrip span.ready:before{filter:drop-shadow(0 0 8px #ffd66b)}
 body #console:is([data-view=郵件],[data-view=信箱]){width:min(560px,94vw);height:min(420px,85vh);inset:50% auto auto 50%;transform:translate(-50%,-50%);background:linear-gradient(125deg,#41281c,#190e0a);border:4px double #e5bd76;color:#ffedbc}
 body #wheel{inset:auto auto 8px 50%;transform:translateX(-50%);width:max-content;height:auto;display:flex;gap:5px}
 body #wheel button:nth-child(n){position:relative;inset:auto;transform:none;border:2px solid #e2bd7a;box-shadow:0 0 0 2px #182340,0 3px 8px #000b}

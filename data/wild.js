@@ -103,13 +103,32 @@ function wildZone(id){
    solids.push({x,z,w:1.14,d:1.05})
   }
  }
+ const painted=[]
  for(const [k,arr] of batch){
   const geo=k==='box'?new T.BoxGeometry():k==='pillar'?new T.CylinderGeometry(.72,1,1,12):new T.DodecahedronGeometry(1)
   const mesh=new T.InstancedMesh(geo,new T.MeshStandardMaterial({roughness:.74}),arr.length),o=new T.Object3D()
   arr.forEach(({c,x,y,z,w,h,d,ry,rz},i)=>{
    o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,ry,rz);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new T.Color(c))
   })
-  mesh.castShadow=mesh.receiveShadow=true;zone.add(mesh)
+  mesh.castShadow=mesh.receiveShadow=true;zone.add(mesh);if(boss)painted.push([mesh,arr])
+ }
+ if(boss){
+  // 世界 BOSS 競技場三主題（定案：深海、熔火、雷霆），同一場地換色。
+  const roles=[base,0x52556a,0x716474,0x70627b,0x454052,0x39394a,0x987655,0xb88555,0x52bcea,0x474662,0x99cbd9,0xeeeecc]
+  const themes=[
+   {name:'深海',fog:0x123a66,sky:0x0c2a52,light:0x88c8ff,glow:0x4fc8ff,colors:[0x14324f,0x465a7a,0x6078a0,0x6a82a8,0x34466a,0x283858,0x7890b8,0x9ab4d8,0x5fd0ff,0x2c3e66,0x4a78c0,0xb8e0ff]},
+   {name:'熔火',fog:0x4a140c,sky:0x2c0a08,light:0xffa070,glow:0xff7a1e,colors:[0x2a100c,0x3c2a2c,0x50332f,0x5a3830,0x382026,0x2c181c,0x8a4a2a,0xb86a38,0xff5a28,0x341a1a,0x8a2e22,0xff9a4a]},
+   {name:'雷霆',fog:0x2a2050,sky:0x181234,light:0xc0a8ff,glow:0xb58cff,colors:[0x1c1534,0x494268,0x615690,0x6c619c,0x352c55,0x2a2346,0x8a7ab0,0xb0a0d8,0xc48cff,0x2e2750,0x6f55b0,0xd6c4ff]}]
+  const glow=new T.MeshBasicMaterial({transparent:true,opacity:.85,side:T.DoubleSide,depthWrite:false})
+  for(const [a,b] of [[23.5,24.2],[24.6,24.75]]){const ring=new T.Mesh(new T.RingGeometry(a,b,128),glow);ring.rotation.x=-Math.PI/2;ring.position.y=.06;zone.add(ring)}
+  for(let i=2;i<48;i+=4){const a=i*Math.PI/24,c=new T.Mesh(new T.OctahedronGeometry(1),glow);c.scale.set(.5,1.15,.5);c.position.set(Math.sin(a)*9.6,6.8,Math.cos(a)*9.6);zone.add(c)}
+  const color=new T.Color()
+  zone.userData.theme=n=>{
+   const t=themes[n%themes.length];glow.color.setHex(t.glow)
+   for(const [mesh,arr] of painted){arr.forEach((o,i)=>{const r=roles.indexOf(o.c);mesh.setColorAt(i,color.setHex(r<0?o.c:t.colors[r]))});mesh.instanceColor.needsUpdate=true}
+   return t
+  }
+  zone.userData.theme(0)
  }
  return {zone,solids}
 }

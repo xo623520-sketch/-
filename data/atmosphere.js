@@ -76,11 +76,12 @@ function atmosphere(scene,hero,game,sun){
  let prev=-1
  return t=>{
   const id=[0,1,2,1,0,1,2,2][game.zone]
-  if(id!==prev){
-   prev=id;sun.intensity=[2.45,3.15,1.25][id];sun.color.setHex([0xffc584,0xffe8c6,0x88b8ff][id])
+  if(game.zone!==prev){
+   prev=game.zone;sun.intensity=[2.45,3.15,1.25][id];sun.color.setHex([0xffc584,0xffe8c6,0x88b8ff][id])
    scene.fog.density=[.021,.032,.037][id]
    sparks.material.color.setHex([0xffc38b,0xffbcd9,0x81dcff][id])
    focus.color.setHex([0xffc183,0xffdcad,0x84bdff][id])
+   const a=game.arena;if(a){sun.color.setHex(a.light);sparks.material.color.setHex(a.glow);focus.color.setHex(a.light)}
   }
 
   focus.position.copy(hero.position);focus.position.y=3.6;focus.position.z+=1.65
