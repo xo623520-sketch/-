@@ -110,6 +110,22 @@ function entrance(pick=false,online=new Map()){
   const input=node('input',panel);input.placeholder='角色名稱';input.maxLength=12;input.autocomplete='off'
   action(panel,'創建角色',()=>login(input.value.trim(),job,!!sex,true,error),'primary')
   const back=action(panel,'✕',()=>roster(true),'back');back.setAttribute('aria-label','返回選角')
+  // 花影櫻扇：先展示人物，技能定案前不開放創建。
+  const picks=panel.querySelector('.classPick'),create=panel.querySelector('.primary')
+  const soon=action(picks,'花影',()=>{
+   hero.className='portrait flower'
+   picks.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===soon)))
+   heading.textContent='花影';intro.textContent='花影櫻扇　·　尚未開放';bio.textContent='花影　·　尚未開放';kit.replaceChildren()
+   panel.querySelectorAll('.sexPick button').forEach(b=>b.disabled=true)
+   input.disabled=create.disabled=true;create.textContent='尚未開放'
+  },'soon')
+  const soonFace=document.createElement('i');soonFace.className='face face5';soonFace.setAttribute('aria-hidden','true');soon.prepend(soonFace)
+  node('small',soon,'尚未開放')
+  picks.querySelectorAll('button:not(.soon)').forEach(b=>b.addEventListener('click',()=>{
+   hero.classList.remove('flower');soon.setAttribute('aria-pressed','false')
+   panel.querySelectorAll('.sexPick button').forEach((x,i)=>x.disabled=i===1&&job===4)
+   input.disabled=create.disabled=false;create.textContent='創建角色'
+  }))
  }
  if(pick)roster(true);else cover()
 }

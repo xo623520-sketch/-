@@ -124,15 +124,16 @@
 #entry.making .classPick button{flex:1 1 0;display:flex;align-items:center;gap:8px;min-height:0;padding:1px 3px;font-size:clamp(14px,4.6vh,22px);letter-spacing:.2em}
 #entry.making .classPick button[aria-pressed=true]{background:linear-gradient(90deg,#1e4fb0,#3f7fe0);border-color:#ffd783}
 #entry.making .classPick .face{display:block;position:relative;flex:none;height:100%;aspect-ratio:1;overflow:hidden;border:1px solid #d3ac58;border-radius:6px;background:#16324f}
-#entry.making .classPick .face::before{content:'';position:absolute;inset:0;background:url(../assets/ui/faces.webp) 0 0/500% 200% no-repeat}
-#entry.making .classPick .face1::before{background-position:25% 0}
-#entry.making .classPick .face2::before{background-position:50% 0}
-#entry.making .classPick .face3::before{background-position:75% 0}
-#entry.making .classPick .face4::before{background-position:100% 0}
+#entry.making .classPick .face::before{content:'';position:absolute;inset:0;background:url(../assets/ui/faces.webp) 0 0/600% 200% no-repeat}
+#entry.making .classPick .face1::before{background-position:20% 0}
+#entry.making .classPick .face2::before{background-position:40% 0}
+#entry.making .classPick .face3::before{background-position:60% 0}
+#entry.making .classPick .face4::before{background-position:80% 0}
+#entry.making .classPick .face5::before{background-position:100% 0}
 #entry.making .classPick.girls .face0::before{background-position:0 100%}
-#entry.making .classPick.girls .face1::before{background-position:25% 100%}
-#entry.making .classPick.girls .face2::before{background-position:50% 100%}
-#entry.making .classPick.girls .face3::before{background-position:75% 100%}
+#entry.making .classPick.girls .face1::before{background-position:20% 100%}
+#entry.making .classPick.girls .face2::before{background-position:40% 100%}
+#entry.making .classPick.girls .face3::before{background-position:60% 100%}
 #entry.making .choices>.sexPick{left:2%;bottom:4%;width:19%;height:14%;display:flex;gap:6px}
 #entry.making .sexPick button{min-height:0;font-size:clamp(13px,4vh,20px)}
 #entry.making .sexPick button[aria-pressed=true]{background:linear-gradient(#3f7fe0,#163a86)}
@@ -160,3 +161,6 @@
 #console .roleView .stat b{color:#ffe08a}
 #console #page .roleView>.kingBottom{grid-column:3;grid-row:2;display:flex;gap:6px;justify-content:center}
 #console #page .roleView>.kingBottom button{margin:0;min-height:0;font-size:12px;padding:3px 8px}
+#entry.making .classPick .soon small{margin-left:auto;font-size:clamp(9px,2.4vh,13px);letter-spacing:0;color:#ffd783;white-space:nowrap}
+#entry.making .portrait.flower{background:url(../assets/flower-full.webp) center bottom/contain no-repeat;border-radius:0}
+#entry.making .primary:disabled{filter:grayscale(.8);opacity:.75}
