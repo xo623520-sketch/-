@@ -66,3 +66,18 @@
 #console #page:has(.chestStrip)>p.chestStrip{order:5;padding:2px}
 #console #page:has(.chestStrip) .chestStrip span:before{width:clamp(48px,15vh,80px);height:clamp(32px,10.5vh,56px);margin:0 auto}
 #console #page:has(.chestStrip)>button:last-child{order:6}
+
+/* 信箱：左分類、右信紙，下方全部領取 */
+#console.cream[data-view=郵件]:not(#x) #page{display:grid;grid-template-columns:minmax(108px,19%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:4px 8px;padding:6px 10px}
+#console.cream[data-view=郵件]:not(#x) #page>.cats{grid-column:1;grid-row:1/span 2;height:100%;min-height:0;gap:6px}
+#console.cream[data-view=郵件]:not(#x) .cats button{min-height:clamp(34px,11vh,56px);position:relative}
+#console.cream:not(#x) .cats button.dot::before{content:'';position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#e0392c;box-shadow:0 0 0 1px #ffe9ad}
+#console.cream:not(#x) .letter{grid-column:2;display:flex;flex-direction:column;align-items:stretch;min-height:0;overflow:auto;padding:4px 18px;border:2px solid #d3b066;border-radius:8px;background:linear-gradient(#fffaf0e8,#fff3dce8),url(../assets/ui/paper.webp) center/cover;text-align:left}
+#console.cream:not(#x) .letter>*{margin:2px 0;flex:none}
+#console.cream:not(#x) .letter h3{text-align:center;color:#14356f;font-size:clamp(17px,5.5vh,28px);letter-spacing:.2em;border-bottom:1px solid #c9a253;padding-bottom:2px}
+#console.cream:not(#x) .letter p{white-space:pre-line;line-height:1.5;font-size:clamp(12px,3.4vh,17px)}
+#console.cream:not(#x) .letter .files{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#console.cream:not(#x) .letter .files span{padding:2px 12px;border:1px solid #c9a253;border-radius:12px;background:#fff}
+#console.cream:not(#x) #page .letter>button{align-self:flex-end;margin-top:auto;padding:4px 40px;border-image:url(../assets/ui/cream-buy.webp) 12 30 fill/9px 20px;color:#fff3cf}
+#console.cream:not(#x) .mailList{display:flex;gap:4px;overflow-x:auto}
+#console.cream:not(#x) #page>.claimAll{grid-column:2;justify-self:center;margin:0;padding:4px 60px;border-image:url(../assets/ui/cream-buy.webp) 12 30 fill/9px 20px;color:#fff3cf;font-size:clamp(14px,4vh,20px)}

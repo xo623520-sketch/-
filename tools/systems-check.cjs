@@ -15,7 +15,7 @@ module.exports=async({evaluate,snapshot})=>{
   const qty=d.bag['紅藥水']
   ui.show('商店','雜貨商人');click('石頭');click('購買');assert(d.gold===42000&&d.bag.武器石===7,'商店')
   ui.show('簽到');click('簽到領取');assert(d.sign.length===1&&!document.querySelector('#page').innerText.includes('簽到領取'),'簽到')
-  ui.show('郵件');click('一鍵領取');const after=d.gold;click('一鍵領取')
+  ui.show('郵件');click('全部領取');const after=d.gold;click('全部領取')
   assert(d.gold===after&&d.bag['紅藥水']===qty+5,'郵件')
   ui.close()
   assert(!free(10,34)&&free(0,34)&&free(-29,34)&&free(29,34),'水道')

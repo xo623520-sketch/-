@@ -2,7 +2,7 @@
 // 同一來源、同瀏覽器之分頁測試。真連線的身分、經驗分配與郵件必須由伺服器裁定。
 function localHall(ui){
  const {d,save,day,valid,list,classes}=StarStore
- const {game,say,line,btn,field,row,show,ask}=ui
+ const {game,say,line,btn,field,row,show,ask,box}=ui
  const bus=typeof BroadcastChannel==='function'?new BroadcastChannel('star.party.v2'):null
  const online=new Map(),messages=[],me=d.name
  let leader='',invite='',channel='全服',to='',rank='等級',last=0
@@ -137,6 +137,7 @@ function localHall(ui){
   all.forEach((a,i)=>line((i+1)+'　'+a.name+'　'+classes[a.job]+' Lv.'+a.level+'　'+value(a)))
   line('我的名次　'+(all.findIndex(a=>a.name===me)+1))
  }
+ let mailKind='系統信件',mailPick=0
  function inbox(){
   d.mail=d.mail.filter(m=>m.end>=day())
   function claim(m){
@@ -144,15 +145,31 @@ function localHall(ui){
    if(m.item&&!StarStore.give(m.item,m.qty))return say('背包已滿')
    d.gold+=m.gold||0;m.taken=m.read=true
   }
-  btn('一鍵領取',()=>{d.mail.forEach(claim);show('郵件')})
-  for(const m of d.mail){
-   const r=row((m.read?'':'● ')+m.title+'　剩 '+(m.end-day())+' 天')
-   btn('閱讀',()=>{m.read=true;show('郵件')},r)
-   if(m.read)line(m.text+'　'+(m.item||'')+' ×'+m.qty+'　$'+m.gold)
-   if(!m.taken)btn('領取',()=>{claim(m);show('郵件')},r)
-   else btn('刪除',()=>{d.mail=d.mail.filter(x=>x!==m);show('郵件')},r)
+  // 版面依定案圖：左側信件分類，右側信紙。分類依信件的 kind，未標示者為系統信件。
+  document.getElementById('topic').textContent='信箱'
+  const kindOf=m=>m.kind||'系統信件'
+  const cats=box('cats')
+  for(const k of ['系統信件','活動獎勵','維護補償']){
+   const fresh=d.mail.some(m=>kindOf(m)===k&&!m.taken)
+   const tab=btn(k,()=>{mailKind=k;mailPick=0;show('郵件')},cats,k===mailKind)
+   if(fresh)tab.classList.add('dot')
   }
-  line('系統郵件 · 寄信待伺服器開放')
+  const letter=box('letter'),mails=d.mail.filter(m=>kindOf(m)===mailKind)
+  const put=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;letter.append(el);return el}
+  put('h3',mailKind)
+  const m=mails[Math.min(mailPick,mails.length-1)]
+  if(mails.length>1){const list=box('mailList',letter);mails.forEach((x,i)=>btn((x.taken?'':'● ')+x.title,()=>{mailPick=i;show('郵件')},list,x===m))}
+  if(!m)put('p','目前沒有信件。')
+  else{
+   m.read=true
+   put('strong',m.title+'　剩 '+(m.end-day())+' 天')
+   put('p',m.text,'body')
+   const files=put('p','附件獎勵：','files')
+   for(const t of [m.item&&m.item+' × '+m.qty,m.gold&&'金幣 × '+m.gold])if(t){const chip=document.createElement('span');chip.textContent=t;files.append(chip)}
+   if(!m.taken)btn('領取',()=>{claim(m);show('郵件')},letter)
+   else btn('刪除',()=>{d.mail=d.mail.filter(x=>x!==m);show('郵件')},letter)
+  }
+  btn('全部領取',()=>{d.mail.forEach(claim);show('郵件')}).className='claimAll'
  }
  function support(){
   line('蒼藍幻想　1 服 · 櫻花噴泉試玩版\n目前為單機存檔，請勿輸入密碼或個人資料。')
