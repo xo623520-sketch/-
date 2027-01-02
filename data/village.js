@@ -129,7 +129,8 @@ function buildVillage(scene){
   if(!lit)return
   const l=new T.PointLight(0xff9c47,12,7);l.position.set(X,2.8,Z);scene.add(l)
  }
- const slots={'12,0.4':['tea',9,Math.PI/2],'-12,0.4':['tea',9,Math.PI/2],'-11,50':['chief',11],'-79.8,90.5':['weapon',9]}
+ const C=['houseC',8.6,Math.PI/2]
+ const slots={'12,0.4':['tea',9,Math.PI/2],'-12,0.4':C,'-7,-9':C,'9,11':C,'-11,25':C,'11,41':C,'-11,50':['chief',11],'-79.8,90.5':['weapon',9]}
  house(-7,-9,0,0xa13f33);house(7,-9,0,0x364569)
  house(-12,.4,Math.PI/2,0x9c3f36);house(12,.4,-Math.PI/2,0x376066)
  house(-9,11,Math.PI,0x483d69);house(9,11,Math.PI,0x923b31)
