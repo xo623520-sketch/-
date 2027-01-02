@@ -21,7 +21,8 @@ function azureMarket(ui){
  }
  function mall(){
   line('金幣 '+d.gold.toLocaleString()+'　◆ '+d.diamonds.toLocaleString()+' 藍鑽')
-  for(const s of ['精選禮包','道具','擴充','限時特惠','藍鑽充值'])btn(s,()=>{section=s;show('商城')},null,s===section)
+  const cats=box('cats')
+  for(const s of ['精選禮包','道具','擴充','限時特惠','藍鑽充值'])btn(s,()=>{section=s;show('商城')},cats,s===section)
   const grid=box('shelf')
   function card(k,label){
    const el=box('product',grid);itemIcon(el,k)

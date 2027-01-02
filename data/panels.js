@@ -17,9 +17,6 @@ function arrangePanel(t,ui){
    else if(n.matches('p')||n.textContent==='整理')base.append(n)
    else left.append(n)
   }
-  left.hidden=true;frame.classList.add('bagFold')
-  const toggle=btn('分類',()=>{left.hidden=!left.hidden;frame.classList.toggle('bagFold',left.hidden);toggle.setAttribute('aria-expanded',String(!left.hidden))},nav)
-  toggle.setAttribute('aria-expanded','false');nav.prepend(toggle)
   right.id='detail31'
   const first=center.querySelector('button.item')
   if(first)first.click();else right.textContent='此分類沒有物品'

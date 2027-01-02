@@ -134,8 +134,8 @@ function ledger(ui){
   if(filter==='全部'&&!vault)for(let i=entries.length;i<40;i++)box('item empty',grid)
  }
  function bag(){
-  line('金幣 '+d.gold.toLocaleString()+'　背包 '+Object.keys(d.bag).length+'/40')
-  for(const f of ['全部','裝備','消耗','材料'])btn(f,()=>{filter=f;show('背包')},null,filter===f)
+  line('金幣 '+d.gold.toLocaleString());line('容量 '+Object.keys(d.bag).length+' / 40')
+  for(const f of ['全部','裝備','消耗','材料'])btn(f==='消耗'?'道具':f,()=>{filter=f;show('背包')},null,filter===f)
   btn('整理',()=>{d.bag=Object.fromEntries(Object.entries(d.bag).sort(([a],[b])=>(label(a)+a).localeCompare(label(b)+b,'zh-TW')));show('背包')})
   items(d.bag,false)
  }
@@ -158,8 +158,9 @@ function ledger(ui){
   if(game.zone)return line('商店限村莊使用。')
   line('金幣 $'+d.gold.toLocaleString())
   if(merchant==='雜貨商人'){
-   for(const s of ['全部','藥水','卷軸','道具','石頭'])btn(s,()=>{category=s;store=merchant;show('商店')},null,store===merchant&&category===s)
-   for(const s of ['出售','回購'])btn(s,()=>{store=s;show('商店')},null,s===store)
+   const cats=box('cats')
+   for(const s of ['全部','藥水','卷軸','道具','石頭'])btn(s,()=>{category=s;store=merchant;show('商店')},cats,store===merchant&&category===s)
+   for(const s of ['出售','回購'])btn(s,()=>{store=s;show('商店')},cats,s===store)
   }
   if(merchant==='武器商人')btn('鍛造與強化',()=>show('裝備'))
   if(store==='回購'){

@@ -37,7 +37,7 @@ function kingdomSystems(game){
  function show(t,arg){
   if(title==='選擇角色'&&t!==title)return
   if(!views[t]||!$('talk').hidden)return
-  $('chatSize')?.remove();g.sync();title=t;panel.dataset.view=t;panel.hidden=false;clear();$('topic').textContent=t
+  $('chatSize')?.remove();g.sync();title=t;panel.dataset.view=t;panel.classList.toggle('cream',['背包','商店','商城'].includes(t));panel.hidden=false;clear();$('topic').textContent=t
   $('tabs').replaceChildren()
   const single=['村長','商店','選擇角色'].includes(t)
   $('sections').hidden=single;$('sections').setAttribute('aria-expanded','false')
