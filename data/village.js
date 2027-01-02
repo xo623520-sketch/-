@@ -285,9 +285,9 @@ function buildVillage(scene){
   add(gem,0x517044,x,.15,z,.34,.28,.37)
   add(gem,i%2?0xffbf68:0xf8abb1,x,.39,z,.127,.13,.12)
  }
- const fountain=model('fountain'),reach=fountain?2.65:2.32
- solids.push({x:0,z:0,w:reach,d:reach,round:true,high:4.5})
- if(fountain){put(fountain,0,0,0,0,5.8,7.6,5.8);skip=true}
+ const fountain=model('fountain')
+ solids.push({x:0,z:0,w:2.32,d:2.32,round:true,high:4.5})
+ if(fountain){put(fountain,0,0,0,0,5.3,7.6,5.3);skip=true}
  tube(stone,0,.24,0,2.54,.5,2.39,24);tube(0xd7c0a7,0,.6,0,2.42,.27,2.55,24)
  tube(0x2997b1,0,.76,0,2.22,.12,2.22,32)
  tube(stone,0,1.41,0,.65,1.39,.32);tube(bronze,0,2.16,0,.54,.3,1.32,20)
@@ -371,7 +371,7 @@ function buildVillage(scene){
   for(let i=0;i<100;i++){
    const a=i*Math.PI/10,u=(i*.373+t*1.4)%1
    // 立體噴泉：水從中層大盆邊緣落入下方水池。
-   const from=fountain?1.01:1.21,out=from+u*.77,h=fountain?2.53+.35*u-2.22*u*u:2.36+.22*u-1.76*u*u
+   const from=fountain?.93:1.21,out=from+u*.77,h=fountain?2.53+.35*u-2.22*u*u:2.36+.22*u-1.76*u*u
    dot.position.set(Math.cos(a)*out,h,Math.sin(a)*out)
    dot.scale.set(.045,.075,.045);dot.updateMatrix();spray.setMatrixAt(i,dot.matrix)
   }
