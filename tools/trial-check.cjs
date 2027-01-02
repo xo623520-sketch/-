@@ -123,7 +123,7 @@ module.exports=async({send,evaluate,snapshot})=>{
  for(const [width,height] of [[844,390],[915,412],[667,375],[390,844],[1280,720]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true})
   await run(()=>{
-   const boxes=[...document.querySelectorAll('header,aside,#location,#squad,#dock,#enemy,#hud,#pad,#wheel button,#quick,#tracker,#radar,#openChat')].filter(e=>e.offsetWidth).map((e,i)=>[e.id||e.tagName+i,e.getBoundingClientRect()])
+   const boxes=[...document.querySelectorAll('header,aside,#location,#squad,#dock,#enemy,#hud,#pad,#wheel button,#quick,#tracker,#radar,#openChat,#chatbox')].filter(e=>e.offsetWidth).map((e,i)=>[e.id||e.tagName+i,e.getBoundingClientRect()])
    for(const [name,b] of boxes){
     if(b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight)throw Error('超出畫面 '+innerWidth+' '+name+' '+JSON.stringify(b))
     for(const [id,r] of boxes)if(name!==id&&b.left<r.right&&r.left<b.right&&b.top<r.bottom&&r.top<b.bottom)throw Error('HUD 重疊 '+innerWidth+' '+name+' '+id)

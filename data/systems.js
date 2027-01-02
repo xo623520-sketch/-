@@ -304,7 +304,7 @@ function kingdomSystems(game){
  $('face').onclick=()=>show('角色')
  $('config').onclick=()=>show('設置')
  $('book').onclick=$('more').onclick=()=>{show('背包');if(title==='背包'&&!panel.classList.contains('expanded'))$('sections').click()}
- $('team').onclick=()=>show('組隊')
+ $('team').onclick=$('partyOpen').onclick=()=>show('組隊')
  new ResizeObserver(()=>{
   if(title==='聊天'&&!panel.hidden&&panel.offsetWidth)o.chatSize=[panel.offsetWidth,panel.offsetHeight]
  }).observe(panel)

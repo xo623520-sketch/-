@@ -7,8 +7,39 @@ function localHall(ui){
  const online=new Map(),messages=[],me=d.name
  let leader='',invite='',channel='全服',to='',rank='等級',last=0
  const party=document.getElementById('party')
- function send(type,extra={}){bus?.postMessage({type,name:me,leader,zone:game.zone,x:game.p.x,z:game.p.z,hp:game.hp,max:Azure.hp(d.level),...extra})}
- function note(text){messages.push(text);if(messages.length>60)messages.shift();if(ui.current()==='聊天')show('聊天')}
+ function send(type,extra={}){bus?.postMessage({type,name:me,leader,job:d.job,female:!!d.female,level:d.level,zone:game.zone,x:game.p.x,z:game.p.z,hp:game.hp,max:Azure.hp(d.level),...extra})}
+ function note(text){messages.push(text);if(messages.length>60)messages.shift();if(ui.current()==='聊天')show('聊天');dock()}
+ // 主畫面常駐聊天窗：綜合顯示全部，發話預設到全服
+ const chatbox=document.getElementById('chatbox'),log=document.getElementById('chatLog'),entry=document.getElementById('chatInput')
+ let view='綜合'
+ function dock(){
+  log.replaceChildren(...messages.filter(s=>view==='綜合'||s.startsWith('['+(view==='世界'?'全服':view)+']')).slice(-5).map(s=>{
+   const p=document.createElement('p'),tag=document.createElement('b'),m=s.match(/^\[(.+?)\]/)
+   if(!m){p.textContent=s;return p}
+   tag.textContent=m[0];tag.dataset.channel=m[1];p.append(tag,s.slice(m[0].length));return p
+  }))
+  if(!log.childElementCount)log.textContent='暫無訊息'
+ }
+ function speak(text){
+  text=text.trim().slice(0,100)
+  if(!text)return false
+  const c=view==='隊伍'?'隊伍':'全服'
+  if(c==='隊伍'&&!leader){say('尚未組隊');return false}
+  send('chat',{channel:c,to:'',text});note('['+c+'] '+me+'　'+text);return true
+ }
+ for(const b of document.querySelectorAll('#chatTabs [data-view]'))b.onclick=()=>{
+  view=b.dataset.view;document.querySelectorAll('#chatTabs [data-view]').forEach(el=>el.classList.toggle('on',el===b));entry.disabled=view==='系統';dock()
+ }
+ for(const b of document.querySelectorAll('#chatQuick [data-say]'))b.onclick=()=>speak(b.dataset.say)
+ const submitDock=()=>{if(speak(entry.value))entry.value=''}
+ document.getElementById('chatSend').onclick=submitDock
+ entry.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')submitDock()}
+ const fold=v=>document.body.classList.toggle('chatFolded',v)
+ document.getElementById('chatFold').onclick=()=>fold(true)
+ document.getElementById('openChat').addEventListener('click',()=>fold(false))
+ document.getElementById('chatFull').onclick=document.getElementById('chatMore').onclick=()=>show('聊天')
+ document.getElementById('invite').onclick=()=>show('好友')
+ dock()
  let offline=false
  function leave(){if(!offline)send('bye');offline=true;clearInterval(pulse)}
  function heartbeat(){
@@ -19,13 +50,17 @@ function localHall(ui){
   if(leader&&leader!==me&&!online.has(leader))leader=''
   send('here')
   party.replaceChildren()
-  const members=[{name:me,hp:game.hp,max:Azure.hp(d.level)},...[...online.values()].filter(o=>leader&&o.leader===leader)]
+  const members=[{name:me,hp:game.hp,max:Azure.hp(d.level),job:d.job,female:d.female,level:d.level},...[...online.values()].filter(o=>leader&&o.leader===leader)]
   for(const member of members){
-   const row=document.createElement('div'),bar=document.createElement('progress')
-   row.textContent=member.name+'　'+Math.ceil(member.hp)+' HP'
+   const row=document.createElement('div'),face=document.createElement('i'),name=document.createElement('span'),bar=document.createElement('progress')
+   row.className='member';face.className='avatar';showHero(face,member.job||0,member.female)
+   name.textContent=member.name+(member.level?' Lv.'+member.level:'')
    bar.max=member.max||100;bar.value=member.hp
-   row.append(bar);party.append(row)
+   const hp=document.createElement('small');hp.textContent=Math.ceil(member.hp)+' HP'
+   row.append(face,name,hp,bar);party.append(row)
   }
+  document.getElementById('partyCount').textContent=members.length+'/5'
+  if(members.length<5){const slot=document.createElement('button');slot.className='recruit';slot.textContent='＋ 招募隊員';slot.onclick=()=>show('組隊');party.append(slot)}
  }
  if(bus)bus.onmessage=e=>{
   const o=e.data,n=o?.name
