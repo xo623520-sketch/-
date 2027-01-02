@@ -144,7 +144,8 @@ function buildVillage(scene){
  function tree(x,z,pink=false,k=1){
   solids.push({x,z,w:.46*k,d:.46*k,round:true,high:7*k})
   // 櫻花改用花叢樹冠；原本的幾何樹照跑一次，讓亂數排列不變。
-  if(pink){decor.sakura(x,z,k*.95);skip=true}
+  // 村內街區的綠樹也改用櫻花，貼近定案圖；外圍維持原樣。
+  if(pink||(Math.abs(x)<60&&z>-30&&z<75)){decor.sakura(x,z,k*.95);skip=true}
   crown(x,z,pink,k);skip=false
  }
  function crown(x,z,pink,k){
@@ -363,6 +364,19 @@ function buildVillage(scene){
    tree(x,z+8,true,1.2)
   }
  }
+ // 市集攤位：靠主街擺放，位置和既有建物、樹、人物錯開。
+ const stall=model('stall')
+ if(stall)for(const [x,z] of [[5.4,0],[-5.4,0],[5.4,27.5],[-5.4,27.5]]){
+  put(stall,x,0,z,-Math.sign(x)*Math.PI/2,3.4);rect(x,z,2.2,3.4)
+ }
+ // 牌坊立在南側主街，柱子在街道兩旁，中間照常通行；匾額由程式寫字。
+ const paifang=model('paifang')
+ if(paifang)for(const [z,text] of [[17,'櫻見通'],[45,'初見村']]){
+  put(paifang,0,0,z,0,9);rect(-2.8,z,1.1,1.1);rect(2.8,z,1.1,1.1);decor.plaque(text,0,5.5,z+.4,2.3,.78);decor.plaque(text,0,5.5,z-.6,2.3,.78,Math.PI)
+ }
+ // 水井放在主街東側空地。
+ const well=model('well')
+ if(well){put(well,8.6,0,17.6,-Math.PI/2,2.8);rect(8.6,17.6,2.3,2.4)}
  const spray=new T.InstancedMesh(gem,new T.MeshBasicMaterial({color:0xa6f5ff}),100)
  const dot=new T.Object3D()
  scene.add(spray)

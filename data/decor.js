@@ -99,8 +99,10 @@ function villageDecor(group){
  }
  function box(w,h,d,x,y,z,m=wood){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o}
  function sign(text,x,y,z,w,h,bg,fg,vertical,yaw=0){
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:board(text,w,h,bg,fg,vertical),side:T.DoubleSide,color:0xe6ded6}))
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:board(text,w,h,bg,fg,vertical),color:0xe6ded6}))
   m.position.set(x,y,z);m.rotation.y=yaw;group.add(m)
+  // 背面另貼一張，兩面都是正字。
+  const back=m.clone();back.rotation.y=yaw+Math.PI;back.position.x-=Math.sin(yaw)*.02;back.position.z-=Math.cos(yaw)*.02;group.add(back)
  }
  for(const [x,z,text] of [[-4.5,3.55,'初見村'],[4.5,-5.6,'櫻見通'],[4.5,9.6,'花見茶屋'],[-4.5,-12,'初見村']]){
   box(.15,4.5,.15,x,2.25,z);box(1.15,.1,.1,x,4.4,z);sign(text,x,3.05,z+.13,.8,2.45,'#f3e7d8','#8c2f45',true)
@@ -141,5 +143,6 @@ function villageDecor(group){
   }
   dot.rotation.set(0,0,0);fall.instanceMatrix.needsUpdate=true
  }
- return {sakura,animate}
+ const plaque=(text,x,y,z,w,h,yaw)=>sign(text,x,y,z,w,h,'#f3e4bd','#5a2414',false,yaw)
+ return {sakura,animate,plaque}
 }
