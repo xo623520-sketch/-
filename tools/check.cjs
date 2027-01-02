@@ -69,7 +69,7 @@ async function test(){
    if(errors.length)throw Error(errors.join('\n'))
    if(await evaluate("!!document.querySelector('#entry.cover .start')")){
     await evaluate(`(async()=>{
-     await Promise.all(['lake','cherry31','heroes31','winter-skills','winter-loot','chests','night','silver','silver-blade','silver-full','flower-full','shrine','skill-book'].map(async name=>{const im=new Image();im.src='assets/'+name+'.webp';await im.decode()}))
+     await Promise.all(['lake','cherry31','heroes31','winter-skills','winter-loot','chests','night','silver','silver-blade','silver-full','flower-full','scene/lake','shrine','skill-book'].map(async name=>{const im=new Image();im.src='assets/'+name+'.webp';await im.decode()}))
      return true
     })()`)
     const captureEntry=async name=>{if(!ref){await new Promise(r=>setTimeout(r,350));fs.writeFileSync('.music-source/'+name+'.png',Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'))}}
