@@ -57,6 +57,7 @@ function orbitView(camera,p,solids,yaw,pitch,radius,look=0){
   if(solids.some(b=>!b.low&&Math.abs(p.x+dx*d-b.x)<b.w+.62&&Math.abs(p.z+dz*d-b.z)<b.d+.62&&focus+d*rise/run<Math.max(8,b.high||8))){
    run=Math.max(.03,d-.2)
    rise=Math.max(rise,Math.sqrt(Math.max(0,5.3**2-run**2)))
+   look=0 // 鏡頭被柱子拉近時看回角色，避免角色出鏡
    break
   }
  }
