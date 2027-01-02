@@ -12,6 +12,7 @@ const Figures=(()=>{
   for(let i=0;i<5;i++){const a=i*1.257;part(p,0xff9ebc,x+Math.sin(a)*r,y+Math.cos(a)*r,z,r*.69,r,r*.5,ball,-a)}
   part(p,gold,x,y,z+r*.36,r*.66,r*.66,r*.4)
  }
+ const npcModels={村長:['npcElder',3.15],武器商人:['npcSmith',3.2],雜貨商人:['npcPotion',3.05],世界BOSS報名員:['npcBoss',3.2]}
  function actor(parent,type,x,z){
   const root=group(parent,x,0,z),torso=group(root),joints=[]
   let skinned=null
@@ -52,6 +53,9 @@ const Figures=(()=>{
    for(let j=0;j<5;j++)part(torso,cap?0xd7c5af:0xb28641,0,.25+j*.29,cap?0:Math.cos(j)*.28,.5,.36,.48)
    part(torso,cap?0x9d448d:0x593124,0,1.55,0,cap?1:.55,.54,.83,cap?ball:rock)
    for(const side of [-1,1])part(torso,glow,side*.18,1,.48,.065,.082,.052)
+  }else if(npc&&window.StarModels?.[npcModels[type]?.[0]]){
+   // 有立體模型的村民直接換上整尊模型，其餘沿用幾何造型。
+   const [key,size]=npcModels[type],m=starModel(key),o=new T.Mesh(m.g,m.mat);o.scale.setScalar(size);o.castShadow=o.receiveShadow=true;torso.add(o)
   }else if(npc||fairy||type==='雪姬'||type==='亡靈法師'){
    part(torso,fairy?0xff8cb5:robe,0,.81,0,.5,1.58,.39,spike)
    part(torso,fairy?0x7ba863:robe,0,1.26,0,.36,.39,.27)

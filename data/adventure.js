@@ -52,7 +52,8 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   return a
  }
  const npcs=['傳送師','武器商人','世界BOSS報名員','雜貨商人','守衛','村長']
- villageServices.forEach(([x,z],i)=>actor(0,npcs[i],x,z))
+ // 村民面向中央廣場。
+ villageServices.forEach(([x,z],i)=>{actor(0,npcs[i],x,z).root.rotation.y=Math.atan2(-x,20-z)})
  zones.forEach(({zone},id)=>{
   if(!id)return
   zone.visible=false;scene.add(zone)
