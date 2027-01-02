@@ -106,7 +106,7 @@ function entrance(pick=false,online=new Map()){
   },'classPick')
   // 職業鍵附頭像。
   panel.querySelectorAll('.classPick button').forEach((b,i)=>{const face=document.createElement('i');face.className='face face'+i;face.setAttribute('aria-hidden','true');b.prepend(face)})
-  group(['男','女'],v=>sex=v,'sexPick')
+  group(['男','女'],v=>{sex=v;panel.querySelector('.classPick').classList.toggle('girls',v===1)},'sexPick')
   const input=node('input',panel);input.placeholder='角色名稱';input.maxLength=12;input.autocomplete='off'
   action(panel,'創建角色',()=>login(input.value.trim(),job,!!sex,true,error),'primary')
   const back=action(panel,'✕',()=>roster(true),'back');back.setAttribute('aria-label','返回選角')
