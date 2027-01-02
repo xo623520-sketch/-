@@ -134,7 +134,8 @@ function ledger(ui){
     detail(k,bag)
     for(const el of [...document.getElementById('page').children])if(!el.matches('.kingFrame'))pane.append(el)
    },grid)
-   const tag=document.createElement('span');tag.textContent=b.textContent;b.title=b.textContent;b.replaceChildren(tag)
+   const tag=document.createElement('span'),cut=b.textContent.lastIndexOf(' ×'),name=document.createElement('em')
+   name.textContent=b.textContent.slice(0,cut);tag.append(name,b.textContent.slice(cut));b.title=b.textContent;b.replaceChildren(tag)
    itemIcon(b,k);b.className='item';b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',k)
   }
   if(vault){

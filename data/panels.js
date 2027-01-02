@@ -18,18 +18,18 @@ function arrangePanel(t,ui){
    else left.append(n)
   }
   right.id='detail31'
-  // 定案圖：人物裝備十格、擴充背包、一鍵出售。回收價未定，出售先停用。
-  const wear=box('wear',frame);frame.classList.add('bagView')
-  for(const [i,k] of d.worn.entries()){
-   const name=StarStore.gear[d.job][i],slot=btn('',()=>show('裝備'),wear)
-   slot.setAttribute('aria-label',name+(k?'　'+k:'　空位'));slot.className='wearSlot'
-   if(k)itemIcon(slot,k)
-   const tag=document.createElement('small');tag.textContent=i?name:'武器';slot.append(tag)
-  }
-  btn('擴充背包',()=>show('商城','擴充'),base)
-  btn('出售未開放',()=>{},base).disabled=true
+  // 定案圖（1/2 下午版）：左分類、右大格子、底部金幣｜容量｜整理｜出售。物品資訊點選後才彈出。
+  frame.classList.add('bagView')
   const first=center.querySelector('button.item')
   if(first)first.click();else right.textContent='此分類沒有物品'
+  right.hidden=true
+  center.addEventListener('click',e=>{
+   if(!e.target.closest('button.item'))return
+   right.hidden=false
+   const shut=document.createElement('button');shut.textContent='✕';shut.className='shut';shut.setAttribute('aria-label','關閉');shut.onclick=()=>right.hidden=true
+   right.prepend(shut)
+  })
+  btn('出售',()=>ui.say('回收價尚未定案，暫不開放出售'),base)
  }else if(t==='成就'){
   document.getElementById('topic').textContent='稱號'
   left.append(original.shift())
