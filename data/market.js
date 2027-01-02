@@ -70,6 +70,7 @@ function azureMarket(ui){
    const quota=document.createElement('em');el.insertBefore(quota,purchase)
    quota.textContent=used()>=2?'今日已購滿':'今日 '+used()+' / 2'+(enough(280)?'':'　藍鑽不足')
    if(used()>=2||!enough(280))purchase.disabled=true
+   if(used()>=2)purchase.textContent='今日已購滿'
    // 活動禮包：另外新增，活動期間每角色限購 1 次。
    const event=goods('精選禮包','活動禮包',480,list(eventPack))
    const buy=btn(d.eventPack?'活動禮包已購':'購買活動禮包',()=>ask('活動禮包','使用 480 藍鑽購買下列物品？'+list(eventPack),()=>{
