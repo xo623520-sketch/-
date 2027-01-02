@@ -215,6 +215,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
  }
  const moves=['海嘯衝擊','水牢束縛','觸手拍擊','海妖歌聲']
  function kraken(a,dt){
+  a.charge=timer>0?1:0
   if(a.swing>0){
    a.swing-=dt
    if(a.swing<=0&&inRange(a,2.8))hurt(120)

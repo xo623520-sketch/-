@@ -21,11 +21,12 @@ function wildZone(id){
   if(!boss&&Math.abs(x*r)<5&&z*r>7)continue
   if(boss){
    put('box',0x70627b,x*9.6,.11,z*9.6,1.4,.26,1.5,a)
-   if(i%4===2){
+   // 正面兩根不立，入口讓出視野看首領。
+   if(i%4===2&&z<.9){
     put('pillar',0x454052,x*9.6,3,z*9.6,.78,6,.78,a)
     for(let k=0;k<4;k++)put('pillar',k%2?0x987655:0x39394a,x*9.6,1+k*1.34,z*9.6,.81-k*.036,.12,.81-k*.036)
     for(const y of [.45,5.8])put('pillar',0xb88555,x*9.6,y,z*9.6,1.15,.54,1.15)
-    put('rock',0x52bcea,x*9.6,6.8,z*9.6,.42,1,.42)
+    if(z<.3)put('rock',0x52bcea,x*9.6,6.8,z*9.6,.42,1,.42)
     solids.push({x:x*9.6,z:z*9.6,w:1.15,d:1.15,high:8})
    }
   }else if(cave||id===4||id===5){
@@ -121,7 +122,8 @@ function wildZone(id){
    {name:'雷霆',fog:0x2a2050,sky:0x181234,light:0xc0a8ff,glow:0xb58cff,colors:[0x1c1534,0x494268,0x615690,0x6c619c,0x352c55,0x2a2346,0x8a7ab0,0xb0a0d8,0xc48cff,0x2e2750,0x6f55b0,0xd6c4ff]}]
   const glow=new T.MeshBasicMaterial({transparent:true,opacity:.85,side:T.DoubleSide,depthWrite:false})
   for(const [a,b] of [[23.5,24.2],[24.6,24.75]]){const ring=new T.Mesh(new T.RingGeometry(a,b,128),glow);ring.rotation.x=-Math.PI/2;ring.position.y=.06;zone.add(ring)}
-  for(let i=2;i<48;i+=4){const a=i*Math.PI/24,c=new T.Mesh(new T.OctahedronGeometry(1),glow);c.scale.set(.5,1.15,.5);c.position.set(Math.sin(a)*9.6,6.8,Math.cos(a)*9.6);zone.add(c)}
+  for(let i=2;i<48;i+=4){const a=i*Math.PI/24;if(Math.cos(a)>.3)continue
+   const c=new T.Mesh(new T.OctahedronGeometry(1),glow);c.scale.set(.5,1.15,.5);c.position.set(Math.sin(a)*9.6,6.8,Math.cos(a)*9.6);zone.add(c)}
   const color=new T.Color()
   zone.userData.theme=n=>{
    const t=themes[n%themes.length];glow.color.setHex(t.glow)

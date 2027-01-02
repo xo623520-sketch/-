@@ -34,23 +34,7 @@ function buildVillage(scene){
  const wall=0xc2a18b,stone=0x858196,bronze=0xcc8d48,iron=0x323046,wood=0x542f32,shine=0xffcb69
  function rect(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
  // Boss 以 Tripo 製作的模型（assets/models/）。沒有模型的建物維持原本的幾何外觀，替換時仍跑一次原流程，讓亂數排列與通行不變。
- const models={}
- function model(name){
-  if(models[name])return models[name]
-  const m=window.StarModels?.[name]
-  if(!m)return null
-  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),g=new T.BufferGeometry()
-  g.setAttribute('position',new T.BufferAttribute(new Float32Array(bytes(m.p).buffer),3))
-  g.setAttribute('normal',new T.BufferAttribute(new Int8Array(bytes(m.n).buffer),3,true))
-  g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(bytes(m.u).buffer),2,true))
-  g.setIndex(new T.BufferAttribute(new (m.w?Uint32Array:Uint16Array)(bytes(m.i).buffer),1))
-  g.computeBoundingBox();g.computeBoundingSphere()
-  const image=new Image(),map=new T.Texture(image)
-  image.onload=()=>{map.needsUpdate=true};image.src='data:image/jpeg;base64,'+m.t
-  map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  const size=g.boundingBox.getSize(new T.Vector3())
-  return models[name]={g,size,mat:new T.MeshStandardMaterial({map,roughness:.85,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.1})}
- }
+ const model=starModel
  function put(m,x,y,z,ry,sx,sy=sx,sz=sx){
   const o=new T.Mesh(m.g,m.mat);o.position.set(x,y,z);o.rotation.y=ry;o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;group.add(o);return o
  }
@@ -155,27 +139,13 @@ function buildVillage(scene){
  house(-7,-9,0,0xa13f33);house(7,-9,0,0x364569)
  house(-12,.4,Math.PI/2,0x9c3f36);house(12,.4,-Math.PI/2,0x376066)
  house(-9,11,Math.PI,0x483d69);house(9,11,Math.PI,0x923b31)
- let bloom
+ const decor=villageDecor(group)
+ motions.push(decor.animate)
  function tree(x,z,pink=false,k=1){
   solids.push({x,z,w:.46*k,d:.46*k,round:true,high:7*k})
-  const m=pink&&Math.abs(x)<25&&z>-16&&z<25&&model('sakura')
-  if(m){
-   bloom??=blossoms(m)
-   const o=put(m,x,-.25*k,z,(x*7+z*3)%6.28,5.2*k);o.add(new T.Points(bloom.g,bloom.mat));skip=true
-  }
+  // 櫻花改用花叢樹冠；原本的幾何樹照跑一次，讓亂數排列不變。
+  if(pink){decor.sakura(x,z,k*.95);skip=true}
   crown(x,z,pink,k);skip=false
- }
- // 樹冠再加一層細花瓣，遠看較蓬鬆。
- function blossoms(m){
-  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647
-  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d')
-  for(let f=0;f<5;f++){const cx=14+r()*36,cy=14+r()*36;for(let j=0;j<5;j++){const a=j*1.2566;x.fillStyle=['#ffd3e2','#ffb9d2','#f79bbd','#ffe6ef'][r()*4|0];x.beginPath();x.ellipse(cx+Math.cos(a)*6,cy+Math.sin(a)*6,6,4,a,0,7);x.fill()}x.fillStyle='#d8608c';x.fillRect(cx-1,cy-1,3,3)}
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
-  const p=m.g.attributes.position,top=[],pts=new Float32Array(1500*3)
-  for(let i=0;i<p.count;i++)if(p.getY(i)>m.size.y*.42)top.push(i)
-  for(let i=0;i<1500;i++){const v=top[r()*top.length|0];pts.set([p.getX(v)+(r()-.5)*.07,p.getY(v)+(r()-.35)*.07,p.getZ(v)+(r()-.5)*.07],i*3)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pts,3))
-  return {g,mat:new T.PointsMaterial({map,size:.34,alphaTest:.5})}
  }
  function crown(x,z,pink,k){
   tube(wood,x,1.65*k,z,.45*k,3.4*k,.21*k,7)
@@ -240,15 +210,17 @@ function buildVillage(scene){
  }
  // 城牆、尖塔與遠山
  const gateModel=model('gate')
+ skip=true
  for(let i=0;i<52;i++){
   const a=i*2.4,r=282+rnd()*25
   tube(i%2?0x524968:0x676482,Math.sin(a)*r,0,Math.cos(a)*r,9+rnd()*11,17+rnd()*32,0,6)
  }
+ skip=false
  for(const s of [-1,1]){
-  box(stone,s*13,3,-20,20,6,2);rect(s*13,-20,20,2)
-  for(let i=0;i<15;i++){skip=!!gateModel&&i<2;box(stone,s*(3.4+i*1.38),6.48,-20,.84,1,2);skip=false}
+  box(0xd9ccbb,s*13,1.6,-20,20,3.2,1.2);box(0x385a78,s*13,3.35,-20,20.2,.34,1.9);rect(s*13,-20,20,2)
+  for(let i=0;i<15;i++){skip=true;box(stone,s*(3.4+i*1.38),6.48,-20,.84,1,2);skip=false}
   for(let j=0;j<4;j++){
-   skip=!!gateModel&&j===0
+   skip=true
    const x=s*(3.75+j*5.9),h=11-j*1.1,z=-20
    tube(0x938b9f,x,h/2,z,2.06,h,1.9,10)
    tube(0x394066,x,h+2.6,z,2.45,5.4,.05,10)
@@ -261,12 +233,14 @@ function buildVillage(scene){
  }
  if(gateModel)put(gateModel,0,0,-20,0,11);else{box(stone,0,7,-20,7,2,2);box(wood,0,3,-20,5.1,6,.5)}
  rect(0,-20,6,2)
+ skip=true
  for(let i=-3;i<=3;i++){
   const h=21-Math.abs(i)*3
   tube(0x76758c,i*3.8,h/2,-65,2.75,h,2.6,8)
   tube(0x293668,i*3.8,h+4,-65,3,8,.03,8)
   for(let j=0;j<4;j++)box(shine,i*3.8,h-j*2-1,-62.51,.49,1,.1,0,0,0,true)
  }
+ skip=false
 
  function lamp(x,z){
   rect(x,z,.56,.56)
@@ -311,7 +285,9 @@ function buildVillage(scene){
   add(gem,0x517044,x,.15,z,.34,.28,.37)
   add(gem,i%2?0xffbf68:0xf8abb1,x,.39,z,.127,.13,.12)
  }
- solids.push({x:0,z:0,w:2.32,d:2.32,round:true,high:4.5})
+ const fountain=model('fountain'),reach=fountain?2.65:2.32
+ solids.push({x:0,z:0,w:reach,d:reach,round:true,high:4.5})
+ if(fountain){put(fountain,0,0,0,0,5.8,7.6,5.8);skip=true}
  tube(stone,0,.24,0,2.54,.5,2.39,24);tube(0xd7c0a7,0,.6,0,2.42,.27,2.55,24)
  tube(0x2997b1,0,.76,0,2.22,.12,2.22,32)
  tube(stone,0,1.41,0,.65,1.39,.32);tube(bronze,0,2.16,0,.54,.3,1.32,20)
@@ -332,12 +308,13 @@ function buildVillage(scene){
  for(let i=0;i<3;i++){
   tube(bronze,0,1.01+i*.41,0,.61-i*.09,.077,.61-i*.09,16)
  }
+ skip=false
  for(let i=0;i<300;i++){
   const x=(rnd()-.5)*19,z=(rnd()-.5)*17
   if(Math.abs(x)>2.8)box(i%2?0xf59ea6:0xfac6b5,x,.025,z,.038+rnd()*.068,.01,.044,rnd()*6)
  }
  const star=new T.Mesh(new T.OctahedronGeometry(.58),new T.MeshStandardMaterial({color:0x77eaff,emissive:0x148ab4,metalness:.42,roughness:.14}))
- star.position.set(0,3.7,0);star.scale.y=1.62;scene.add(star)
+ star.position.set(0,3.7,0);star.scale.y=1.62;if(!fountain)scene.add(star)
  const lampBlue=new T.PointLight(0x4acfff,17,6);lampBlue.position.set(0,3,0);scene.add(lampBlue)
  // 外城街道繞開舊河道、城門和中央住宅。
  for(const x of [-118,-72,0,72,118]){
@@ -393,7 +370,9 @@ function buildVillage(scene){
   star.rotation.y=t;star.position.y=3.78+.09*Math.cos(2*t)
   for(let i=0;i<100;i++){
    const a=i*Math.PI/10,u=(i*.373+t*1.4)%1
-   dot.position.set(Math.cos(a)*(1.21+u*.77),2.36+.22*u-1.76*u*u,Math.sin(a)*(1.21+u*.77))
+   // 立體噴泉：水從中層大盆邊緣落入下方水池。
+   const from=fountain?1.01:1.21,out=from+u*.77,h=fountain?2.53+.35*u-2.22*u*u:2.36+.22*u-1.76*u*u
+   dot.position.set(Math.cos(a)*out,h,Math.sin(a)*out)
    dot.scale.set(.045,.075,.045);dot.updateMatrix();spray.setMatrixAt(i,dot.matrix)
   }
   spray.instanceMatrix.needsUpdate=true

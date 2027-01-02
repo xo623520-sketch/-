@@ -14,6 +14,7 @@ const Figures=(()=>{
  }
  function actor(parent,type,x,z){
   const root=group(parent,x,0,z),torso=group(root),joints=[]
+  let skinned=null
   const titan=type==='深海海妖王',tree=type==='櫻樹精',bee=type==='櫻花蜜蜂',slime=type==='櫻花史萊姆',fairy=type==='櫻花花妖精'
   const npc=['傳送師','武器商人','雜貨商人','世界BOSS報名員','村長','守衛'].includes(type)
   const mage=type==='傳送師',smith=type==='武器商人'
@@ -78,6 +79,9 @@ const Figures=(()=>{
     else part(torso,mage?glow:gold,.5,2.12,.16,.16,.24,.16,rock)
     part(torso,gold,0,1.39,.26,.078,.1,.05,rock)
    }
+  }else if(titan&&window.StarModels?.kraken){
+   const m=starModel('kraken'),o=new T.Mesh(m.g,m.mat);o.scale.setScalar(4.4);o.position.y=2.2;o.castShadow=o.receiveShadow=true;torso.add(o)
+   skinned=o;root.scale.setScalar(1.52)
   }else if(titan){
    for(let i=0;i<8;i++){
     const a=i*Math.PI/4,tentacle=group(torso,0,.85,0)
@@ -145,12 +149,20 @@ const Figures=(()=>{
    }
 
   }
-  const actor={root,type,npc,titan,torso,hit:0,attack:0,animate(t,dt){
+  const actor={root,type,npc,titan,torso,hit:0,attack:0,charge:0,animate(t,dt){
    const a=Math.sin(this.attack*Math.PI)
    this.hit=Math.max(0,this.hit-dt);this.attack=Math.max(0,this.attack-dt*2.3)
    torso.rotation.x=-this.hit*1.1+a*.28
    torso.position.y=(bee||bat?1.45:fairy?.54:0)+Math.sin(t*(bee?5:2.6)+x)*(bee||fairy?.15:.022)
    if(slime)torso.scale.y=1+.086*Math.sin(t*4)-a*.24
+   if(skinned){
+    // 整尊模型沒有骨架：以浮沉、搖擺、蓄力後仰與前撲表現動作。
+    this.rise=(this.rise||0)+(this.charge-(this.rise||0))*Math.min(1,dt*4)
+    const r=this.rise,breathe=Math.sin(t*1.7)
+    torso.position.y=.22+breathe*.18+r*.55-a*.25;torso.position.z=a*1.1-r*.35
+    torso.rotation.x=-this.hit*.45+a*.42-r*.2;torso.rotation.z=Math.sin(t*.9)*.035+(r>.5?Math.sin(t*26)*.012:0)
+    skinned.scale.set(4.4*(1-breathe*.012),4.4*(1+breathe*.018+r*.05),4.4)
+   }
    joints.forEach((j,i)=>{
     if(beast||bug)j.rotation.x=Math.sin(t*5+i*3)*.21-a*.32
     else if(bee||fairy||bat)j.rotation.z=(i?1:-1)*Math.sin(t*(bee?39:12))*.62

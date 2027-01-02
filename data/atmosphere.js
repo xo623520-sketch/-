@@ -37,6 +37,7 @@ function atmosphere(scene,hero,game,sun){
     normal=normalize(normal+vec3(n1,n2,n3)*(.09+.11*wet));`).replace('#include <opaque_fragment>',`float edgeStone=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
     outgoingLight+=edgeStone*vec3(.105,.079,.06)+metalnessFactor*(.055+.23*max(0.,normal.y))*vec3(.71,.87,1.);
     #include <opaque_fragment>`)
+   m.userData.after?.(s)
   }
   m.needsUpdate=true
  }
@@ -78,7 +79,7 @@ function atmosphere(scene,hero,game,sun){
   const id=[0,1,2,1,0,1,2,2][game.zone]
   if(game.zone!==prev){
    prev=game.zone;sun.intensity=[2.45,3.15,1.25][id];sun.color.setHex([0xffc584,0xffe8c6,0x88b8ff][id])
-   scene.fog.density=[.021,.032,.037][id]
+   scene.fog.density=game.zone?[.021,.032,.037][id]:.012
    sparks.material.color.setHex([0xffc38b,0xffbcd9,0x81dcff][id])
    focus.color.setHex([0xffc183,0xffdcad,0x84bdff][id])
    const a=game.arena;if(a){sun.color.setHex(a.light);sparks.material.color.setHex(a.glow);focus.color.setHex(a.light)}

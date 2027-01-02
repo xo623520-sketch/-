@@ -49,7 +49,8 @@ function streetRoute(a,b,free){
  return []
 }
 // 以目標至鏡頭的掃掠範圍避開柱體。貼近障礙時升高俯角，保留全身構圖。
-function orbitView(camera,p,solids,yaw,pitch,radius){
+// look 大於 0 時視線往角色前方抬高，讓大型首領整尊入鏡。
+function orbitView(camera,p,solids,yaw,pitch,radius,look=0){
  const dx=Math.sin(yaw),dz=Math.cos(yaw),focus=1.18+.59*Math.min(1,Math.max(0,(9-radius)/3))
  let run=radius*Math.cos(pitch),rise=radius*Math.sin(pitch)
  for(let d=.12;d<=run+.12;d+=.12){
@@ -60,5 +61,5 @@ function orbitView(camera,p,solids,yaw,pitch,radius){
   }
  }
  camera.position.set(p.x+dx*run,focus+rise,p.z+dz*run)
- camera.lookAt(p.x,focus,p.z);camera.updateMatrixWorld()
+ camera.lookAt(p.x-dx*look,focus+look*.6,p.z-dz*look);camera.updateMatrixWorld()
 }

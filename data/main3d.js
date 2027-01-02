@@ -122,7 +122,7 @@ function launch(){
  try{const [x,z]=JSON.parse(localStorage.getItem(saveKey));if(Number.isFinite(x)&&Number.isFinite(z)&&free(x,z))pos.set(x,0,z)}catch{}
  function save(){if(game?.zone)return;try{localStorage.setItem(saveKey,JSON.stringify([pos.x,pos.z]))}catch{}}
  addEventListener('pagehide',save)
- let yaw=.28,pitch=.61,radius=10.6,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
+ let yaw=.06,pitch=.34,radius=10.6,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
  const trail=pos.clone()
  function frame(dt=.016){
   body.userData.wear(StarStore.d.job)
@@ -130,7 +130,7 @@ function launch(){
   else trail.lerp(pos,1-Math.exp(-dt*16))
   sun.target.position.set(Math.round(pos.x),0,Math.round(pos.z))
   sun.position.set(sun.target.position.x-14,21,sun.target.position.z-10)
-  orbitView(camera,trail,game?.solids||village.solids,yaw,pitch,radius);sky.position.copy(camera.position)
+  orbitView(camera,trail,game?.solids||village.solids,yaw,pitch,radius,game?.zone===2?4.5:0);sky.position.copy(camera.position)
  }
  function walkTo(point){
   if(!game.zone&&game.actors[0].some(a=>a.home.distanceTo(point)<1.08)){
@@ -239,7 +239,7 @@ function launch(){
   })
   bank*=Math.exp(-dt*6);drape(clockCloth,pace*.65+sprint*.35,bank)
  }
- game=adventure({renderer,walkTo,scene,hero,body,arms,village,villageRoot,camera,sky,free,outfit,stop(){dest=null;path=[]},travel(id){spawn();yaw=0;pitch=id===2?.38:.59;radius=id===2?13.5:12.8;if(id===2)pos.set(0,0,5.9);body.rotation.y=arms[1].rotation.z=0}})
+ game=adventure({renderer,walkTo,scene,hero,body,arms,village,villageRoot,camera,sky,free,outfit,stop(){dest=null;path=[]},travel(id){spawn();yaw=0;pitch=id===2?.38:id?.59:.34;radius=id===2?15:12.8;if(id===2)pos.set(0,0,5.9);body.rotation.y=arms[1].rotation.z=0}})
  const mood=atmosphere(scene,hero,game,sun)
  const clock=new T.Clock()
  let lastFrame=0
