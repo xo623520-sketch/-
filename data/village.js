@@ -66,14 +66,35 @@ function buildVillage(scene){
   const a=i*Math.PI/29
   box(i%3?0xc0ad99:bronze,Math.sin(a)*8,.023,Math.cos(a)*8,.83,.032,.23,a)
  }
+ // 遠處的房子換成簡單外形，手機才跑得動。
+ const farBox=new T.BoxGeometry(),farRoof=new T.ConeGeometry(.76,1,4).rotateY(Math.PI/4)
+ const farWall=new T.MeshStandardMaterial({color:0xcdbda6,roughness:.9}),farTile=new T.MeshStandardMaterial({color:0x37627f,roughness:.8})
+ function building(m,x,z,yaw,k){
+  const lod=new T.LOD(),near=new T.Mesh(m.g,m.mat),far=new T.Group(),h=m.size.y
+  near.castShadow=near.receiveShadow=true
+  const wall=new T.Mesh(farBox,farWall),top=new T.Mesh(farRoof,farTile)
+  wall.scale.set(m.size.x*.78,h*.58,m.size.z*.78);wall.position.y=h*.29
+  top.scale.set(m.size.x,h*.42,m.size.z);top.position.y=h*.79
+  far.add(wall,top);lod.addLevel(near,0);lod.addLevel(far,70)
+  lod.position.set(x,0,z);lod.rotation.y=yaw;lod.scale.setScalar(k);group.add(lod)
+ }
+ // 沒指定的房子依序輪用三種民房，通行範圍維持原本大小。
+ const homes=[['houseA',0],['houseC',Math.PI/2],['tea',Math.PI/2]]
+ let built=0
  function house(x,z,angle,roof,lit=true){
   const slot=slots[x+','+z],m=slot&&model(slot[0])
   if(m){
-   const [,width,turn=0]=slot,k=width/Math.max(m.size.x,m.size.z),yaw=angle+turn
-   const w=(turn?m.size.z:m.size.x)*k,d=(turn?m.size.x:m.size.z)*k,side=Math.abs(Math.cos(angle))>.5
-   put(m,x,0,z,yaw,k);rect(x,z,side?w:d,side?d:w)
+   const [,width,turn=0]=slot,k=width/Math.max(m.size.x,m.size.z),w=(turn?m.size.z:m.size.x)*k,d=(turn?m.size.x:m.size.z)*k,side=Math.abs(Math.cos(angle))>.5
+   building(m,x,z,angle+turn,k);rect(x,z,side?w:d,side?d:w)
    skip=true;shell(x,z,angle,roof,false);skip=false
-   solids.pop()
+   solids.pop();return
+  }
+  const [name,turn]=homes[built%homes.length],home=model(name)
+  if(home){
+   built++
+   const w=turn?home.size.z:home.size.x,d=turn?home.size.x:home.size.z
+   building(home,x,z,angle+turn,1.08*Math.min(7.85/w,7.2/d))
+   skip=true;shell(x,z,angle,roof,false);skip=false
    return
   }
   shell(x,z,angle,roof,lit)
@@ -130,7 +151,7 @@ function buildVillage(scene){
   const l=new T.PointLight(0xff9c47,12,7);l.position.set(X,2.8,Z);scene.add(l)
  }
  const C=['houseC',8.6,Math.PI/2]
- const slots={'12,0.4':['tea',9,Math.PI/2],'-12,0.4':C,'-7,-9':C,'9,11':C,'-11,25':C,'11,41':C,'-11,50':['chief',11],'-79.8,90.5':['weapon',9]}
+ const slots={'7,-9':['houseA',9],'-9,11':['houseA',9],'12,0.4':['tea',9,Math.PI/2],'-12,0.4':C,'-7,-9':C,'9,11':C,'-11,25':C,'11,41':C,'-11,50':['chief',11],'-79.8,90.5':['weapon',9]}
  house(-7,-9,0,0xa13f33);house(7,-9,0,0x364569)
  house(-12,.4,Math.PI/2,0x9c3f36);house(12,.4,-Math.PI/2,0x376066)
  house(-9,11,Math.PI,0x483d69);house(9,11,Math.PI,0x923b31)
