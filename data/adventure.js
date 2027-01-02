@@ -263,7 +263,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   fx.tick(dt);roar-=dt;leaves-=dt;silverMoon-=dt
   if(veil!==(hidden>0)){
    veil=hidden>0
-   body.traverse(m=>{if(!m.isMesh)return;const mat=m.material
+   for(const part of [body,...hero.children.filter(c=>!c.isGroup)])part.traverse(m=>{if(!m.isMesh)return;const mat=m.material
     if(veil){mat.userData.base=[mat.transparent,mat.opacity];mat.transparent=true;mat.opacity=.37}
     else if(mat.userData.base)[mat.transparent,mat.opacity]=mat.userData.base
    })

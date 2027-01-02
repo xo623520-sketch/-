@@ -94,6 +94,9 @@ function launch(){
  piece(arms[0],gold,-.19,-.49,-.04,.034,.62,.056)
  piece(arms[0],gold,-.19,-.43,-.04,.034,.058,.54)
  const outfit=dressKnight(body,arms,piece,silver,gold,red)
+ // 有主角模型時，原本的方塊人只保留動作骨架供計算，不顯示。
+ const lead=heroine(hero)
+ if(lead)body.visible=hips.visible=false
  let game
  const pos=hero.position,keys=new Set(),canvas=renderer.domElement
  const spatial=new WeakMap()
@@ -247,7 +250,7 @@ function launch(){
  function tick(now=0){
   if(now&&now-lastFrame<1000/(StarStore.d.opts.power?30:StarStore.d.opts.limit)-1){requestAnimationFrame(tick);return}
   lastFrame=now
-  const dt=Math.min(.08,clock.getDelta());if(!game.paused)move(dt);frame(dt);game.tick(dt,clock.elapsedTime);if(!game.zone)village.animate(clock.elapsedTime);mood(clock.elapsedTime);const restore=window.world3D?.beforeRender?.(),lift=game.zone?0:village.deck(pos.x,pos.z);pos.y+=lift;renderer.render(scene,camera);pos.y-=lift;restore?.()
+  const dt=Math.min(.08,clock.getDelta());if(!game.paused)move(dt);frame(dt);game.tick(dt,clock.elapsedTime);lead?.update(dt,body,arms[1]);if(!game.zone)village.animate(clock.elapsedTime);mood(clock.elapsedTime);const restore=window.world3D?.beforeRender?.(),lift=game.zone?0:village.deck(pos.x,pos.z);pos.y+=lift;renderer.render(scene,camera);pos.y-=lift;restore?.()
   requestAnimationFrame(tick)
  }
  tick()

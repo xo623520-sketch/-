@@ -12,7 +12,7 @@ function atmosphere(scene,hero,game,sun){
  const done=new WeakSet()
  function finish(o){
   const m=o.material
-  if(!m?.isMeshStandardMaterial||done.has(m))return
+  if(!m?.isMeshStandardMaterial||m.userData.clean||done.has(m))return
   done.add(m)
   m.onBeforeCompile=s=>{
    s.uniforms.grain={value:tex}
