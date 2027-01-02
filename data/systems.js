@@ -86,7 +86,7 @@ function kingdomSystems(game){
   const aspect=canvas.width/canvas.height
   if(canvas.dataset.local)return [-20*aspect,-15,40*aspect,40]
   // 村莊只框住有服務的街區，其他地圖看全區。
-  if(!id){const wide=Math.max(270,165*aspect);return [-wide/2,-55,wide,240]}
+  if(!id){const wide=Math.max(124,100*aspect);return [-wide/2,-22,wide,100]}
   return landExtent(id)
  }
  function draw(canvas){
@@ -105,13 +105,8 @@ function kingdomSystems(game){
   if(photo){ctx.filter='brightness(1.28) saturate(1.2)';ctx.drawImage(photo,0,0,w,h);ctx.filter='none'}
   else if(!id){
    ctx.fillStyle='#ead8ac65'
-   for(const i of [-366,-235,-118,-72,-29,0,29,72,118,235,366]){
-    const from=Math.abs(i)>118?-162:-54,end=[29,72].includes(Math.abs(i))?201:603
-    ctx.fillRect(X(i-2),Y(from),4*w/sx,(end-from)*h/sz)
-   }
-   for(const i of [-41,0,32,57,83,127,171])ctx.fillRect(X(-147),Y(i-2),294*w/sx,4*h/sz)
-   for(const i of [-120,241,356,471,575])ctx.fillRect(0,Y(i-2),w,4*h/sz)
-   for(const i of [-441,147])ctx.fillRect(X(i),Y(4),294*w/sx,4*h/sz)
+   for(const i of [-29,0,29])ctx.fillRect(X(i-2),Y(-19),4*w/sx,87*h/sz)
+   for(const i of [0,32,57])ctx.fillRect(X(-52),Y(i-2),104*w/sx,4*h/sz)
   }else{
    ctx.strokeStyle='#cef0fd70';ctx.beginPath();ctx.ellipse(X(0),Y(0),landExtent(id)[2]*.5*w/sx,landExtent(id)[3]*.5*h/sz,0,0,Math.PI*2);ctx.stroke()
   }

@@ -102,7 +102,7 @@ function launch(){
  const spatial=new WeakMap()
  function free(x,z){
   const id=game?.zone||0
-  if(id?Math.hypot(x,z)>=(id===2?207:468):Math.abs(x)>=441||z<=-162||z>=603)return false
+  if(id?Math.hypot(x,z)>=(id===2?207:170):Math.abs(x)>=56||z<=-19||z>=74)return false
   if(!id&&game?.actors[0].some(a=>Math.hypot(x-a.home.x,z-a.home.z)<1.08))return false
   const walls=game?.solids||village.solids
   let index=spatial.get(walls)
@@ -152,7 +152,7 @@ function launch(){
   if(drag?.id!==e.pointerId)return
   const x=e.clientX-drag.x,y=e.clientY-drag.y
   if(!drag.moved&&Math.hypot(x,y)<6)return
-  drag.moved=true;yaw=drag.yaw-x*.006;pitch=T.MathUtils.clamp(drag.pitch+y*.005,.12,1.18)
+  drag.moved=true;yaw=drag.yaw-x*.006;pitch=T.MathUtils.clamp(drag.pitch+y*.005,.1,.72)
  }
  canvas.onpointerup=e=>{
   if(drag?.id!==e.pointerId)return

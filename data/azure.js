@@ -27,7 +27,7 @@ const Azure=(()=>{
   const lv=levelFor(job,i),name=trialSkills[job][i]
   const tier=spellNotes[job][i].split('，')[0]
   const index=tier==='小招'?0:tier==='中招'?1:tier.endsWith('大招')?2:3
-  return {name,lv,cd:[3,8,20,30][index],bonus:[20,50,120,0][index],book:lv>=30?'高階技能書':'技能書'}
+  return {name,lv,cd:[3,8,20,30][index],bonus:[8,20,48,0][index],book:lv>=30?'高階技能書':'技能書'}
  }
  function monster(type,slot){
   if(type==='死亡騎士')return 2500

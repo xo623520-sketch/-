@@ -43,22 +43,41 @@ function arrangePanel(t,ui){
   }
   btn('卸下稱號',()=>{d.title='';show(t)},base)
  }else if(t==='裝備'){
-  const slots=original.filter(n=>n.matches('.gearSlot'))
-  const body=box('fit',center);picture(body)
-  const caption=box('caption',body);caption.textContent=classes[d.job]+'　戰力 '+stats().power
-  const summary=original[0]
-  right.append(summary)
-  const selected=box('slotInfo',right)
-  for(const [i,slot] of slots.entries()){
-   const col=i<5?left:body
-   const card=btn(d.worn[i]?slot.dataset.slot:'',()=>{for(const n of slots)n.hidden=n!==slot},col)
-   card.className='fitButton';card.setAttribute('aria-label',slot.dataset.slot)
-   card.style.borderColor=slot.style.borderColor
-   if(i>=5){card.style.position='absolute';card.style.top=((i-5)*20)+'%';card.style.right='0'}
-   selected.append(slot);slot.hidden=i!==Math.max(0,d.worn.findIndex(Boolean))
+  // 定案「人物裝備欄無時裝」：左兩排十格含欄位名，右背包裝備格，詳細資訊點選後才彈出。
+  frame.classList.add('equipView')
+  const slots=original.filter(n=>n.matches('.gearSlot')),[summary,...rest]=original
+  box('equipTitle',left).textContent='人物裝備'
+  const wear=box('equipSlots',left),detail=box('slotInfo',right)
+  right.hidden=true
+  const open=node=>{
+   for(const n of detail.children)n.hidden=n!==node
+   const shut=document.createElement('button');shut.textContent='✕';shut.className='shut';shut.setAttribute('aria-label','關閉');shut.onclick=()=>right.hidden=true
+   right.querySelector(':scope>.shut')?.remove();right.prepend(shut);right.hidden=false
   }
-  for(const el of original.slice(1))if(!slots.includes(el))(el.matches('button')?base:right).append(el)
- }else{
+  for(const [i,slot] of slots.entries()){
+   const name=slot.dataset.slot,item=d.worn[i],card=btn('',()=>open(slot),wear)
+   card.className='fitButton';card.setAttribute('aria-label',name+(item?'　'+item:'　空位'))
+   const art=document.createElement('span');art.className='art';if(item)itemIcon(art,item)
+   const tag=document.createElement('small');tag.textContent=name+(item&&StarStore.catalog[item]?.n?' +'+StarStore.catalog[item].n:'')
+   card.style.borderColor=slot.style.borderColor;card.append(art,tag)
+   detail.append(slot);slot.hidden=true
+  }
+  const grid=box('grid',center),owned=Object.keys(d.bag).filter(k=>StarStore.catalog[k])
+  for(const k of owned){
+   const cell=btn('',()=>{
+    detail.querySelector('.bagPick')?.remove()
+    const pick=box('bagPick',detail)
+    const text=document.createElement('p');text.textContent=k+'　Lv.'+StarStore.catalog[k].level+'　'+ui.describe(StarStore.catalog[k])
+    pick.append(text);btn('穿戴',()=>ui.equip(k),pick);open(pick)
+   },grid)
+   cell.className='item';cell.setAttribute('aria-label',k);itemIcon(cell,k)
+  }
+  for(let i=owned.length;i<40;i++)box('item empty',grid)
+  for(const el of rest)if(!slots.includes(el))(el.matches('button')?base:detail).append(el)
+  box('stat',base).textContent=classes[d.job]+'　戰力 '+stats().power
+  summary.className='wearSummary';left.append(summary)
+  btn('背包',()=>show('背包'),base)
+  }else{
   // 定案人物版面（1/2 下午）：左頁籤、中角色與左右各五格裝備、右側數值。
   frame.classList.add('roleView')
   document.getElementById('topic').textContent='人物'

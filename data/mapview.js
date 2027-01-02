@@ -12,7 +12,7 @@
  const marks=ui.querySelector('.marks'),title=ui.querySelector('h2'),tiltButton=ui.querySelector('[data-act=tilt]')
  const view={x:0,z:0,dist:60,tilt:.9,yaw:0}
  let items=[]
- const limit=()=>g.zone?260:340
+ const limit=()=>g.zone?220:140
  const zoom=f=>view.dist=T.MathUtils.clamp(view.dist*f,20,limit())
  function mark(text,kind,point,go){
   const el=document.createElement(go?'button':'span')
@@ -29,7 +29,7 @@
   for(const [i,a] of actors[g.zone].entries())if(a.npc&&a.root.visible&&!(g.zone===0&&i===2))mark(a.type,'npc',a.root.position,()=>{close();interact(a)})
   for(const gate of gates[g.zone])mark(names[gate.userData.to],'gate',gate.position,()=>{close();g.manual();walkTo(gate.position.clone().setY(0))})
   mark('▲ 自己','me',hero.position)
-  view.x=hero.position.x;view.z=hero.position.z;view.dist=g.zone?110:150;view.yaw=0
+  view.x=hero.position.x;view.z=hero.position.z;view.dist=g.zone?110:85;view.yaw=0
   ui.hidden=false;document.body.classList.add('mapping')
  }
  const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pointers=new Map()
@@ -53,8 +53,8 @@
   }else if(moved){
    const unit=2*view.dist*Math.tan(camera.fov*Math.PI/360)/innerHeight
    const across=dx*unit,down=dy*unit/Math.sin(view.tilt),c=Math.cos(view.yaw),s=Math.sin(view.yaw)
-   view.x=T.MathUtils.clamp(view.x-across*c-down*s,-441,441)
-   view.z=T.MathUtils.clamp(view.z+across*s-down*c,g.zone?-470:-162,g.zone?470:603)
+   view.x=T.MathUtils.clamp(view.x-across*c-down*s,g.zone?-170:-56,g.zone?170:56)
+   view.z=T.MathUtils.clamp(view.z+across*s-down*c,g.zone?-170:-19,g.zone?170:74)
   }
  }
  ui.onpointerup=e=>{

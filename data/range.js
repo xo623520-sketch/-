@@ -1,12 +1,12 @@
 'use strict'
-function landExtent(id){return id===0?[-441,-162,882,765]:id===2?[-207,-207,414,414]:[-468,-468,936,936]}
+function landExtent(id){return id===0?[-56,-19,112,93]:id===2?[-207,-207,414,414]:[-170,-170,340,340]}
 function populateField(id,zone,types,actor){
  const homes=[]
- const usable=(x,z)=>Math.hypot(x,z)<453&&Math.hypot(x,z-6.2)>=8&&!zone.solids.some(b=>Math.abs(x-b.x)<b.w+1.2&&Math.abs(z-b.z)<b.d+1.2)&&homes.every(h=>Math.hypot(h.x-x,h.z-z)>9)
+ const usable=(x,z)=>Math.hypot(x,z)<145&&Math.hypot(x,z-6.2)>=8&&!zone.solids.some(b=>Math.abs(x-b.x)<b.w+1.2&&Math.abs(z-b.z)<b.d+1.2)&&homes.every(h=>Math.hypot(h.x-x,h.z-z)>9)
  for(let i=0;i<44;i++){
   let x,z
   for(let k=0;k<400;k++){
-   const angle=i*2.39996+k*.339+id*.29,r=k>80?15+(k*13%425):i<4?10+k*.17:Math.sqrt((i-3)/41)*438+Math.sin(k*2.7)*7
+   const angle=i*2.39996+k*.339+id*.29,r=k>80?15+(k*13%130):i<4?10+k*.17:Math.sqrt((i-3)/41)*130+Math.sin(k*2.7)*7
    x=i<4&&k===0?[0,-11,1,11][i]:Math.sin(angle)*r
    z=i<4&&k===0?[-2.4,6.2,16.4,-12][i]:Math.cos(angle)*r
    if(usable(x,z))break

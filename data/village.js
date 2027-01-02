@@ -1,6 +1,7 @@
 'use strict'
 // 原型模型採世界公尺，Y 向上。靜態物件按材質合併以減少繪圖呼叫。
-const villageServices=[[72,83],[-72,83],[118,171],[-118,-41],[0,127],[0,57]]
+// 傳送師、武器商人、世界BOSS報名員、雜貨商人、守衛、村長：分散在廣場周邊幾條街。
+const villageServices=[[29,14],[-29,14],[29,47],[-29,47],[0,64],[-5,53]]
 function buildVillage(scene){
  const T=THREE,group=new T.Group(),solids=[],motions=[],batches=new Map()
  let seed=71
@@ -135,7 +136,7 @@ function buildVillage(scene){
   const l=new T.PointLight(0xff9c47,12,7);l.position.set(X,2.8,Z);scene.add(l)
  }
  const C=['houseC',8.6,Math.PI/2]
- const slots={'7,-9':['houseA',9],'-9,11':['houseA',9],'12,0.4':['tea',9,Math.PI/2],'-12,0.4':C,'-7,-9':C,'9,11':C,'-11,25':C,'11,41':C,'-11,50':['chief',11],'-79.8,90.5':['weapon',9]}
+ const slots={'7,-9':['houseA',9],'-9,11':['houseA',9],'12,0.4':['tea',9,Math.PI/2],'-12,0.4':C,'-7,-9':C,'9,11':C,'-11,25':C,'11,41':C,'-11,50':['chief',11],'-38,8':['weapon',9]}
  house(-7,-9,0,0xa13f33);house(7,-9,0,0x364569)
  house(-12,.4,Math.PI/2,0x9c3f36);house(12,.4,-Math.PI/2,0x376066)
  house(-9,11,Math.PI,0x483d69);house(9,11,Math.PI,0x923b31)
@@ -317,53 +318,9 @@ function buildVillage(scene){
  const star=new T.Mesh(new T.OctahedronGeometry(.58),new T.MeshStandardMaterial({color:0x77eaff,emissive:0x148ab4,metalness:.42,roughness:.14}))
  star.position.set(0,3.7,0);star.scale.y=1.62;if(!fountain)scene.add(star)
  const lampBlue=new T.PointLight(0x4acfff,17,6);lampBlue.position.set(0,3,0);scene.add(lampBlue)
- // 外城街道繞開舊河道、城門和中央住宅。
- for(const x of [-118,-72,0,72,118]){
-  const start=x===0?68:-54
-  box(stone,x,-.04,(start+201)/2,5,.1,201-start)
-  for(let z=start+10;z<197;z+=22){
-   if([83,127,171].some(row=>Math.abs(z-row)<7))continue
-   const sign=z%4?1:-1
-   house(x+sign*10,z,-sign*Math.PI/2,z%4?0x384e77:0x9b483b)
-   lamp(x-sign*4,z)
-   tree(x-sign*11,z+3,z%4===0,1.2)
-  }
- }
- for(const z of [-41,83,127,171]){
-  box(stone,0,-.039,z,294,.1,5)
-  for(const x of [-95,-48,-27,27,48,95])tree(x,z+6,true,1.2)
- }
- for(const [x,z] of villageServices){
-  // 十字街留通道，建物只放在沒有樹幹、牆體的街角。
-  for(const side of [-1,1]){
-   const px=x+side*7.8
-   for(const offset of [-7.5,7.5]){
-    const pz=z+offset
-    if(solids.some(b=>Math.abs(b.x-px)<b.w+4.3&&Math.abs(b.z-pz)<b.d+4.6))continue
-    house(px,pz,-side*Math.PI/2,side>0?0x33496c:0x933a34,false)
-   }
-   const clear=(xx,zz)=>!solids.some(b=>Math.abs(b.x-xx)<b.w+1&&Math.abs(b.z-zz)<b.d+1)
-   if(clear(x+side*3.2,z-3.6))tree(x+side*3.2,z-3.6,true,.88)
-   if(clear(x+side*3.1,z+3.4))lamp(x+side*3.1,z+3.4)
-  }
- }
- for(const x of [-366,-235,-118,0,118,235,366]){
-  const start=Math.abs(x)<=118?201:-162
-  box(stone,x,-.04,(start+603)/2,5,.1,603-start)
-  for(let z=start+17;z<600;z+=36){
-   tree(x-8,z,true,1.2);tree(x+9,z+4,true,1.1)
-   if(z%3===0)lamp(x-4,z+8)
-  }
- }
- for(const z of [-120,6,241,356,471,575]){
-  if(z===6){
-   for(const side of [-1,1])box(stone,side*294,-.04,z,294,.1,5)
-  }else box(stone,0,-.039,z,882,.1,5)
-  for(let x=-419;x<=419;x+=45){
-   if(z===6&&Math.abs(x)<155)continue
-   tree(x,z+8,true,1.2)
-  }
- }
+ // 村外圍一圈櫻花樹當邊界。
+ for(let z=-16;z<=76;z+=8)for(const x of [-59,59])tree(x,z+(x>0?3:0),true,1.25)
+ for(let x=-52;x<=52;x+=8)tree(x,78,true,1.25)
  // 市集攤位：靠主街擺放，位置和既有建物、樹、人物錯開。
  const stall=model('stall')
  if(stall)for(const [x,z] of [[5.4,0],[-5.4,0],[5.4,27.5],[-5.4,27.5]]){

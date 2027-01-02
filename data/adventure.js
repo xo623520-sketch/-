@@ -92,8 +92,8 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   return (id===2?[0]:[loop[(j+6)%7],loop[(j+1)%7]]).map((to,i)=>{
    const g=new T.Group()
    for(let k=0;k<200;k++){
-    const angle=(i?1:-1)*(Math.PI/2+k*.17),r=id===2?201:462
-    const x=id?Math.sin(angle)*r:(i?435:-435),z=id?Math.cos(angle)*r:6+k*2
+    const angle=(i?1:-1)*(Math.PI/2+k*.17),r=id===2?201:160
+    const x=id?Math.sin(angle)*r:(i?52:-52),z=id?Math.cos(angle)*r:k*2
     if(solids.some(b=>Math.abs(x-b.x)<b.w+3&&Math.abs(z-b.z)<(b.d??b.w)+3)||actors[id].some(a=>Math.hypot(a.home.x-x,a.home.z-z)<4))continue
     if(placed.some(pt=>Math.hypot(pt.x-x,pt.z-z)<6))continue
     g.position.set(x,.14,z);placed.push(g.position);break
@@ -416,6 +416,8 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
    return
   }
   if(a.titan)amount=Math.max(1,amount-a.def)
+  // 越級限制：怪物高於角色超過 2 級，每多 1 級傷害少 10%，最低剩 10%。
+  if(!a.titan&&a.lv-d.level>2)amount=Math.max(1,Math.round(amount*Math.max(.1,1-.1*(a.lv-d.level-2))))
   if(a.titan)d.boss+=Math.min(a.hp,amount)
   a.hp=Math.max(0,a.hp-amount);a.hit=.25
   marks.popup(a.root,(crit?'暴擊 ':'')+amount,crit?'#ffe074':'white')
@@ -424,9 +426,9 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   if(target===a)target=null
   if(follow===a)follow=null
   if(a.titan){warning.visible=false;timer=0}
-  // TODO 暫減純擊殺經驗，不連動金幣或寵物成長。
+  // 擊殺經驗：一般怪 12＋怪物等級，首領 100。
   const base=a.titan?100:12+(a.lv||1),coins=base*24
-  d.kills++;sys.count(a.type);d.counts[area]++;d.gold+=coins;const xp=gain(a.titan?10:1)
+  d.kills++;sys.count(a.type);d.counts[area]++;d.gold+=coins;const xp=gain(base)
   if(auto){log.kills++;log.xp+=xp;log.gold+=coins}
   const pet=d.pets.find(x=>x.name===d.activePet&&x.hp)
   if(pet&&pet.level<30){pet.xp+=base;if(pet.xp>=pet.level*40){pet.xp-=pet.level*40;pet.hp+=Azure.petHP(pet.level+1)-Azure.petHP(pet.level);pet.level++}}
@@ -609,7 +611,8 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
     drink=1
    }
    if(!follow?.root.visible){
-    follow=actors[area].filter(a=>a.root.visible&&(d.auto.kind==='全部'||d.auto.kind===a.type)&&(a.lv||40)>=d.auto.min&&(a.lv||40)<=d.auto.max&&p.distanceTo(a.root.position)<=d.auto.radius).sort((a,b)=>p.distanceToSquared(a.root.position)-p.distanceToSquared(b.root.position))[0]
+    follow=actors[area].filter(a=>a.root.visible&&(d.auto.kind==='全部'||d.auto.kind===a.type)&&(a.lv||40)>=d.auto.min&&(a.lv||40)<=d.auto.max).sort((a,b)=>p.distanceToSquared(a.root.position)-p.distanceToSquared(b.root.position))[0]
+    // 半徑內有怪就打最近的；沒有就走向全圖最近的怪，不原地發呆。
     if(follow)target=follow
    }
   }

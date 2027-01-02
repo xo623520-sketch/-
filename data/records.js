@@ -56,7 +56,7 @@ const StarStore=(()=>{
   bag:{'紅藥水':10,'藍藥水':6,'武器石':6,'防具石':5,[ ['盾擊','火焰箭','致命本能','閃電鏈','瞬移'][job]+'技能書' ]:1,'復活羽毛':1},
   vault:{},lock:[],buyback:[],dec30:true,worn:gear[job].map((_,i)=>i<6?gearId(job,i):null),enchants:[],skills:[0,1],starterFixed:true,
   pets:[],activePet:'',visits:[0],quests:[],done:[],kills:0,counts:Array(8).fill(0),badges:[],boss:0,title:'',
-  auto:{radius:15,kind:'全部',min:1,max:50,spells:[job===4?1:0],full:'停止',death:'回村'},
+  auto:{radius:40,kind:'全部',min:1,max:50,spells:[job===4?1:0],full:'停止',death:'回村'},
   quick:['紅藥水','藍藥水',0,1,2,'背包','寵物','地圖'],bar:[0,1,2,3],
   opts:{shadow:true,fx:true,red:45,blue:20,pick:true,scale:100,limit:60,power:false,stick:130,button:100,vibrate:false,dots:true,volume:50,sound:50,keys:{}},
   sign:[],chain:0,today:day(),daily:0,claimed:false,mail:[{title:'歡迎來到蒼藍幻想',text:'試玩補給，存檔限目前瀏覽器。',item:'紅藥水',qty:5,gold:500,end:day()+30}],
@@ -76,6 +76,7 @@ const StarStore=(()=>{
  // 舊版免費送的第三招保留學習記錄，達等才可使用。
  if(!d.starterFixed){
   if(d.level<10&&d.auto.spells.length===1&&d.auto.spells[0]===2)d.auto.spells=[d.job===4?1:0]
+  if(d.auto.radius===15)d.auto.radius=40 // 舊預設 15 公尺打不到分散的怪物。
   d.starterFixed=true
  }
  if(!d.azureV){

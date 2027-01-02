@@ -3,6 +3,13 @@ function itemIcon(el,k){
  const a=StarStore.catalog[k]
  if(a){
   if(a.t!==0)el.style.border='2px solid '+Azure.colors[a.t]
+  // 定案裝備圖：第 0～4 列為各職業新手裝，其後為騎士／妖精／刺客 10～50 級整套。
+  const tier=[5,10,20,30,40,50].findIndex(l=>l>=a.level),job=a.job<0?StarStore.d.job:a.job
+  if(tier<0||tier&&job>2||!(a.i>=0))return
+  const art=document.createElement('i')
+  art.className='gearIcon';art.setAttribute('aria-hidden','true')
+  art.style.backgroundPosition=(a.i*100/9)+'% '+((tier?5+job*5+tier-1:job)*100/19)+'%'
+  el.querySelector('.gearIcon')?.remove();el.prepend(art)
   return
  }
  const icons=['紅藥水','藍藥水','經驗藥水','解毒劑','武器石','防具石','進階石','技能書','寵物項圈',null,'瞬移卷軸','喇叭','改名卡','精選禮包','大紅藥水','大藍藥水','復活羽毛','EXP','藍鑽','強化石']
@@ -197,5 +204,6 @@ function ledger(ui){
    },r)
   }
  }
+ ui.equip=equip;ui.describe=describe
  return {背包:bag,倉庫:vault,商店:shop,裝備:wear}
 }

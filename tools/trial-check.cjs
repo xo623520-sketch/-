@@ -38,7 +38,7 @@ module.exports=async({send,evaluate,snapshot})=>{
   const check=(b,msg)=>{if(!b)throw Error(msg)}
   const talk=(x,z)=>{p.set(x,0,z);tick(1);press('use')}
   const back=()=>{press('back');choose(0)}
-  const visit=i=>{talk(72,84.25);choose(i);choose(0)}
+  const visit=i=>{talk(29,14);choose(i);choose(0)}
   check(!el('home')&&!el('plus')&&!el('minus'),'移除鏡頭按鈕')
   for(const [x,z,r] of [[6,5.7,1.2],[0,0,3]]){
    check(!free(x,z),'障礙物中心')
@@ -54,7 +54,7 @@ module.exports=async({send,evaluate,snapshot})=>{
   }
   p.set(0,0,6.2);tick(1)
   for(const npc of g.actors[0]){
-   check(g.actors[0].every(a=>a===npc||a.home.distanceTo(npc.home)>40),'街道 NPC 間距')
+   check(g.actors[0].every(a=>a===npc||a.home.distanceTo(npc.home)>11),'街道 NPC 間距')
    check(!free(npc.home.x,npc.home.z),'NPC 碰撞')
    p.set(0,0,6.2);world3D.walkTo(npc.home.clone())
    for(let j=0;j<3200&&p.distanceTo(npc.home)>2;j++){move(.03);check(free(p.x,p.z),'NPC 穿模')}
@@ -77,8 +77,8 @@ module.exports=async({send,evaluate,snapshot})=>{
    }
   }
   p.set(0,0,6.2)
-  check(free(0,190)&&free(144,190)&&free(430,6)&&!free(441,0),'村莊擴展')
-  check(streetRoute(p,new THREE.Vector3(0,0,190),free).length>0,'長距離尋路')
+  check(free(0,70)&&free(50,0)&&!free(57,0),'村莊範圍')
+  check(streetRoute(p,new THREE.Vector3(0,0,70),free).length>0,'長距離尋路')
   StarStore.d.title='測試稱號';tick(1)
   check(el('heroTitle').textContent==='測試稱號'&&el('heroTitle').getBoundingClientRect().bottom<=el('heroLabel').getBoundingClientRect().top+2,'稱號排列')
   StarStore.d.title=''
@@ -86,19 +86,19 @@ module.exports=async({send,evaluate,snapshot})=>{
   const npc=new THREE.Box3().setFromObject(g.actors[0][0].torso).getSize(new THREE.Vector3()).y
   check(height>1.45&&height<npc&&height<1.85,'人物比例 '+height+' '+npc)
   press('job');check(g.sys.current()==='角色'&&!el('page').textContent.includes('切換外觀'),'角色');g.sys.close()
-  talk(-72,84.25);check(g.sys.current()==='商店','武器商店');g.sys.close();press('gear');check(el('page').textContent.includes('長劍'),'領裝');g.sys.close()
-  talk(72,84.25);check([...el('actions').children].length===6&&[...el('actions').children].every(x=>x.textContent.includes('$5000')),'標價')
+  talk(-29,14);check(g.sys.current()==='商店','武器商店');g.sys.close();press('gear');check(el('page').textContent.includes('長劍'),'領裝');g.sys.close()
+  talk(29,14);check([...el('actions').children].length===6&&[...el('actions').children].every(x=>x.textContent.includes('$5000')),'標價')
   choose(0);check(g.gold===1000000&&g.zone===0,'未確認扣款');choose(1);check(g.gold===1000000,'取消')
   visit(0);check(g.gold===995000&&g.zone===1,'扣款')
   tick(39);check(g.actors[1].every(a=>a.root.position.distanceTo(p)>=8)&&g.hp===212,'安全距離')
   press('strike');tick(13);check(g.actors[1][0].hp===80,'隔空傷害')
-  p.set(0,0,-.5);g.manual();tick(1);check(!StarStore.d.skills.includes(2),'新角不應預學重擊斬');g.api.cast(2);check(!g.api.cooldown[2],'不得越級施法');press('skill');tick(14);press('strike');tick(14);check(!g.actors[1][0].root.visible&&g.api.cooldown[0]>0,'初級斬擊與普攻')
+  p.set(0,0,-.5);g.manual();tick(1);check(!StarStore.d.skills.includes(2),'新角不應預學重擊斬');g.api.cast(2);check(!g.api.cooldown[2],'不得越級施法');press('skill');tick(14);press('strike');tick(14);press('strike');tick(14);check(!g.actors[1][0].root.visible&&g.api.cooldown[0]>0,'初級斬擊與普攻')
   check(el('combo').textContent.includes('連擊'),'命中回饋')
   back();check(el('combo').hidden,'換圖結束連擊');check(el('guide').textContent.includes('生命與魔力已恢復'),'回村說明')
   g.api.gain(10000000);check(g.actors[2][0].max===65000&&g.actors[2][0].def===60,'首領能力');const earned=g.gold-995000;check(earned>0,"擊殺金幣");const old=Date.prototype.getHours
   try{
-   Date.prototype.getHours=()=>19;talk(118,172.25);choose(0);choose(0);check(g.zone===0&&g.gold===995000+earned,'非開放時間')
-   Date.prototype.getHours=()=>20;talk(118,172.25);choose(0);check(g.gold===995000+earned,'未確認報名');choose(0)
+   Date.prototype.getHours=()=>19;talk(29,47);choose(0);choose(0);check(g.zone===0&&g.gold===995000+earned,'非開放時間')
+   Date.prototype.getHours=()=>20;talk(29,47);choose(0);check(g.gold===995000+earned,'未確認報名');choose(0)
   }finally{Date.prototype.getHours=old}
   tick(1);frame()
   check(g.zone===2&&g.gold===970000+earned&&g.target.type==='深海海妖王','首領報名')
@@ -168,11 +168,11 @@ module.exports=async({send,evaluate,snapshot})=>{
    const press=id=>document.getElementById(id).click(),choose=i=>document.getElementById('actions').children[i].click()
    for(let j=0;j<5;j++){
     const i=(start+j)%6
-    p.set(72,0,84.25);g.tick(.04,0);press('use');choose(i);choose(0)
+    p.set(29,0,14);g.tick(.04,0);press('use');choose(i);choose(0)
     if(g.zone!==[1,3,4,5,6,7][i]||!free(p.x,p.z))throw Error('傳送落點')
     const monsters=g.actors[g.zone]
     frame()
-    if(!free(0,460)||free(0,469)||!monsters.some(a=>a.home.length()>410))throw Error('野外分布')
+    if(!free(0,150)||free(0,175)||!monsters.some(a=>a.home.length()>100))throw Error('野外分布')
     if(p.distanceTo(world3D.camera.position)<9)throw Error('落地鏡頭 '+i)
     for(let n=0;n<39;n++)g.tick(.05,n*.05)
     if(g.hp!==212||monsters.length!==44||!monsters.every(a=>a.hp>0&&a.root.visible&&a.home.distanceTo(p)>=8&&a.root.position.equals(a.home)&&free(a.home.x,a.home.z)))throw Error('出生保護 '+i)
@@ -183,7 +183,7 @@ module.exports=async({send,evaluate,snapshot})=>{
     if(g.hp>=212)throw Error('近戰未命中')
     press('back');choose(0)
    }
-   p.set(72,0,84.25);g.tick(.04,0);press('use');choose(0);choose(0)
+   p.set(29,0,14);g.tick(.04,0);press('use');choose(0);choose(0)
    if(g.gold!==0||g.zone!==0||document.getElementById('guide').textContent!=='金幣不足')throw Error('餘額不足')
    return true
   }.toString()+')('+batch*5+')')

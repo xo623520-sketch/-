@@ -165,3 +165,70 @@
 #entry.making .classPick .soon small{margin-left:auto;font-size:clamp(9px,2.4vh,13px);letter-spacing:0;color:#ffd783;white-space:nowrap}
 #entry.making .portrait.flower{background:url(../assets/flower-full.webp) center bottom/contain no-repeat;border-radius:0}
 #entry.making .primary:disabled{filter:grayscale(.8);opacity:.75}
+/* 介面打開縮小一圈，四周露出遊戲畫面 */
+body #console:has(.kingFrame),body #console:is([data-view=地圖],[data-view=商店],[data-view=村長]),body #console:has(.goods){inset:6% 9%;width:auto;height:auto;overflow:hidden}
+#console.cream:not(#x) #page .kingFrame{height:calc(88dvh - 78px)}
+/* 裝備頁（定案：人物裝備欄無時裝） */
+#console:not(#x):not(#y) #page .equipView{position:relative;grid-template-columns:clamp(132px,27%,220px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px}
+#console:not(#x):not(#y) #page .equipView>.kingTabs{display:none}
+#console:not(#x):not(#y) #page .equipView>.kingSide{grid-column:1;grid-row:1/span 2;display:flex;flex-direction:column;min-height:0;overflow:auto;padding:4px;gap:3px}
+#page .equipTitle{text-align:center;font-weight:700;font-size:13px}
+#page .equipSlots{flex:1;min-height:0;display:grid;grid-template-rows:repeat(5,minmax(0,1fr));grid-template-columns:1fr 1fr;grid-auto-flow:column;gap:3px}
+#console:not(#x):not(#y) #page .equipView .equipSlots button.fitButton{display:flex;align-items:center;justify-content:flex-start;gap:4px;width:100%;height:100%;min-height:0;margin:0;padding:1px 2px;border-radius:4px}
+#page .equipSlots .art{flex:none;height:100%;max-height:46px;aspect-ratio:1;display:block;background:#0b1a3a;border:1px solid #b8944f;border-radius:4px;overflow:hidden}
+#page .equipSlots .art>*{width:100%;height:100%}
+#page .equipSlots small{font-size:12px;white-space:nowrap}
+#page .equipView .wearSummary{font-size:11px;margin:0;text-align:center}
+#console:not(#x):not(#y) #page .equipView>.kingCenter{grid-column:2;grid-row:1;min-height:0;overflow:auto;padding:5px}
+#console:not(#x):not(#y) #page .equipView .kingCenter .grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;border:0}
+#console:not(#x):not(#y) #page .equipView .kingCenter .item{min-height:0;aspect-ratio:1;margin:0;padding:1px}
+#console:not(#x):not(#y) #page .equipView>.kingInfo{position:absolute;z-index:3;right:6px;top:6px;bottom:46px;width:min(52%,300px);overflow:auto;background:#0d1a3af7;border:2px solid #c9a25a;border-radius:8px;padding:8px;color:#fff2c8}
+#console:not(#x):not(#y) #page .equipView>.kingInfo[hidden]{display:none}
+#console:not(#x):not(#y) #page .equipView>.kingInfo .shut{float:right;width:32px;height:32px;min-height:0;margin:0;padding:0}
+#console:not(#x):not(#y) #page .equipView>.kingBottom{grid-column:2;grid-row:2;display:flex;align-items:center;gap:8px}
+#console:not(#x):not(#y) #page .equipView .kingBottom button{margin:0;padding:3px 16px}
+/* 選單展開時的左欄在矮螢幕完整顯示 */
+@media(orientation:landscape) and (max-height:460px){#console.expanded nav button{min-height:0;padding:4px 6px;margin:2px 0;font-size:13px}}
+/* 橫式登入：兩側以同一張湖畔圖鋪滿 */
+#entry.cover{overflow:hidden}
+#entry.cover::before{content:'';position:absolute;inset:-24px;background:center/cover url(../assets/lake.webp);filter:blur(10px) brightness(.62)}
+#entry.cover .stage{z-index:1}
+/* 手機直拿：原生直式版面（不再把畫面硬轉 90 度） */
+@media(orientation:portrait){
+ body #entry.cover .stage{width:100vw;height:100dvh;aspect-ratio:auto;container-type:normal;background:58% center/cover url(../assets/lake.webp)}
+ body #entry.cover .stage .server{inset:46% auto auto 7%;width:86%;height:32%;padding:14px 8px 0;font-size:20px}
+ body #entry.cover .stage .server small{font-size:13px}
+ body #entry.cover .stage .start,body #entry.cover .stage .pick,body #entry.cover .stage .new{left:13%;top:59%;width:74%;height:7%;font-size:18px}
+ body #entry.cover .stage .pick,body #entry.cover .stage .new{top:68%;width:36%;font-size:16px}
+ body #entry.cover .stage .new{left:51%}
+ body #entry.cover .stage .help{inset:auto 8px 8px auto;width:72px;height:38px;font-size:14px}
+ #console.cream[data-view=商城]:not(#x) #page .shelf.gifts{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(150px,auto);height:auto}
+ #console.cream:not(#x) #page .bagView>.kingBottom{flex-wrap:wrap}
+ #console.cream:not(#x) #page .bagView>.kingBottom>*{white-space:nowrap}
+ #console:not(#x):not(#y) #page .equipView{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ #console:not(#x):not(#y) #page .equipView>.kingSide{grid-column:1;grid-row:1;overflow:visible}
+ #page .equipSlots{flex:none;height:210px}
+ #console:not(#x):not(#y) #page .equipView>.kingCenter{grid-column:1;grid-row:2}
+ #console:not(#x):not(#y) #page .equipView .kingCenter .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #console:not(#x):not(#y) #page .equipView>.kingBottom{grid-column:1;grid-row:3;flex-wrap:wrap}
+ #console:not(#x):not(#y) #page .equipView>.kingInfo{left:6px;width:auto}
+ body #console[data-view=郵件] #page button{max-width:100%;white-space:nowrap}
+}
+@media(orientation:portrait){
+ body #console:has(.kingFrame),body #console:is([data-view=地圖],[data-view=商店],[data-view=村長]),body #console:has(.goods){inset:5% 2%}
+ #console.cream:not(#x) #page .goods .row span{white-space:normal;overflow-wrap:anywhere;font-size:9px;text-align:center}
+ body #entry.cover .stage .server{display:flex!important;flex-direction:column;align-items:center;inset:38% auto auto 7%;height:39%;padding:12px 8px!important}
+ body #entry.cover .stage .start,body #entry.cover .stage .pick,body #entry.cover .stage .new{top:57%}
+ body #entry.cover .stage .pick,body #entry.cover .stage .new{top:66%}
+}
+@media(orientation:landscape) and (max-height:360px){
+ #console.cream[data-view=商城]:not(#x) #page .shelf.gifts{grid-template-rows:none;grid-auto-rows:minmax(112px,auto);height:auto}
+ #console[data-view=任務] #page{zoom:.76}
+ body #console:has(.kingFrame),body #console:is([data-view=地圖],[data-view=商店],[data-view=村長]),body #console:has(.goods){inset:3% 7%}
+}
+#console #page .mailList+*,#console[data-view=郵件] #page button{position:static}
+#console[data-view=郵件] #page article button,#console[data-view=郵件] #page button{margin:4px auto}
+/* 定案裝備圖示 */
+i.gearIcon{display:block;flex:none;width:100%;aspect-ratio:1;background:url(../assets/gear-icons.webp) 0 0/1000% 2000% no-repeat;border-radius:3px}
+#page .gearSlot>i.gearIcon{width:46px;display:inline-block}
+#page .equipSlots .art>i.gearIcon{width:100%;height:100%}

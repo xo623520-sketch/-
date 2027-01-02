@@ -39,6 +39,7 @@ function localHall(ui){
  document.getElementById('openChat').addEventListener('click',()=>fold(false))
  document.getElementById('chatFull').onclick=document.getElementById('chatMore').onclick=()=>show('聊天')
  document.getElementById('invite').onclick=()=>show('好友')
+ if(Math.min(innerWidth,innerHeight)<520)fold(true) // 手機畫面小，聊天窗預設收起。
  dock()
  let offline=false
  function leave(){if(!offline)send('bye');offline=true;clearInterval(pulse)}

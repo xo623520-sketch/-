@@ -53,10 +53,11 @@ function streetRoute(a,b,free){
 function orbitView(camera,p,solids,yaw,pitch,radius,look=0){
  const dx=Math.sin(yaw),dz=Math.cos(yaw),focus=1.18+.59*Math.min(1,Math.max(0,(9-radius)/3))
  let run=radius*Math.cos(pitch),rise=radius*Math.sin(pitch)
+ const open=!look // 副本維持原本避柱；村莊與野外不因燈柱、樹幹拉近，也不拉到俯看地板。
  for(let d=.12;d<=run+.12;d+=.12){
-  if(solids.some(b=>!b.low&&Math.abs(p.x+dx*d-b.x)<b.w+.62&&Math.abs(p.z+dz*d-b.z)<b.d+.62&&focus+d*rise/run<Math.max(8,b.high||8))){
-   run=Math.max(.03,d-.2)
-   rise=Math.max(rise,Math.sqrt(Math.max(0,5.3**2-run**2)))
+  if(solids.some(b=>!b.low&&!(open&&b.w<1&&b.d<1)&&Math.abs(p.x+dx*d-b.x)<b.w+.62&&Math.abs(p.z+dz*d-b.z)<b.d+.62&&focus+d*rise/run<Math.max(8,b.high||8))){
+   if(open){run=Math.min(run,Math.max(3.6,d-.2));rise=Math.min(rise,Math.max(1.2,run*.7))}
+   else{run=Math.max(.03,d-.2);rise=Math.max(rise,Math.sqrt(Math.max(0,5.3**2-run**2)))}
    look=0 // 鏡頭被柱子拉近時看回角色，避免角色出鏡
    break
   }

@@ -46,7 +46,7 @@ module.exports=async({evaluate,snapshot})=>{
   $('#back').click();$('#actions button').click()
   ok(g.zone===0&&g.gold===before,'免費回村')
   for(let j=0;j<2;j++){
-   g.api.p.set(72,0,84.25);g.tick(.05,0)
+   g.api.p.set(29,0,14);g.tick(.05,0)
    ok(!$('#use').hidden&&$('#use').textContent==='傳送師','回村後傳送師 '+[g.api.p.toArray(),$('#use').textContent,g.zone,ui.current()])
    $('#use').click();$('#actions button').click();$('#actions button').click()
    ok(g.zone===1&&g.gold===before-5000*(j+1),'回村後再次傳送')
@@ -296,7 +296,7 @@ module.exports=async({evaluate,snapshot})=>{
   ui.close()
   for(const to of [1,3,4,5,6,7,0]){
    const gate=g.api.gates[g.zone].find(e=>e.userData.to===to),before=d.gold
-   if(!g.api.free(gate.position.x,gate.position.z)||gate.position.length()<430||!streetRoute(g.api.p,gate.position.clone().setY(0),g.api.free).length)throw Error('光圈落點 '+to)
+   if(!g.api.free(gate.position.x,gate.position.z)||gate.position.length()<50||!streetRoute(g.api.p,gate.position.clone().setY(0),g.api.free).length)throw Error('光圈落點 '+to)
    g.api.p.copy(gate.position).setY(0);g.tick(.05,1)
    if(g.zone!==to||d.gold!==before)throw Error('光圈通聯 '+[to,g.zone,d.gold,before,document.querySelector('#use').textContent])
   }
