@@ -247,7 +247,7 @@ function launch(){
  function tick(now=0){
   if(now&&now-lastFrame<1000/(StarStore.d.opts.power?30:StarStore.d.opts.limit)-1){requestAnimationFrame(tick);return}
   lastFrame=now
-  const dt=Math.min(.08,clock.getDelta());if(!game.paused)move(dt);frame(dt);game.tick(dt,clock.elapsedTime);if(!game.zone)village.animate(clock.elapsedTime);mood(clock.elapsedTime);const restore=window.world3D?.beforeRender?.();renderer.render(scene,camera);restore?.()
+  const dt=Math.min(.08,clock.getDelta());if(!game.paused)move(dt);frame(dt);game.tick(dt,clock.elapsedTime);if(!game.zone)village.animate(clock.elapsedTime);mood(clock.elapsedTime);const restore=window.world3D?.beforeRender?.(),lift=game.zone?0:village.deck(pos.x,pos.z);pos.y+=lift;renderer.render(scene,camera);pos.y-=lift;restore?.()
   requestAnimationFrame(tick)
  }
  tick()

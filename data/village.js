@@ -6,7 +6,9 @@ function buildVillage(scene){
  let seed=71
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const cube=new T.BoxGeometry(),gem=new T.IcosahedronGeometry(1,0),cylinders=new Map()
+ let skip=false
  function add(geo,c,x,y,z,w,h,d,ry=0,rz=0,rx=0,lit=false){
+   if(skip)return
    const a=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),new T.Vector3(w,h,d))
    const key=(lit?'light':'stone')+':'+Math.round(x/32)+':'+Math.round(z/32)
    if(!batches.has(key))batches.set(key,{pos:[],norm:[],rgb:[]})
@@ -31,6 +33,27 @@ function buildVillage(scene){
  }
  const wall=0xc2a18b,stone=0x858196,bronze=0xcc8d48,iron=0x323046,wood=0x542f32,shine=0xffcb69
  function rect(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
+ // Boss 以 Tripo 製作的模型（assets/models/）。沒有模型的建物維持原本的幾何外觀，替換時仍跑一次原流程，讓亂數排列與通行不變。
+ const models={}
+ function model(name){
+  if(models[name])return models[name]
+  const m=window.StarModels?.[name]
+  if(!m)return null
+  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array(bytes(m.p).buffer),3))
+  g.setAttribute('normal',new T.BufferAttribute(new Int8Array(bytes(m.n).buffer),3,true))
+  g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(bytes(m.u).buffer),2,true))
+  g.setIndex(new T.BufferAttribute(new (m.w?Uint32Array:Uint16Array)(bytes(m.i).buffer),1))
+  g.computeBoundingBox();g.computeBoundingSphere()
+  const image=new Image(),map=new T.Texture(image)
+  image.onload=()=>{map.needsUpdate=true};image.src='data:image/jpeg;base64,'+m.t
+  map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  const size=g.boundingBox.getSize(new T.Vector3())
+  return models[name]={g,size,mat:new T.MeshStandardMaterial({map,roughness:.85,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.1})}
+ }
+ function put(m,x,y,z,ry,sx,sy=sx,sz=sx){
+  const o=new T.Mesh(m.g,m.mat);o.position.set(x,y,z);o.rotation.y=ry;o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;group.add(o);return o
+ }
  box(0x546446,0,-.23,220,960,.4,837)
  // 廣場石磚、步道與路緣
  for(let j=-27;j<=72;j++)for(let i=-39;i<=39;i++){
@@ -44,6 +67,18 @@ function buildVillage(scene){
   box(i%3?0xc0ad99:bronze,Math.sin(a)*8,.023,Math.cos(a)*8,.83,.032,.23,a)
  }
  function house(x,z,angle,roof,lit=true){
+  const slot=slots[x+','+z],m=slot&&model(slot[0])
+  if(m){
+   const [,width,turn=0]=slot,k=width/Math.max(m.size.x,m.size.z),yaw=angle+turn
+   const w=(turn?m.size.z:m.size.x)*k,d=(turn?m.size.x:m.size.z)*k,side=Math.abs(Math.cos(angle))>.5
+   put(m,x,0,z,yaw,k);rect(x,z,side?w:d,side?d:w)
+   skip=true;shell(x,z,angle,roof,false);skip=false
+   solids.pop()
+   return
+  }
+  shell(x,z,angle,roof,lit)
+ }
+ function shell(x,z,angle,roof,lit){
   const cs=Math.cos(angle),sn=Math.sin(angle)
   const at=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs]
   function b(c,u,y,v,w,h,d,roll=0,bright=false){
@@ -94,11 +129,33 @@ function buildVillage(scene){
   if(!lit)return
   const l=new T.PointLight(0xff9c47,12,7);l.position.set(X,2.8,Z);scene.add(l)
  }
+ const slots={'12,0.4':['tea',9,Math.PI/2],'-12,0.4':['tea',9,Math.PI/2],'-11,50':['chief',11],'-79.8,90.5':['weapon',9]}
  house(-7,-9,0,0xa13f33);house(7,-9,0,0x364569)
  house(-12,.4,Math.PI/2,0x9c3f36);house(12,.4,-Math.PI/2,0x376066)
  house(-9,11,Math.PI,0x483d69);house(9,11,Math.PI,0x923b31)
+ let bloom
  function tree(x,z,pink=false,k=1){
   solids.push({x,z,w:.46*k,d:.46*k,round:true,high:7*k})
+  const m=pink&&Math.abs(x)<25&&z>-16&&z<25&&model('sakura')
+  if(m){
+   bloom??=blossoms(m)
+   const o=put(m,x,-.25*k,z,(x*7+z*3)%6.28,5.2*k);o.add(new T.Points(bloom.g,bloom.mat));skip=true
+  }
+  crown(x,z,pink,k);skip=false
+ }
+ // 樹冠再加一層細花瓣，遠看較蓬鬆。
+ function blossoms(m){
+  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d')
+  for(let f=0;f<5;f++){const cx=14+r()*36,cy=14+r()*36;for(let j=0;j<5;j++){const a=j*1.2566;x.fillStyle=['#ffd3e2','#ffb9d2','#f79bbd','#ffe6ef'][r()*4|0];x.beginPath();x.ellipse(cx+Math.cos(a)*6,cy+Math.sin(a)*6,6,4,a,0,7);x.fill()}x.fillStyle='#d8608c';x.fillRect(cx-1,cy-1,3,3)}
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+  const p=m.g.attributes.position,top=[],pts=new Float32Array(1500*3)
+  for(let i=0;i<p.count;i++)if(p.getY(i)>m.size.y*.42)top.push(i)
+  for(let i=0;i<1500;i++){const v=top[r()*top.length|0];pts.set([p.getX(v)+(r()-.5)*.07,p.getY(v)+(r()-.35)*.07,p.getZ(v)+(r()-.5)*.07],i*3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pts,3))
+  return {g,mat:new T.PointsMaterial({map,size:.34,alphaTest:.5})}
+ }
+ function crown(x,z,pink,k){
   tube(wood,x,1.65*k,z,.45*k,3.4*k,.21*k,7)
   for(let i=0;i<6;i++){
    const a=i*2.4,X=x+Math.cos(a)*1.4*k,Z=z+Math.sin(a)*1.4*k,Y=(3.5+rnd()*1.75)*k
@@ -145,7 +202,9 @@ function buildVillage(scene){
    }
   }
  }
+ const bridge=model('bridge')
  for(const x of [-29,0,29]){
+  if(bridge){put(bridge,x,0,34,Math.PI/2,7,7,12.8);skip=true}
   for(let i=-9;i<=9;i++)box(i%2?0x996042:0xaa7550,x,.04,34+i*.3,4.8,.09,.29)
   for(const s of [-1,1]){
    const X=x+s*2.34
@@ -155,26 +214,31 @@ function buildVillage(scene){
    }
    for(const y of [.41,.9])box(wood,X,y,34,.14,.15,5.58)
   }
+  skip=false
  }
  // 城牆、尖塔與遠山
+ const gateModel=model('gate')
  for(let i=0;i<52;i++){
   const a=i*2.4,r=282+rnd()*25
   tube(i%2?0x524968:0x676482,Math.sin(a)*r,0,Math.cos(a)*r,9+rnd()*11,17+rnd()*32,0,6)
  }
  for(const s of [-1,1]){
   box(stone,s*13,3,-20,20,6,2);rect(s*13,-20,20,2)
-  for(let i=0;i<15;i++)box(stone,s*(3.4+i*1.38),6.48,-20,.84,1,2)
+  for(let i=0;i<15;i++){skip=!!gateModel&&i<2;box(stone,s*(3.4+i*1.38),6.48,-20,.84,1,2);skip=false}
   for(let j=0;j<4;j++){
+   skip=!!gateModel&&j===0
    const x=s*(3.75+j*5.9),h=11-j*1.1,z=-20
    tube(0x938b9f,x,h/2,z,2.06,h,1.9,10)
    tube(0x394066,x,h+2.6,z,2.45,5.4,.05,10)
    tube(bronze,x,h,z,2.52,.25,2.52,10)
    box(0x243e76,x,h-2.6,z+1.92,1.3,4,.15)
    box(bronze,x,h-2.4,z+2.02,.68,.68,.1,0,.785)
+   skip=false
    rect(x,z,4,4)
   }
  }
- box(stone,0,7,-20,7,2,2);box(wood,0,3,-20,5.1,6,.5);rect(0,-20,6,2)
+ if(gateModel)put(gateModel,0,0,-20,0,11);else{box(stone,0,7,-20,7,2,2);box(wood,0,3,-20,5.1,6,.5)}
+ rect(0,-20,6,2)
  for(let i=-3;i<=3;i++){
   const h=21-Math.abs(i)*3
   tube(0x76758c,i*3.8,h/2,-65,2.75,h,2.6,8)
@@ -184,6 +248,11 @@ function buildVillage(scene){
 
  function lamp(x,z){
   rect(x,z,.56,.56)
+  const m=Math.abs(x)<40&&z<70&&model('lantern')
+  if(m){put(m,x,0,z,0,2.4);box(shine,x,1.56,z,.26,.24,.26,0,0,0,true);skip=true}
+  post(x,z);skip=false
+ }
+ function post(x,z){
   const s=Math.sign(x)
   if(z>0){
    const X=x+s*.61
@@ -198,7 +267,7 @@ function buildVillage(scene){
     const u=x+s*1.56
     box(wood,u,.22,z,2.1,.47,.73)
     box(0xb27b51,u,.41,z,2.23,.1,.82)
-    solids.push({x:u,z,w:1.1,d:.41,low:true})
+    if(!skip)solids.push({x:u,z,w:1.1,d:.41,low:true})
     for(let i=0;i<22;i++){
      const a=u+(i%11-5)*.183,b=z+(i<11?-.16:.16),h=.59+.12*rnd()
      add(gem,0x4c773c,a,.55,b,.21,.19,.22)
@@ -314,5 +383,7 @@ function buildVillage(scene){
   m.castShadow=!key.startsWith('light:');m.receiveShadow=true;group.add(m)
  }
  scene.add(group)
- return {solids,animate:t=>motions.forEach(f=>f(t))}
+ // 木橋橋面高度，只用來把角色墊高顯示，通行判定仍在平面上。
+ const deck=(x,z)=>bridge&&Math.abs(z-34)<3.5&&[-29,0,29].some(X=>Math.abs(x-X)<2.5)?.8*(1-((z-34)/3.5)**2):0
+ return {solids,deck,animate:t=>motions.forEach(f=>f(t))}
 }
