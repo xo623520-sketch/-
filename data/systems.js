@@ -83,7 +83,10 @@ function kingdomSystems(game){
  function bounds(canvas){
   const id=g.zone
   if(canvas===mini)return [g.p.x-22,g.p.z-22,44,44]
-  if(canvas.dataset.local)return [-14,-11,28,32]
+  const aspect=canvas.width/canvas.height
+  if(canvas.dataset.local)return [-20*aspect,-15,40*aspect,40]
+  // 村莊只框住有服務的街區，其他地圖看全區。
+  if(!id){const wide=Math.max(270,165*aspect);return [-wide/2,-55,wide,240]}
   return landExtent(id)
  }
  function draw(canvas){
@@ -98,7 +101,9 @@ function kingdomSystems(game){
   const grad=ctx.createRadialGradient(w/2,w/2,0,w/2,w/2,w*.7)
   grad.addColorStop(0,'#98c5a834');grad.addColorStop(1,'#00091aac')
   ctx.fillStyle=grad;ctx.fillRect(0,0,w,h)
-  if(!id){
+  const photo=big&&world3D.mapShot?.(x,z,sx,sz)
+  if(photo){ctx.filter='brightness(1.28) saturate(1.2)';ctx.drawImage(photo,0,0,w,h);ctx.filter='none'}
+  else if(!id){
    ctx.fillStyle='#ead8ac65'
    for(const i of [-366,-235,-118,-72,-29,0,29,72,118,235,366]){
     const from=Math.abs(i)>118?-162:-54,end=[29,72].includes(Math.abs(i))?201:603
@@ -114,7 +119,7 @@ function kingdomSystems(game){
    ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(p.x),Y(p.z),r*(canvas===mini?1:1.35),0,Math.PI*2);ctx.fill()
    ctx.strokeStyle='#092332';ctx.lineWidth=1;ctx.stroke()
   }
-  for(const b of g.zones[id].solids){
+  for(const b of photo?[]:g.zones[id].solids){
    if(b.x+b.w<x||b.x-b.w>x+sx||b.z+b.d<z||b.z-b.d>z+sz)continue
    if(!id&&b.round&&b.x===0&&b.z===0){
     for(const [scale,color] of [[1,'#ddc196'],[.88,'#347995'],[.58,'#64b9bf'],[.25,'#f4db9e']])dot(b,color,scale*b.w*Math.min(w/sx,h/sz)/(big?1.35:1))
@@ -139,8 +144,11 @@ function kingdomSystems(game){
   }
   for(const gate of g.gates[id]){
    dot(gate.position,'#47ffee',7);dot(gate.position,'#073346',4)
-   if(big&&X(gate.position.x)>=0&&X(gate.position.x)<=w&&Y(gate.position.z)>=0&&Y(gate.position.z)<=h){
-    ctx.fillStyle='#befaff';ctx.font='bold 21px CanglanKai,system-ui';ctx.fillText(g.names[gate.userData.to],Math.min(w-90,X(gate.position.x)+10),Math.max(25,Y(gate.position.z)-10))
+   if(big){
+    // 範圍外的光圈名稱貼在地圖邊緣指示方向。
+    const gx=Math.max(8,Math.min(w-90,X(gate.position.x)+10)),gy=Math.max(25,Math.min(h-12,Y(gate.position.z)-10))
+    ctx.font='bold 21px CanglanKai,system-ui';ctx.textAlign='left';ctx.lineWidth=4;ctx.strokeStyle='#071526';ctx.fillStyle='#befaff'
+    ctx.strokeText(g.names[gate.userData.to],gx,gy);ctx.fillText(g.names[gate.userData.to],gx,gy)
    }
   }
   g.actors[id].forEach((a,i)=>{

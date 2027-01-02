@@ -29,7 +29,7 @@
   for(const [i,a] of actors[g.zone].entries())if(a.npc&&a.root.visible&&!(g.zone===0&&i===2))mark(a.type,'npc',a.root.position,()=>{close();interact(a)})
   for(const gate of gates[g.zone])mark(names[gate.userData.to],'gate',gate.position,()=>{close();g.manual();walkTo(gate.position.clone().setY(0))})
   mark('▲ 自己','me',hero.position)
-  view.x=hero.position.x;view.z=hero.position.z;view.dist=g.zone?90:62;view.yaw=0
+  view.x=hero.position.x;view.z=hero.position.z;view.dist=g.zone?110:150;view.yaw=0
   ui.hidden=false;document.body.classList.add('mapping')
  }
  const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pointers=new Map()
@@ -138,6 +138,31 @@
   ctx.save();ctx.translate(mini.width/2,mini.height/2);ctx.rotate(yaw-hero.rotation.y)
   ctx.fillStyle='#fff';ctx.strokeStyle='#0b1a33';ctx.lineWidth=3
   ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,5);ctx.lineTo(-11,12);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()
+ }
+ // 選單地圖的底圖：正上方拍一張實景，同一範圍只拍一次。
+ const shots=new Map()
+ world.mapShot=(x,z,sx,sz)=>{
+  const key=[g.zone,x,z,sx,sz].map(Math.round).join()
+  if(shots.has(key))return shots.get(key)
+  const {renderer}=world,ratio=renderer.getPixelRatio(),el=renderer.domElement
+  const h=Math.min(el.height,Math.round(el.width*.55)),w=el.width
+  // zoom 放大，讓遠景分級模型仍用精細版。
+  const zoom=24,top=new T.OrthographicCamera(-sx*zoom/2,sx*zoom/2,sz*zoom/2,-sz*zoom/2,1,900)
+  top.zoom=zoom;top.position.set(x+sx/2,320,z+sz/2);top.up.set(0,0,-1);top.lookAt(x+sx/2,0,z+sz/2);top.updateProjectionMatrix();top.updateMatrixWorld()
+  const fog=scene.fog?.density,hidden=actors[g.zone].filter(a=>a.root.visible),was=hero.visible
+  if(scene.fog)scene.fog.density=.00001
+  for(const a of hidden)a.root.visible=false
+  hero.visible=false
+  renderer.getViewport(corner)
+  renderer.setViewport(0,0,w/ratio,h/ratio);renderer.setScissor(0,0,w/ratio,h/ratio);renderer.setScissorTest(true)
+  renderer.render(scene,top)
+  const shot=document.createElement('canvas');shot.width=w;shot.height=h
+  shot.getContext('2d').drawImage(el,0,el.height-h,w,h,0,0,w,h)
+  renderer.setScissorTest(false);renderer.setViewport(corner)
+  for(const a of hidden)a.root.visible=true
+  hero.visible=was
+  if(scene.fog)scene.fog.density=fog
+  shots.set(key,shot);return shot
  }
  world.openMap=open
  document.getElementById('radar').onclick=open
