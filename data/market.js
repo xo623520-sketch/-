@@ -35,7 +35,8 @@ function azureMarket(ui){
    show('商城');say(slot?'擴充完成':'已放入背包')
   })
  }
- function mall(){
+ function mall(kind){
+  if(kind)section=kind
   line('金幣 '+d.gold.toLocaleString()+'　◆ '+d.diamonds.toLocaleString()+' 藍鑽')
   const cats=box('cats')
   for(const s of ['精選禮包','道具','擴充','限時特惠','藍鑽充值'])btn(s==='精選禮包'?'禮包':s,()=>{section=s;show('商城')},cats,s===section)
@@ -108,8 +109,10 @@ function azureMarket(ui){
    line('首次儲值 · 櫻花狐與整套 +1 裝備，1 級可穿、近 15 級強度，不可進階，不可強化或交易。')
    btn('首充 $50 · 預覽付款',()=>payment('首充 $50'))
   }else{
+   grid.classList.add('gifts')
    for(const k of section==='道具'?['經驗藥水','喇叭']:['改名卡','背包擴充','倉庫擴充']){
-    const el=card(k),t=document.createElement('b');t.textContent='◆ '+prices[k];const n=document.createElement('span');n.textContent=notes[k];el.append(n,t)
+    const el=card(k),t=document.createElement('b');t.textContent='◆ '+prices[k];const n=document.createElement('span');n.className='note';n.textContent=notes[k];el.append(n,t)
+    if(!el.querySelector('i,img')){const plus=document.createElement('i');plus.className='plus';plus.textContent='＋10';el.prepend(plus)}
     const full=k.endsWith('擴充')&&(d[k==='背包擴充'?'bagExtra':'vaultExtra']||0)>=2
     const buy=btn(full?'已達上限':'購買',()=>sell(k),el)
     if(full||!Number.isSafeInteger(d.diamonds)||d.diamonds<prices[k])buy.disabled=true
