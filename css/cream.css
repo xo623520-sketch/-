@@ -160,3 +160,4 @@
 #console .roleView .stat b{color:#ffe08a}
 #console #page .roleView>.kingBottom{grid-column:3;grid-row:2;display:flex;gap:6px;justify-content:center}
 #console #page .roleView>.kingBottom button{margin:0;min-height:0;font-size:12px;padding:3px 8px}
+#entry.making .portrait.silver.blade{background:url(../assets/silver-full.webp) center bottom/contain no-repeat;border-radius:0}
