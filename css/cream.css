@@ -45,10 +45,10 @@
 #console.cream[data-view=商城]:not(#x) #page .shelf.gifts{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;height:100%;min-height:0}
 #console.cream:not(#x) #page .gifts .product{min-height:0;overflow:hidden;flex-flow:row wrap;align-content:space-between;justify-content:center;align-items:center;gap:0 6px;padding:0 2px}
 #console.cream:not(#x) #page .gifts .product>*{margin:0;line-height:1.15}
-#console.cream:not(#x) #page .gifts .product :is(.azureIcon,.lootIcon,.plus,img){width:min(11vh,76px);height:min(11vh,76px);flex:none;margin:0 calc(50% - min(5.5vh,38px))}
+#console.cream:not(#x) #page .gifts .product :is(.azureIcon,.lootIcon,.plus,img){width:min(9vh,70px);height:min(9vh,70px);flex:none;margin:0 calc(50% - min(4.5vh,35px))}
 #console.cream:not(#x) #page .gifts .product .plus{display:flex;align-items:center;justify-content:center;border-radius:10px;background:radial-gradient(#2a58a8,#0d2452);color:#ffe08a;font:700 min(4.4vh,28px) serif}
 #console.cream:not(#x) #page .gifts .product strong{width:100%;font-size:clamp(11px,3vh,18px)}
-#console.cream:not(#x) #page .gifts .product .note{width:100%;font-size:clamp(8px,2.1vh,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#console.cream:not(#x) #page .gifts .product .note{width:100%;font-size:clamp(8px,2.1vh,12px);padding:0 2px;white-space:normal}
 #console.cream:not(#x) #page .gifts .product b{color:#14356f;font-size:clamp(11px,2.9vh,18px)}
 #console.cream:not(#x) #page .gifts .product em{color:#8a5a2a;font-size:clamp(9px,2.2vh,13px)}
 #console.cream:not(#x) #page .gifts .product button{width:100%;min-height:0;padding:1px 2px;font-size:clamp(11px,2.8vh,16px);flex:none}
@@ -160,4 +160,3 @@
 #console .roleView .stat b{color:#ffe08a}
 #console #page .roleView>.kingBottom{grid-column:3;grid-row:2;display:flex;gap:6px;justify-content:center}
 #console #page .roleView>.kingBottom button{margin:0;min-height:0;font-size:12px;padding:3px 8px}
-#entry.making .portrait.silver.blade{background:url(../assets/silver-full.webp) center bottom/contain no-repeat;border-radius:0}
