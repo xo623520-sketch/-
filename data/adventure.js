@@ -84,10 +84,6 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
     const band=new T.Mesh(new T.RingGeometry(r-.08,r,64),new T.MeshBasicMaterial({color:0x52ffed,transparent:true,opacity:.85,side:T.DoubleSide}))
     band.rotation.x=-Math.PI/2;g.add(band)
    }
-   for(const radius of [.32,2.2]){
-    const shaft=new T.Mesh(new T.CylinderGeometry(radius*.7,radius,15,32,1,true),new T.MeshBasicMaterial({color:0x65fff3,transparent:true,opacity:radius<1?.46:.16,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))
-    shaft.position.y=7.5;g.add(shaft)
-   }
    zone.add(g);g.userData.to=to;return g
   })
  })
