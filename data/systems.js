@@ -244,7 +244,7 @@ function kingdomSystems(game){
   line('操作與顯示 · 繁體中文')
   for(const [k,t] of Object.entries({shadow:'即時陰影',fx:'技能光效',power:'省電模式',dots:'小地圖怪物',pick:'自動拾取',vibrate:'受擊震動'}))toggle(k,t)
   number(o,'scale','解析度 %',50,100);number(o,'limit','幀率上限',20,120)
-  number(o,'stick','搖桿尺寸',86,152);number(o,'button','技能鍵大小 %',94,125)
+  number(o,'volume','音樂音量 %',0,100);number(o,'stick','搖桿尺寸',86,152);number(o,'button','技能鍵大小 %',94,125)
   number(o,'red','掛機喝紅藥 %',0,100);number(o,'blue','掛機喝藍藥 %',0,100)
   line('快捷鍵 · F1–F8 可在背包或技能欄配置')
   for(const [k,t] of Object.entries(keys)){
