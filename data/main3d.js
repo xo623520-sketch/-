@@ -122,7 +122,7 @@ function launch(){
  try{const [x,z]=JSON.parse(localStorage.getItem(saveKey));if(Number.isFinite(x)&&Number.isFinite(z)&&free(x,z))pos.set(x,0,z)}catch{}
  function save(){if(game?.zone)return;try{localStorage.setItem(saveKey,JSON.stringify([pos.x,pos.z]))}catch{}}
  addEventListener('pagehide',save)
- let yaw=.06,pitch=.34,radius=10.6,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
+ let yaw=.28,pitch=.34,radius=10.6,dest=null,path=[],drag=null,joy=null,jx=0,jz=0,phase=0
  const trail=pos.clone()
  function frame(dt=.016){
   body.userData.wear(StarStore.d.job)

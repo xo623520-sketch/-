@@ -66,6 +66,24 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
   const a={root,pet:true,hp:100,max:100,kind,type:StarStore.pets[kind],home:root.position.clone()}
   root.userData.actor=a;wild[id]=a
  }
+ // 傳送門：Tripo 石拱門加程式光渦，只有外觀，進入判定仍是門中央的光圈。
+ function arch(g){
+  if(!window.StarModels?.portal)return
+  const m=starModel('portal'),k=7.6,stone=new T.Mesh(m.g,m.mat);stone.scale.setScalar(k);stone.position.y=-.14;stone.castShadow=true
+  const shape=new T.Shape();shape.moveTo(-.225,0);shape.lineTo(-.225,.4);shape.quadraticCurveTo(-.2,.6,.018,.635);shape.quadraticCurveTo(.23,.6,.258,.4);shape.lineTo(.258,0)
+  const swirl=new T.Mesh(new T.ShapeGeometry(shape,32),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:{value:0}},
+   vertexShader:'varying vec2 v;void main(){v=position.xy-vec2(.018,.31);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`uniform float t;varying vec2 v;void main(){
+    vec2 q=v*vec2(1.25,1.);float r=length(q),a=atan(q.y,q.x);
+    float band=.5+.5*sin(a*3.+r*34.-t*3.2),thin=pow(.5+.5*sin(a*5.-r*58.+t*2.1),5.);
+    vec3 c=mix(vec3(.03,.16,.5),vec3(.18,.72,1.),band)+thin*vec3(.5,.8,.85)+smoothstep(.17,0.,r)*vec3(.55,.85,.9);
+    gl_FragColor=vec4(c,.9);}`}))
+  swirl.scale.setScalar(k);swirl.position.y=-.14
+  swirl.onBeforeRender=()=>{swirl.material.uniforms.t.value=performance.now()/1000}
+  g.add(stone,swirl)
+  // 門面朝向地圖中心。
+  g.rotation.y=Math.atan2(-g.position.x,-g.position.z)
+ }
  // 免費步行光圈，祭壇僅允許離場。
  const loop=[0,1,3,4,5,6,7]
  const gates=zones.map(({zone,solids},id)=>{
@@ -84,7 +102,7 @@ function adventure({scene,camera,hero,arms,body,village,villageRoot,travel,stop,
     const band=new T.Mesh(new T.RingGeometry(r-.08,r,64),new T.MeshBasicMaterial({color:0x52ffed,transparent:true,opacity:.85,side:T.DoubleSide}))
     band.rotation.x=-Math.PI/2;g.add(band)
    }
-   zone.add(g);g.userData.to=to;return g
+   arch(g);zone.add(g);g.userData.to=to;return g
   })
  })
  const gateway=()=>gates[area].find(g=>p.distanceTo(g.position)<2.6)
