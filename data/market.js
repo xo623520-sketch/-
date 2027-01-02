@@ -22,7 +22,7 @@ function azureMarket(ui){
  }
  // 單品價格依商城定案圖。
  const prices={喇叭:20,改名卡:200,背包擴充:100,倉庫擴充:100,經驗藥水:30}
- const notes={喇叭:'廣播訊息一次',改名卡:'更改角色名稱一次',背包擴充:'背包 +10 格',倉庫擴充:'倉庫 +10 格',經驗藥水:'30 分鐘經驗 +50%'}
+ const notes={喇叭:'廣播訊息一次',改名卡:'更改角色名稱一次',背包擴充:'背包 +5 格',倉庫擴充:'倉庫 +5 格',經驗藥水:'30 分鐘經驗 +50%'}
  function sell(k){
   ask(k,'使用 '+prices[k]+' 藍鑽購買'+k+'（'+notes[k]+'）？',()=>{
    const price=prices[k],slot={背包擴充:'bagExtra',倉庫擴充:'vaultExtra'}[k]
@@ -53,7 +53,7 @@ function azureMarket(ui){
    const list=o=>Object.entries(o).map(([k,v])=>k+' ×'+v).join('、')
    function goods(icon,name,price,note){
     const el=card(icon,name)
-    if(!el.querySelector('i,img')){const t=document.createElement('i');t.className='plus';t.textContent='＋10';el.prepend(t)}
+    if(!el.querySelector('i,img')){const t=document.createElement('i');t.className='plus';t.textContent='＋5';el.prepend(t)}
     if(note){const t=document.createElement('span');t.className='note';t.textContent=note;el.append(t)}
     if(price){const t=document.createElement('b');t.textContent='◆ '+price;el.append(t)}
     return el
@@ -112,7 +112,7 @@ function azureMarket(ui){
    grid.classList.add('gifts')
    for(const k of section==='道具'?['經驗藥水','喇叭']:['改名卡','背包擴充','倉庫擴充']){
     const el=card(k),t=document.createElement('b');t.textContent='◆ '+prices[k];const n=document.createElement('span');n.className='note';n.textContent=notes[k];el.append(n,t)
-    if(!el.querySelector('i,img')){const plus=document.createElement('i');plus.className='plus';plus.textContent='＋10';el.prepend(plus)}
+    if(!el.querySelector('i,img')){const plus=document.createElement('i');plus.className='plus';plus.textContent='＋5';el.prepend(plus)}
     const full=k.endsWith('擴充')&&(d[k==='背包擴充'?'bagExtra':'vaultExtra']||0)>=2
     const buy=btn(full?'已達上限':'購買',()=>sell(k),el)
     if(full||!Number.isSafeInteger(d.diamonds)||d.diamonds<prices[k])buy.disabled=true

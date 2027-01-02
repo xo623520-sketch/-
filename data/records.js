@@ -128,8 +128,8 @@ const StarStore=(()=>{
  d.bound??={紅藥水:d.redeemed?.length?20:0}
  function bindItems(items){for(const [k,n] of Object.entries(items))d.bound[k]=(d.bound[k]||0)+n}
  function tradeable(k){return !catalog[k]?.gift&&!d.lock.includes(k)&&(d.bag[k]||0)>(d.bound[k]||0)}
- // 背包與倉庫各 40 格，商城擴充每次 +10，最多兩次。
- const capacity=vault=>40+10*(vault?d.vaultExtra||0:d.bagExtra||0)
+ // 背包與倉庫各 40 格，商城擴充每次 +5，最多兩次。
+ const capacity=vault=>40+5*(vault?d.vaultExtra||0:d.bagExtra||0)
  function give(item,n=1,bag=d.bag){
   if(!item||archivedSave.retired(item)||!Number.isInteger(n)||!n||(bag[item]||0)+n<0||(!bag[item]&&Object.keys(bag).length>=capacity(bag===d.vault)))return false
   bag[item]=(bag[item]||0)+n

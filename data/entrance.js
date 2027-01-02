@@ -80,9 +80,11 @@ function entrance(pick=false,online=new Map()){
   action(panel,'返回登入',cover)
  }
  function create(){
-  const {panel,hero,error}=layout('創建角色')
+  const {panel,hero,error}=layout('創建角色'),heading=panel.querySelector('h2')
   gate.classList.add('making')
-  const bio=node('div',panel,'','bio')
+  const bio=node('div',panel,'','bio'),intro=node('p',panel,'','intro'),kit=node('div',panel,null,'kit')
+  // 定案版面（1/2 下午）：左職業頭像與性別、中角色、右職業介紹與技能、下方名字與創建鍵。
+  const about=['以榮譽與信仰而戰，擅長劍盾近戰，守護同伴的堅實堡壘。','精通弓術的遠程射手，身手輕靈，從遠處壓制敵人。','雙刃突襲的潛行者，以速度與爆發取勝。','操縱火焰、冰霜與雷電的元素使，擅長大範圍法術。','手持銀月妖刀的特別職業。']
   let job=0,sex=0
   const group=(choices,cb,cls)=>{
    const row=node('div',panel,null,cls)
@@ -90,6 +92,8 @@ function entrance(pick=false,online=new Map()){
     cb(i);showHero(hero,job,sex)
     bio.textContent=classes[job]+'　·　'+['劍盾近戰','遠程弓術','雙刃突襲','元素法術',whiteOpen()?'銀月妖刀':'開服滿 14 天開放'][job]
     Array.from(row.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+    heading.textContent=classes[job];intro.textContent=about[job];kit.replaceChildren()
+    for(let n=0;n<4;n++){const slot=node('figure',kit);skillPicture(slot,job,n);node('figcaption',slot,trialSkills[job][n])}
    }))
    row.firstChild.click()
   }
@@ -99,10 +103,13 @@ function entrance(pick=false,online=new Map()){
    if(!choices)return
    if(job===4)choices.firstChild.click()
    choices.lastChild.disabled=job===4
-  },'classPick');group(['男','女'],v=>sex=v,'sexPick')
+  },'classPick')
+  // 職業鍵附頭像。
+  panel.querySelectorAll('.classPick button').forEach((b,i)=>{const face=document.createElement('i');face.className='face face'+i;face.setAttribute('aria-hidden','true');b.prepend(face)})
+  group(['男','女'],v=>sex=v,'sexPick')
   const input=node('input',panel);input.placeholder='角色名稱';input.maxLength=12;input.autocomplete='off'
   action(panel,'創建角色',()=>login(input.value.trim(),job,!!sex,true,error),'primary')
-  action(panel,'返回選角',()=>roster(true))
+  const back=action(panel,'✕',()=>roster(true),'back');back.setAttribute('aria-label','返回選角')
  }
  if(pick)roster(true);else cover()
 }
