@@ -1,9 +1,11 @@
 'use strict'
-// 背景音樂：登入、初見村（兩首輪播）、晨曦林、草原、沙漠、野外交戰、魔王城、世界 BOSS（血量四成以下換曲）。
-// 雪原與洞窟平時沒有曲目，交戰時才有。
+// 背景音樂：登入、初見村（三首輪播）、晨曦林、草原、沙漠、洞窟、野外交戰、魔王城、
+// 世界 BOSS（跟著競技場主題換曲，血量四成以下換曲）。
+// 雪原平時沒有曲目，交戰時才有。
 ;(()=>{
  const audio=new Audio();audio.preload='auto'
- const village=['hanami','eaves'],field={1:'dawnwood',3:'dawnwood',4:'dunes'}
+ const village=['hanami','blossom','eaves'],field={1:'dawnwood',3:'breeze',4:'dunes',6:'spring'}
+ const arena={深海:'abyss',熔火:'crimson',雷霆:'legion'}
  let track='',scene='',turn=0,unlocked=false,fight=0
  // 附近有受傷的怪物視為交戰中，脫離後保留六秒。
  function fighting(game){
@@ -19,7 +21,7 @@
   if(!game.zone){fight=0;return 'village'}
   if(game.zone!==2)return fighting(game)?(game.zone===7?'oath':'blade'):game.zone===7?'oath':field[game.zone]||''
   const boss=game.api.actors[2]?.find(a=>a.titan)
-  return boss&&boss.hp>0&&boss.hp<boss.max*.4?'rebirth':'abyss'
+  return boss&&boss.hp>0&&boss.hp<boss.max*.4?'rebirth':arena[game.arena?.name]||'abyss'
  }
  function play(name){
   track=name;audio.pause();audio.loop=scene!=='village'
